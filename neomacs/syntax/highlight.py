@@ -73,7 +73,8 @@ class ScannerHighlighter:
         buffer = self.buffer
         mode: Any = buffer.mode
         scan = buffer.syntax.scanner.line(line)  # the scanner has it already, or keeps it
-        found: list[tuple[int, int, str]] = [(a, b, kind) for a, b, kind in scan.segments]
+        # (An empty line inside a comment is a segment of nothing: it needs no face.)
+        found: list[tuple[int, int, str]] = [(a, b, k) for a, b, k in scan.segments if b > a]
         if mode is None:
             return found
         kind: type[Any] = mode.__class__
@@ -109,7 +110,8 @@ class ScannerHighlighter:
         fold: bool = mode.ignore_case
         decorator: str = mode.decorator
         expect: str | None = None  # the face for the next name, after `def` or `class`
-        for match in _words(buffer.syntax.table.symbol_chars, decorator).finditer(text):
+        table = buffer.syntax.table
+        for match in _words(table.word_chars, table.symbol_chars, decorator).finditer(text):
             a, b = match.span()
             if not free(a, b):
                 continue
@@ -152,15 +154,18 @@ class ScannerHighlighter:
 
 
 @functools.cache
-def _words(symbol_chars: str, decorator: str) -> re.Pattern[str]:
+def _words(word_chars: str, symbol_chars: str, decorator: str) -> re.Pattern[str]:
     """Matches each name and number of a line, and a decorator's mark.  A
-    name may have the table's symbol characters in it after its first
-    character (the "-" of a Lisp name, or of a CSS property)."""
+    name is of letters, digits and the table's word characters (the "$" of
+    a PHP variable, so that `$class` is not the keyword `class`), and after
+    its first character may have the table's symbol characters too (the "-"
+    of a Lisp name, or of a CSS property)."""
+    word = re.escape(word_chars.replace("_", ""))
     more = re.escape(symbol_chars)
+    first = rf"(?:[^\W\d]|[{word}])" if word else r"[^\W\d]"
     mark = f"|{re.escape(decorator)}" if decorator else ""
-    # A number is tried first where a name could start with a digit's
-    # neighbour: "-1" is a number, not a name, though "-" is a symbol character.
-    return re.compile(rf"\d[\w.]*|[^\W\d][\w{more}]*{mark}")
+    # A number is tried first: "1e3" is a number though "e3" could be a name.
+    return re.compile(rf"\d[\w.]*|{first}[\w{word}{more}]*{mark}")
 
 
 @functools.cache

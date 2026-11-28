@@ -98,6 +98,9 @@ def scan_line(text: str, state: State, table: Syntax) -> LineScan:
             if token == block_open and table.block_comment is not None:
                 kind, closer, seg_start = "comment", table.block_comment[1], at
             elif token in line_comments:
+                if table.spaced_comments and at > 0 and not text[at - 1].isspace():
+                    i = found.end()  # part of a word: not a comment here
+                    continue
                 segments.append((at, n, "comment"))
                 return LineScan(segments, brackets, CODE)
             elif token in quotes:

@@ -377,6 +377,268 @@ def test_swift_and_objective_c() -> None:
     assert mode_of("a.swift") == "swift" and mode_of("a.m") == mode_of("a.mm") == "objc"
 
 
+# -- scripting ---------------------------------------------------------------------------------
+
+
+def test_ruby_php_and_perl() -> None:
+    ruby = faces(
+        "ruby", "class Box < Base # a box\n  def full?(n) = @items.size > n && :yes\nend\n"
+    )
+    assert ruby[0] == [
+        ("class", "keyword"),
+        ("Box", "type"),
+        ("Base", "type"),
+        ("# a box", "comment"),
+    ]
+    assert ruby[1][:2] == [("def", "keyword"), ("full?", "function")]
+    assert ("@items", "decorator") in ruby[1] and (":yes", "constant") in ruby[1]
+    assert ruby[2] == [("end", "keyword")]
+    php = faces(
+        "php",
+        "<?php\nfunction total(array $class): int { return count($class); } # $class is a name\n",
+    )
+    assert php[0] == [("<?php", "decorator")]
+    assert php[1][:4] == [
+        ("function", "keyword"),
+        ("total", "function"),
+        ("array", "type"),
+        ("int", "type"),
+    ]
+    assert ("count", "function") in php[1] and php[1][-1] == ("# $class is a name", "comment")
+    assert ("class", "keyword") not in php[1]  # `$class` is a variable, not the keyword
+    perl = faces(
+        "perl", "use strict;\nsub area { my ($w) = @_; return $w * $#list; } # done\n=head1 NAME\n"
+    )
+    assert perl[0][0] == ("use", "keyword")
+    assert perl[1][:2] == [("sub", "keyword"), ("area", "function")]
+    assert ("my", "keyword") in perl[1] and perl[1][-1] == (
+        "# done",
+        "comment",
+    )  # `$#list` is no comment
+    assert perl[2] == [("=head1 NAME", "comment")]
+    assert (mode_of("a.rb"), mode_of("Gemfile"), mode_of("a.php"), mode_of("a.pm")) == (
+        "ruby",
+        "ruby",
+        "php",
+        "perl",
+    )
+    assert (
+        mode_of("x", "#!/usr/bin/env ruby") == "ruby"
+        and mode_of("x", "#!/usr/bin/perl -w") == "perl"
+    )
+
+
+def test_lua_r_and_julia() -> None:
+    lua = faces(
+        "lua", "local function area(w) --[[ over\nlines ]] return w * 2 end -- done\nprint(nil)\n"
+    )
+    assert lua[0] == [
+        ("local", "keyword"),
+        ("function", "keyword"),
+        ("area", "function"),
+        ("--[[ over", "comment"),
+    ]
+    assert lua[1] == [
+        ("lines ]]", "comment"),
+        ("return", "keyword"),
+        ("2", "number"),
+        ("end", "keyword"),
+        ("-- done", "comment"),
+    ]
+    assert lua[2] == [("print", "function"), ("nil", "constant")]
+    r = faces("r", "area <- function(w) { if (is.na(w)) NULL else w * 2 } # ok\n")[0]
+    assert ("<-", "keyword") in r and ("function", "keyword") in r and ("is.na", "function") in r
+    assert ("NULL", "constant") in r and r[-1] == ("# ok", "comment")
+    julia = faces(
+        "julia", "#= a\nblock =#\nfunction area(w::Float64)\n  @show w' * 2 # transpose\nend\n"
+    )
+    assert julia[0] == [("#= a", "comment")] and julia[1] == [("block =#", "comment")]
+    assert julia[2] == [("function", "keyword"), ("area", "function"), ("Float64", "type")]
+    assert julia[3] == [("@show", "decorator"), ("2", "number"), ("# transpose", "comment")]
+    assert (mode_of("a.lua"), mode_of("a.R"), mode_of("a.r"), mode_of("a.jl")) == (
+        "lua",
+        "r",
+        "r",
+        "julia",
+    )
+
+
+def test_elixir_and_erlang() -> None:
+    elixir = faces(
+        "elixir",
+        'defmodule Shop.Cart do\n  @doc "Adds"\n  def add(cart, item: i), do: {:ok, [i | cart]} # ok\nend\n',
+    )
+    assert elixir[0] == [
+        ("defmodule", "keyword"),
+        ("Shop", "type"),
+        ("Cart", "type"),
+        ("do", "keyword"),
+    ]
+    assert elixir[1] == [("@doc", "decorator"), ('"Adds"', "string")]
+    assert elixir[2][:2] == [("def", "keyword"), ("add", "function")]
+    assert ("item:", "constant") in elixir[2] and (":ok", "constant") in elixir[2]
+    erlang = faces(
+        "erlang", "-module(shop).\narea(W) when W > 0 -> W * ?TWO; % ok\narea(_) -> error.\n"
+    )
+    assert erlang[0][0] == ("-module", "decorator")
+    assert erlang[1][0] == ("area", "function") and ("when", "keyword") in erlang[1]
+    assert ("?TWO", "constant") in erlang[1] and erlang[1][-1] == ("% ok", "comment")
+    assert erlang[2] == [("area", "function"), ("error", "constant")]
+    assert (mode_of("a.ex"), mode_of("a.exs"), mode_of("a.erl")) == ("elixir", "elixir", "erlang")
+
+
+# -- functional languages and Lisps -------------------------------------------------------------
+
+
+def test_haskell_and_ocaml() -> None:
+    haskell = faces(
+        "haskell",
+        "{- a\n   block -}\nmodule Main where -- top\narea :: Shape -> Double\narea s' = case s' of Circle r -> 3 * r\n",
+    )
+    assert haskell[0] == [("{- a", "comment")] and haskell[1] == [("   block -}", "comment")]
+    assert haskell[2] == [
+        ("module", "keyword"),
+        ("Main", "type"),
+        ("where", "keyword"),
+        ("-- top", "comment"),
+    ]
+    assert haskell[3] == [("area", "function"), ("Shape", "type"), ("Double", "type")]
+    assert (
+        ("case", "keyword") in haskell[4]
+        and ("of", "keyword") in haskell[4]
+        and ("Circle", "type") in haskell[4]
+    )
+    ocaml = faces(
+        "ocaml",
+        "(* a comment *)\nlet rec fact n = if n = 0 then 1 else n * fact (n - 1)\ntype shape = Circle of float\n",
+    )
+    assert ocaml[0] == [("(* a comment *)", "comment")]
+    assert ocaml[1][:3] == [("let", "keyword"), ("rec", "keyword"), ("fact", "function")]
+    assert ocaml[2] == [
+        ("type", "keyword"),
+        ("shape", "type"),
+        ("Circle", "type"),
+        ("of", "keyword"),
+        ("float", "type"),
+    ]
+    assert (mode_of("a.hs"), mode_of("a.ml"), mode_of("a.mli")) == ("haskell", "ocaml", "ocaml")
+
+
+def test_the_lisps() -> None:
+    clojure = faces(
+        "clojure",
+        "(ns shop.core (:require [clojure.string :as str]))\n(defn- total [xs] (reduce + 0 xs)) ; sum\n{:a 1 :b nil}\n",
+    )
+    assert clojure[0][:2] == [("ns", "keyword"), ("shop.core", "type")]
+    assert (":require", "constant") in clojure[0] and (":as", "constant") in clojure[0]
+    assert clojure[1][:2] == [("defn-", "keyword"), ("total", "function")] and clojure[1][-1] == (
+        "; sum",
+        "comment",
+    )
+    assert clojure[2] == [
+        (":a", "constant"),
+        ("1", "number"),
+        (":b", "constant"),
+        ("nil", "constant"),
+    ]
+    elisp = faces(
+        "emacs-lisp",
+        ';;; init.el\n(defun my-save (&optional arg)\n  (when (eq arg ?a) (save-buffer)))\n(defvar my-flag nil "Doc.")\n',
+    )
+    assert elisp[0] == [(";;; init.el", "comment")]
+    assert elisp[1] == [("defun", "keyword"), ("my-save", "function"), ("&optional", "type")]
+    assert ("when", "keyword") in elisp[2] and ("?a", "string") in elisp[2]
+    assert elisp[3] == [
+        ("defvar", "keyword"),
+        ("my-flag", "constant"),
+        ("nil", "constant"),
+        ('"Doc."', "string"),
+    ]
+    scheme = faces("scheme", "#| a\nblock |#\n(define (square x) (if #t (* x x) #\\a))\n")
+    assert scheme[0] == [("#| a", "comment")] and scheme[1] == [("block |#", "comment")]
+    assert scheme[2][:2] == [("define", "keyword"), ("square", "function")]
+    assert (
+        ("if", "keyword") in scheme[2]
+        and ("#t", "constant") in scheme[2]
+        and ("#\\a", "string") in scheme[2]
+    )
+    lisp = faces(
+        "common-lisp",
+        "(DEFUN area (w &key (h 2)) (* w h)) ; upper case is the same\n(mapcar #'area '(1 2))\n",
+    )
+    assert lisp[0][:3] == [("DEFUN", "keyword"), ("area", "function"), ("&key", "type")]
+    assert lisp[1][0] == ("#'area", "function")
+    assert (mode_of("a.clj"), mode_of("init.el"), mode_of("a.scm"), mode_of("a.lisp")) == (
+        "clojure", "emacs-lisp", "scheme", "common-lisp",
+    )  # fmt: skip
+
+
+# -- shells ---------------------------------------------------------------------------------------
+
+
+def test_shell() -> None:
+    script = (
+        "#!/bin/bash\n"
+        'name="$1" # the first\n'
+        'greet() { echo "hi ${name}"; }\n'
+        "if [ $# -eq 0 ]; then exit 1; fi\n"
+        'for f in *.txt; do cat "$f"; done\n'
+    )
+    lines = faces("shell", script)
+    assert lines[0] == [("#!/bin/bash", "comment")]
+    assert lines[1] == [("name", "type"), ('"$1"', "string"), ("# the first", "comment")]
+    assert lines[2][:2] == [("greet", "function"), ("echo", "function")]
+    # `$#` is the number of arguments, not the start of a comment.
+    assert lines[3] == [
+        ("if", "keyword"), ("$#", "constant"), ("0", "number"), ("then", "keyword"),
+        ("exit", "function"), ("1", "number"), ("fi", "keyword"),
+    ]  # fmt: skip
+    assert lines[4][:3] == [("for", "keyword"), ("in", "keyword"), ("do", "keyword")] and lines[4][
+        -1
+    ] == ("done", "keyword")
+    assert mode_of("run.sh") == mode_of(".zshrc") == mode_of(".bashrc") == "shell"
+    assert mode_of("x", "#!/usr/bin/env zsh") == mode_of("x", "#!/bin/sh") == "shell"
+
+
+def test_csh_fish_powershell_and_batch() -> None:
+    csh = faces("csh", "setenv PATH $HOME/bin # mine\nforeach f (*.c)\nend\n")
+    assert csh[0] == [("setenv", "function"), ("$HOME", "constant"), ("# mine", "comment")]
+    assert csh[1][0] == ("foreach", "keyword") and csh[2] == [("end", "keyword")]
+    fish = faces("fish", "function greet -a name # hello\n  set -l x $name; echo $x\nend\n")
+    assert fish[0][:2] == [("function", "keyword"), ("greet", "function")] and fish[0][-1] == (
+        "# hello",
+        "comment",
+    )
+    assert ("set", "function") in fish[1] and ("$name", "constant") in fish[1]
+    ps = faces(
+        "powershell",
+        "<# a\nblock #>\nFunction Get-Area([int]$w) { IF ($w -gt 0) { Write-Output $w } } # ok\n",
+    )
+    assert ps[0] == [("<# a", "comment")] and ps[1] == [("block #>", "comment")]
+    assert ps[2][:2] == [("Function", "keyword"), ("Get-Area", "function")]
+    assert ("[int]", "type") in ps[2] and ("$w", "constant") in ps[2] and ("IF", "keyword") in ps[2]
+    assert (
+        ("-gt", "type") in ps[2]
+        and ("Write-Output", "function") in ps[2]
+        and ps[2][-1] == ("# ok", "comment")
+    )
+    bat = faces(
+        "batch",
+        '@echo off\nREM a comment\n:: another\n:start\nIF NOT EXIST "%TEMP%\\x" goto start\nset X=%1\n',
+    )
+    assert bat[0] == [("echo", "keyword")]
+    assert bat[1] == [("REM a comment", "comment")] and bat[2] == [(":: another", "comment")]
+    assert bat[3] == [(":start", "function")]
+    assert (
+        bat[4][:3] == [("IF", "keyword"), ("NOT", "keyword"), ("EXIST", "keyword")]
+        and ("goto", "keyword") in bat[4]
+    )
+    assert bat[5] == [("set", "keyword"), ("%1", "constant")]
+    assert (mode_of(".cshrc"), mode_of("a.fish"), mode_of("a.ps1"), mode_of("a.bat"), mode_of("a.cmd")) == (
+        "csh", "fish", "powershell", "batch", "batch",
+    )  # fmt: skip
+
+
 # -- every mode ------------------------------------------------------------------------------
 
 

@@ -21,6 +21,9 @@ class Syntax:
     # the one a command that comments lines out writes.
     more_line_comments: tuple[str, ...] = ()
     block_comment: tuple[str, str] | None = None  # e.g. ("/*", "*/")
+    # Whether a line comment's opener is one only at the start of a line or
+    # after a space: a shell's `#` is not a comment in `$#` or `a#b`.
+    spaced_comments: bool = False
     # One-character quotes whose strings may run past the end of a line (the
     # backtick of a JavaScript template).  Longer delimiters always may.
     multiline_quotes: tuple[str, ...] = ()
