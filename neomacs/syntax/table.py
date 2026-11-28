@@ -24,6 +24,9 @@ class Syntax:
     # Whether a line comment's opener is one only at the start of a line or
     # after a space: a shell's `#` is not a comment in `$#` or `a#b`.
     spaced_comments: bool = False
+    # Whether the escape character before a quote or a comment's opener, in
+    # code, makes it an ordinary character: LaTeX's `50\%`, a shell's `\"`.
+    escape_in_code: bool = False
     # One-character quotes whose strings may run past the end of a line (the
     # backtick of a JavaScript template).  Longer delimiters always may.
     multiline_quotes: tuple[str, ...] = ()

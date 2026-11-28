@@ -125,7 +125,8 @@ class ScannerHighlighter:
                     taken.append((a, end))
                 continue
             if word[0].isdigit():
-                found.append((a, b, "number"))
+                if mode.numbers:
+                    found.append((a, b, "number"))
                 continue
             key = word.lower() if fold else word
             if expect is not None and key not in keywords:

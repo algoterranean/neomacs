@@ -65,6 +65,9 @@ def scan_line(text: str, state: State, table: Syntax) -> LineScan:
     code = _code_pattern(table)
     quotes = set(table.quotes)
     line_comments = table.line_comments
+    openers: set[str] = quotes | set(line_comments)
+    if table.block_comment:
+        openers.add(table.block_comment[0])
     block_open = table.block_comment[0] if table.block_comment else None
     i, n = 0, len(text)
     kind, closer = state
@@ -95,6 +98,14 @@ def scan_line(text: str, state: State, table: Syntax) -> LineScan:
                 break
             token = found.group()
             at = found.start()
+            if table.escape_in_code and table.escape and token in openers:
+                # Escaped, if the escape characters before it are odd in number.
+                back = at
+                while back > 0 and text[back - 1] == table.escape:
+                    back -= 1
+                if (at - back) % 2 == 1:
+                    i = found.end()
+                    continue
             if token == block_open and table.block_comment is not None:
                 kind, closer, seg_start = "comment", table.block_comment[1], at
             elif token in line_comments:

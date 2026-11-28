@@ -25,7 +25,9 @@ class ShellMode(ProgMode):
     interpreters = ["sh", "bash", "zsh", "ksh", "dash", "ash", "mksh"]
     defaults = {"tab_width": 2}
     # A `#` is a comment only where a word could begin: not in `$#` or `a#b`.
-    syntax = replace(HASH, quotes=('"', "'", "`"), spaced_comments=True, symbol_chars="-")
+    syntax = replace(
+        HASH, quotes=('"', "'", "`"), spaced_comments=True, symbol_chars="-", escape_in_code=True
+    )
     keywords = words(
         "if then else elif fi for while until do done case esac in function select time coproc"
     )

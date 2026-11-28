@@ -84,6 +84,9 @@ class Mode:
     calls: ClassVar[bool] = False
     capital_types: ClassVar[bool] = False
     capital_constants: ClassVar[bool] = False
+    # Whether what begins with a digit is a number.  (Not in prose, where a
+    # year or a page is no more a number than the words around it.)
+    numbers: ClassVar[bool] = True
     # A character that begins a decorator or annotation at the start of a line.
     decorator: ClassVar[str] = ""
     # Further things to give faces, each a regular expression and either a
@@ -265,6 +268,7 @@ class MarkupMode(TextMode):
     text as it is typed."""
 
     highlight = True
+    numbers = False
     patterns: ClassVar[list[str]] = []
 
     def enable(self, buffer: Buffer) -> None:
@@ -307,9 +311,11 @@ ProgMode.keymap.bind("<return>", "newline_and_indent")
 
 # Importing these registers their modes.
 from neomacs.modes import data as data  # noqa: E402, PLC0414
+from neomacs.modes import docs as docs  # noqa: E402, PLC0414
 from neomacs.modes import functional as functional  # noqa: E402, PLC0414
 from neomacs.modes import python as python  # noqa: E402, PLC0414
 from neomacs.modes import scripting as scripting  # noqa: E402, PLC0414
 from neomacs.modes import shells as shells  # noqa: E402, PLC0414
 from neomacs.modes import systems as systems  # noqa: E402, PLC0414
+from neomacs.modes import tools as tools  # noqa: E402, PLC0414
 from neomacs.modes import web as web  # noqa: E402, PLC0414

@@ -639,6 +639,196 @@ def test_csh_fish_powershell_and_batch() -> None:
     )  # fmt: skip
 
 
+# -- writing --------------------------------------------------------------------------------------
+
+
+def test_markdown() -> None:
+    text = (
+        "# A heading\n"
+        "Some **bold**, *slanted* and `code` with a [link](http://x.y) and 50\\% \\*not slanted\\*.\n"
+        "- [ ] a task\n"
+        "1. an item\n"
+        "> quoted\n"
+        "```python\n"
+        "def f(): pass  # not Markdown in here\n"
+        "```\n"
+        "<!-- hidden -->\n"
+    )
+    lines = faces("markdown", text)
+    assert lines[0] == [("# A heading", "keyword")]
+    assert lines[1] == [
+        ("**bold**", "bold"), ("*slanted*", "italic"), ("`code`", "string"), ("[link]", "function"),
+        ("(http://x.y)", "string"),
+    ]  # fmt: skip
+    assert lines[2] == [("- [ ]", "constant")] and lines[3] == [("1.", "constant")]
+    assert lines[4] == [("> quoted", "comment")]
+    assert lines[5] == [("```python", "string")]
+    assert lines[6] == [("def f(): pass  # not Markdown in here", "string")]
+    assert lines[7] == [("```", "string")]
+    assert lines[8] == [("<!-- hidden -->", "comment")]
+    assert mode_of("README.md") == mode_of("notes.markdown") == "markdown"
+    assert mode_of("README") == "text"  # as it was
+
+
+def test_rst_latex_and_org() -> None:
+    rst = faces(
+        "rst",
+        "Title\n=====\n.. note:: Careful\n.. a comment\nUse ``code`` and :ref:`there` and **bold**.\n:author: Me\n",
+    )
+    assert rst[1] == [("=====", "keyword")]
+    assert rst[2] == [(".. note:: Careful", "decorator")] and rst[3] == [
+        (".. a comment", "comment")
+    ]
+    assert rst[4] == [("``code``", "string"), (":ref:`there`", "function"), ("**bold**", "bold")]
+    assert rst[5] == [(":author:", "type")]
+    latex = faces(
+        "latex",
+        "\\section{Intro} % a comment\n\\begin{equation} x = 50\\% of $y^2$ \\end{equation}\n",
+    )
+    assert latex[0] == [("\\section", "keyword"), ("Intro", "function"), ("% a comment", "comment")]
+    assert latex[1] == [
+        ("\\begin", "keyword"), ("equation", "type"), ("\\%", "constant"),
+        ("$y^2$", "string"), ("\\end", "keyword"), ("equation", "type"),
+    ]  # fmt: skip
+    org = faces(
+        "org",
+        "#+TITLE: Notes\n* TODO Write it :work:\n** DONE Read\n- [X] item with =code= and [[http://x][a link]]\n# a comment\n<2026-11-28 Sat>\n",
+    )
+    assert org[0] == [("#+TITLE: Notes", "decorator")]
+    assert org[1][:2] == [("*", "keyword"), ("TODO", "warning")] and org[1][-1] == (
+        ":work:",
+        "type",
+    )
+    assert org[2][:2] == [("**", "keyword"), ("DONE", "added")]
+    assert org[3] == [
+        ("- [X]", "constant"),
+        ("=code=", "string"),
+        ("[[http://x][a link]]", "function"),
+    ]
+    assert org[4] == [("# a comment", "comment")] and org[5] == [("<2026-11-28 Sat>", "number")]
+    assert (mode_of("a.rst"), mode_of("a.tex"), mode_of("refs.bib"), mode_of("todo.org")) == (
+        "rst",
+        "latex",
+        "latex",
+        "org",
+    )
+
+
+# -- what tools read ----------------------------------------------------------------------------
+
+
+def test_makefile_cmake_and_dockerfile() -> None:
+    make = faces(
+        "makefile",
+        "CC ?= gcc # the compiler\n.PHONY: all\nall: $(OBJS) main.o\n\t$(CC) -o $@ $^\nifeq ($(OS),Linux)\nendif\n",
+    )
+    assert make[0] == [("CC", "type"), ("# the compiler", "comment")]
+    assert make[1] == [(".PHONY", "function")]
+    assert make[2] == [("all", "function"), ("$(OBJS)", "constant")]
+    assert make[3] == [("$(CC)", "constant"), ("$@", "constant"), ("$^", "constant")]
+    assert make[4][:2] == [("ifeq", "keyword"), ("$(OS)", "constant")] and make[5] == [
+        ("endif", "keyword")
+    ]
+    cmake = faces(
+        "cmake",
+        'cmake_minimum_required(VERSION 3.20) # need\nif(NOT WIN32)\n  add_executable(app ${SRC} "main.c")\nendif()\n',
+    )
+    assert cmake[0] == [
+        ("cmake_minimum_required", "function"), ("VERSION", "constant"), ("3.20", "number"),
+        ("# need", "comment"),
+    ]  # fmt: skip
+    assert cmake[1] == [("if", "keyword"), ("NOT", "constant"), ("WIN32", "constant")]
+    assert cmake[2] == [
+        ("add_executable", "function"),
+        ("${SRC}", "constant"),
+        ('"main.c"', "string"),
+    ]
+    docker = faces(
+        "dockerfile",
+        "# build\nFROM python:3.15 AS base\nRUN pip install x && echo from here\ncopy --from=base /a $HOME/b\n",
+    )
+    assert docker[0] == [("# build", "comment")]
+    assert docker[1] == [("FROM", "keyword"), ("3.15", "number"), ("AS", "keyword")]
+    assert docker[2] == [("RUN", "keyword")]  # `from` in a command is not the instruction
+    assert docker[3] == [("copy", "keyword"), ("--from", "type"), ("$HOME", "constant")]
+    assert (mode_of("Makefile"), mode_of("rules.mk"), mode_of("CMakeLists.txt"), mode_of("Dockerfile"), mode_of("Dockerfile.dev")) == (
+        "makefile", "makefile", "cmake", "dockerfile", "dockerfile",
+    )  # fmt: skip
+
+
+def test_sql_and_graphql() -> None:
+    sql = faces(
+        "sql",
+        "-- totals\nSELECT count(*) AS n, name FROM users /* all */ WHERE id = $1 AND note = 'it''s';\ncreate table t (id BIGINT primary key, at timestamp);\n",
+    )
+    assert sql[0] == [("-- totals", "comment")]
+    assert sql[1] == [
+        ("SELECT", "keyword"), ("count", "function"), ("AS", "keyword"), ("FROM", "keyword"),
+        ("/* all */", "comment"), ("WHERE", "keyword"), ("$1", "constant"), ("AND", "keyword"),
+        ("'it'", "string"), ("'s'", "string"),
+    ]  # fmt: skip
+    assert sql[2] == [
+        ("create", "keyword"), ("table", "keyword"), ("BIGINT", "type"), ("primary", "keyword"),
+        ("key", "keyword"), ("timestamp", "type"),
+    ]  # fmt: skip
+    gql = faces(
+        "graphql",
+        "type User implements Node { id: ID! name: String @deprecated }\nquery Get($id: ID!) { user(id: $id) { name } } # ok\n",
+    )
+    assert gql[0][:4] == [
+        ("type", "keyword"),
+        ("User", "type"),
+        ("implements", "keyword"),
+        ("Node", "type"),
+    ]
+    assert (
+        ("ID", "type") in gql[0]
+        and ("String", "type") in gql[0]
+        and ("@deprecated", "decorator") in gql[0]
+    )
+    assert gql[1][:3] == [("query", "keyword"), ("Get", "function"), ("$id", "constant")] and gql[
+        1
+    ][-1] == ("# ok", "comment")
+    assert (mode_of("a.sql"), mode_of("schema.graphql"), mode_of("q.gql")) == (
+        "sql",
+        "graphql",
+        "graphql",
+    )
+
+
+def test_gits_own_files() -> None:
+    ignore = faces("gitignore", "# build output\n*.py[co]\n!keep.pyc\nbuild/\nfile#not-a-comment\n")
+    assert ignore[0] == [("# build output", "comment")]
+    assert ignore[1] == [("*", "constant"), ("[co]", "constant")]
+    assert ignore[2] == [("!", "keyword")] and ignore[3] == [("/", "type")]
+    assert ignore[4] == []
+    attrs = faces("gitattributes", "# attributes\n*.png binary -text diff=exif\n")
+    assert attrs[0] == [("# attributes", "comment")]
+    assert attrs[1] == [
+        ("*.png", "function"),
+        ("binary", "type"),
+        ("-text", "type"),
+        ("diff", "type"),
+        ("exif", "constant"),
+    ]
+    diff = faces(
+        "diff",
+        "diff --git a/x b/x\nindex 1..2 100644\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@ def f():\n-old\n+new\n same\n\\ No newline at end of file\n",
+    )
+    assert diff[0] == [("diff --git a/x b/x", "decorator")] and diff[1] == [
+        ("index 1..2 100644", "decorator")
+    ]
+    assert diff[2] == [("--- a/x", "keyword")] and diff[3] == [("+++ b/x", "keyword")]
+    assert diff[4] == [("@@ -1,2 +1,2 @@", "function")]
+    assert diff[5] == [("-old", "diff-removed")] and diff[6] == [("+new", "diff-added")]
+    assert diff[7] == [] and diff[8] == [("\\ No newline at end of file", "comment")]
+    assert (mode_of(".gitignore"), mode_of(".dockerignore"), mode_of(".gitattributes")) == (
+        "gitignore", "gitignore", "gitattributes",
+    )  # fmt: skip
+    assert mode_of("fix.patch") == mode_of("a.diff") == "diff"
+    assert mode_of(".gitconfig") == mode_of(".gitmodules") == "ini"
+
+
 # -- every mode ------------------------------------------------------------------------------
 
 
