@@ -125,14 +125,16 @@ class ScannerHighlighter:
             if word[0].isdigit():
                 found.append((a, b, "number"))
                 continue
-            if expect is not None:
+            key = word.lower() if fold else word
+            if expect is not None and key not in keywords:
                 found.append((a, b, expect))
                 expect = None
                 continue
-            key = word.lower() if fold else word
             if key in keywords:
                 found.append((a, b, "keyword"))
-                expect = definers.get(key)
+                # A keyword between one that introduces a name and the name
+                # (`let rec f`, `let mutable x`) leaves the name still to come.
+                expect = definers.get(key, expect)
             elif key in constants:
                 found.append((a, b, "constant"))
             elif key in types:

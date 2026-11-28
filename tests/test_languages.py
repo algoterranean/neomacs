@@ -5,7 +5,7 @@ in it looked at; not a test of every word of every language."""
 from __future__ import annotations
 
 import pytest
-from langkit import faces, mode_of
+from langkit import face_of, faces, mode_of
 
 from neomacs import modes
 
@@ -196,6 +196,185 @@ def test_csv() -> None:
     assert lines[0] == [('"a, quoted "', "string"), ('"field"', "string"), ('""', "string")]
     assert lines[1] == [("3.5", "number"), ("-2", "number")]
     assert mode_of("data.csv") == mode_of("data.tsv") == "csv"
+
+
+# -- systems, the JVM, .NET, Apple ---------------------------------------------------------------
+
+
+def test_c_and_cpp() -> None:
+    code = (
+        "#include <stdio.h>\n"
+        "#define MAX 10\n"
+        "struct point { int x; };\n"
+        "static size_t count(const char *s) { /* how many */\n"
+        "    return strlen(s) + MAX; // done\n"
+        "}\n"
+    )
+    lines = faces("c", code)
+    assert lines[0] == [("#include", "decorator"), ("<stdio.h>", "string")]
+    assert lines[1] == [("#define", "decorator"), ("MAX", "constant"), ("10", "number")]
+    assert lines[2][:3] == [("struct", "keyword"), ("point", "type"), ("int", "type")]
+    assert lines[3][:5] == [
+        ("static", "keyword"), ("size_t", "type"), ("count", "function"), ("const", "keyword"),
+        ("char", "type"),
+    ]  # fmt: skip
+    assert lines[3][-1] == ("/* how many */", "comment")
+    assert lines[4] == [
+        ("return", "keyword"),
+        ("strlen", "function"),
+        ("MAX", "constant"),
+        ("// done", "comment"),
+    ]
+    cpp = faces(
+        "cpp", "template <typename T> class Box : public Base { virtual ~Box() = default; };\n"
+    )[0]
+    assert (
+        ("template", "keyword") in cpp and ("typename", "keyword") in cpp and ("Box", "type") in cpp
+    )
+    assert ("virtual", "keyword") in cpp and ("public", "keyword") in cpp
+    assert face_of("cpp", "auto p = nullptr;", "nullptr") == "constant"
+    assert mode_of("a.c") == mode_of("a.h") == "c" and mode_of("a.cpp") == mode_of("a.hpp") == "cpp"
+    assert modes.lookup("cpp").display() == "C++"
+
+
+def test_rust_go_and_zig() -> None:
+    rust = faces(
+        "rust",
+        "#[derive(Debug)]\npub fn area<'a>(s: &'a Shape) -> f64 { println!(\"{}\", 'x'); None }\n",
+    )
+    assert rust[0] == [("#[derive(Debug)]", "decorator")]
+    assert rust[1][:3] == [("pub", "keyword"), ("fn", "keyword"), ("area", "function")]
+    assert (
+        ("'a", "decorator") in rust[1]
+        and ("Shape", "type") in rust[1]
+        and ("f64", "type") in rust[1]
+    )
+    assert ("println!", "function") in rust[1] and ("'x'", "string") in rust[1]
+    assert ("None", "constant") in rust[1]
+    go = faces(
+        "go",
+        "package main\nfunc Sum(xs []int) (total int) { return len(xs) }\nvar s = `raw\nmore`\n",
+    )
+    assert go[0] == [("package", "keyword"), ("main", "type")]
+    assert go[1][:2] == [("func", "keyword"), ("Sum", "function")]
+    assert ("int", "type") in go[1] and ("len", "function") in go[1]
+    assert go[2][-1] == ("`raw", "string") and go[3] == [("more`", "string")]
+    zig = faces(
+        "zig",
+        'const std = @import("std"); // top\npub fn main() !void { var x: u8 = undefined; }\n',
+    )
+    assert zig[0] == [
+        ("const", "keyword"),
+        ("@import", "function"),
+        ('"std"', "string"),
+        ("// top", "comment"),
+    ]
+    assert (
+        ("main", "function") in zig[1]
+        and ("void", "type") in zig[1]
+        and ("undefined", "constant") in zig[1]
+    )
+    assert (mode_of("a.rs"), mode_of("a.go"), mode_of("go.mod"), mode_of("a.zig")) == (
+        "rust",
+        "go",
+        "go",
+        "zig",
+    )
+
+
+def test_assembly() -> None:
+    lines = faces("asm", "; entry point\n_start:\n\tmovq $60, %rax  # exit\n\t.globl _start\n")
+    assert lines[0] == [("; entry point", "comment")]
+    assert lines[1] == [("_start", "function")]
+    assert lines[2] == [
+        ("movq", "keyword"),
+        ("$60", "number"),
+        ("%rax", "constant"),
+        ("# exit", "comment"),
+    ]
+    assert lines[3][0] == (".globl", "decorator")
+    assert mode_of("boot.s") == mode_of("boot.asm") == "asm"
+
+
+def test_java_kotlin_and_scala() -> None:
+    java = faces(
+        "java",
+        "@Override\npublic final class Box<T> extends Base {\n  int size() { return MAX + items.size(); }\n}\n",
+    )
+    assert java[0] == [("@Override", "decorator")]
+    assert java[1][:4] == [
+        ("public", "keyword"),
+        ("final", "keyword"),
+        ("class", "keyword"),
+        ("Box", "type"),
+    ]
+    assert java[2] == [
+        ("int", "type"), ("size", "function"), ("return", "keyword"), ("MAX", "constant"), ("size", "function"),
+    ]  # fmt: skip
+    kotlin = faces("kotlin", 'data class P(val x: Int)\nfun show(p: P?) = println("$p") // out\n')
+    assert kotlin[0][:3] == [("data", "keyword"), ("class", "keyword"), ("P", "type")]
+    assert ("Int", "type") in kotlin[0]
+    assert kotlin[1][:2] == [("fun", "keyword"), ("show", "function")] and kotlin[1][-1] == (
+        "// out",
+        "comment",
+    )
+    scala = faces("scala", "object Main extends App { def twice(n: Int): Int = n * 2 }\n")[0]
+    assert scala[:3] == [("object", "keyword"), ("Main", "type"), ("extends", "keyword")]
+    assert ("def", "keyword") in scala and ("twice", "function") in scala
+    assert (mode_of("A.java"), mode_of("a.kt"), mode_of("build.sbt")) == ("java", "kotlin", "scala")
+
+
+def test_csharp_and_fsharp() -> None:
+    cs = faces(
+        "csharp",
+        "#region x\n[Serializable]\npublic record Point(int X) { string Name => nameof(X); }\n",
+    )
+    assert cs[0] == [("#region", "decorator")] and cs[1] == [("[Serializable]", "decorator")]
+    assert cs[2][:3] == [("public", "keyword"), ("record", "keyword"), ("Point", "type")]
+    assert (
+        ("int", "type") in cs[2] and ("string", "type") in cs[2] and ("nameof", "function") in cs[2]
+    )
+    fs = faces(
+        "fsharp",
+        "(* a\n comment *)\nlet rec fact n = if n = 0 then 1 else n * fact (n - 1) // done\n",
+    )
+    assert fs[0] == [("(* a", "comment")] and fs[1] == [(" comment *)", "comment")]
+    assert fs[2][:2] == [("let", "keyword"), ("rec", "keyword")] and fs[2][-1] == (
+        "// done",
+        "comment",
+    )
+    assert ("if", "keyword") in fs[2] and ("then", "keyword") in fs[2]
+    assert mode_of("A.cs") == "csharp" and mode_of("a.fsx") == "fsharp"
+    assert modes.lookup("csharp").display() == "C#" and modes.lookup("fsharp").display() == "F#"
+
+
+def test_swift_and_objective_c() -> None:
+    swift = faces(
+        "swift",
+        '@MainActor final class Model: ObservableObject {\n  func load(id: Int) async throws -> String { "x" }\n}\n',
+    )
+    assert swift[0][:4] == [
+        ("@MainActor", "decorator"),
+        ("final", "keyword"),
+        ("class", "keyword"),
+        ("Model", "type"),
+    ]
+    assert swift[1][:2] == [("func", "keyword"), ("load", "function")]
+    assert (
+        ("Int", "type") in swift[1]
+        and ("throws", "keyword") in swift[1]
+        and ('"x"', "string") in swift[1]
+    )
+    objc = faces(
+        "objc",
+        '#import "A.h"\n@interface Thing : NSObject\n- (void)say { NSLog(@"hi %d", YES); }\n@end\n',
+    )
+    assert objc[0] == [("#import", "decorator"), ('"A.h"', "string")]
+    assert objc[1] == [("@interface", "keyword"), ("Thing", "type"), ("NSObject", "type")]
+    assert ("void", "type") in objc[2] and ("NSLog", "function") in objc[2]
+    assert ('"hi %d"', "string") in objc[2] and ("YES", "constant") in objc[2]
+    assert objc[3] == [("@end", "keyword")]
+    assert mode_of("a.swift") == "swift" and mode_of("a.m") == mode_of("a.mm") == "objc"
 
 
 # -- every mode ------------------------------------------------------------------------------

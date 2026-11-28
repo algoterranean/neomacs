@@ -308,4 +308,5 @@ ProgMode.keymap.bind("<return>", "newline_and_indent")
 # Importing these registers their modes.
 from neomacs.modes import data as data  # noqa: E402, PLC0414
 from neomacs.modes import python as python  # noqa: E402, PLC0414
+from neomacs.modes import systems as systems  # noqa: E402, PLC0414
 from neomacs.modes import web as web  # noqa: E402, PLC0414
