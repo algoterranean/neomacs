@@ -969,3 +969,9 @@ def test_a_name_a_rule_has_coloured_is_the_name_a_keyword_was_waiting_for() -> N
     ps = faces("powershell", "function Get-Area { $x = value }")[0]
     assert ps[:2] == [("function", "keyword"), ("Get-Area", "function")]
     assert ("value", "function") not in ps and ps[-1] == ("$x", "constant")
+    # A comment or a string between the keyword and the name is not the name.
+    ocaml = faces("ocaml", "let (* note *) calculate x = x")[0]
+    assert ocaml == [("let", "keyword"), ("(* note *)", "comment"), ("calculate", "function")]
+    assert faces("c", 'struct /* tag */ point { int x; };')[0][:3] == [
+        ("struct", "keyword"), ("/* tag */", "comment"), ("point", "type"),
+    ]  # fmt: skip

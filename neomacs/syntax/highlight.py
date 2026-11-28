@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from neomacs.text.buffer import Buffer
 
 Decoration = tuple[int, int, str, int]
+_SCANNED, _RULE = b"\x02", b"\x01"  # whose a character of a line is, once it has a face
 PRIORITY = -10  # below spans, so a search match or a selection shows over it
 CACHE_LINES = 4096
 TREE_PRIORITY = -1000
@@ -88,16 +89,17 @@ class ScannerHighlighter:
         # each character of the line, so that asking costs the length of what
         # is asked about and not the number of things found so far (a row of
         # a thousand numbers is a thousand questions).
+        # The mark says whose it is: the scanner's (a string, a comment) or a rule's.
         used = bytearray(len(text))
 
-        def take(a: int, b: int) -> None:
-            used[a:b] = b"\x01" * (b - a)
+        def take(a: int, b: int, whose: bytes = _RULE) -> None:
+            used[a:b] = whose * (b - a)
 
         def free(a: int, b: int) -> bool:
-            return a < b and used.find(1, a, b) == -1
+            return a < b and not any(used[a:b])
 
         for a, b, _ in scan.segments:
-            take(a, b)
+            take(a, b, _SCANNED)
 
         for pattern, faces in _rules(kind, "rules"):
             for match in pattern.finditer(text):
@@ -125,8 +127,10 @@ class ScannerHighlighter:
             a, b = match.span()
             if not free(a, b):
                 # The name a keyword introduced, if a rule has given it a face
-                # already: it is not still to come.
-                expect = None
+                # already: it is not still to come.  A word of a comment or a
+                # string between the two (`let (* note *) f`) is not the name.
+                if used[a] == _RULE[0]:
+                    expect = None
                 continue
             word = match.group()
             if decorator and word == decorator:
