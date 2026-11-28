@@ -1,0 +1,218 @@
+// The icons of the file tree (WORKSPACE 5.4): one for each row, saying at a
+// glance what kind of thing it is.
+//
+// They are drawn here, each a few strokes in a 16 by 16 box, and none is
+// taken from anywhere.  A file of a language has that language's letters in
+// its colour; other files have a small picture of what they are; a folder is
+// a folder, open or shut.  Which a file gets is decided by its name alone.
+
+export type Shape =
+  | "folder" | "folder-open" | "file" | "text" | "image" | "audio" | "video" | "archive" | "gear" | "lock"
+  | "git" | "terminal" | "database" | "table" | "letters"; // prettier-ignore
+
+export interface Icon {
+  shape: Shape;
+  /** A colour of its own, or null for the colour of the text around it. */
+  colour: string | null;
+  /** For "letters": what is written, three characters at most. */
+  letters?: string;
+}
+
+// Colours that read on a dark ground and on a light one.
+const BLUE = "#4d9de0";
+const YELLOW = "#d0a215";
+const ORANGE = "#e07a3f";
+const RED = "#e05252";
+const GREEN = "#4caf6a";
+const TEAL = "#2aa198";
+const PURPLE = "#a074d8";
+const PINK = "#d66aa6";
+const GREY = "#8a94a3";
+const FOLDER = "#c8a35a";
+
+const letters = (text: string, colour: string): Icon => ({ shape: "letters", colour, letters: text });
+const plain = (shape: Shape, colour: string | null = null): Icon => ({ shape, colour });
+
+// By the ending of the name, lower case, without its dot.
+const BY_ENDING: Record<string, Icon> = {};
+const endings = (names: string, icon: Icon) => {
+  for (const name of names.split(" ")) BY_ENDING[name] = icon;
+};
+// Languages: their letters, in a colour of their own.
+endings("py pyi pyw", letters("py", BLUE));
+endings("ipynb", letters("nb", ORANGE));
+endings("js mjs cjs", letters("js", YELLOW));
+endings("jsx", letters("jsx", YELLOW));
+endings("ts mts cts", letters("ts", BLUE));
+endings("tsx", letters("tsx", BLUE));
+endings("html htm xhtml", letters("<>", ORANGE));
+endings("vue", letters("vue", GREEN));
+endings("svelte", letters("sv", ORANGE));
+endings("css", letters("css", BLUE));
+endings("scss sass less", letters("css", PINK));
+endings("xml xsd xsl xslt plist", letters("</>", ORANGE));
+endings("json jsonc json5 jsonl ndjson geojson webmanifest", letters("{}", YELLOW));
+endings("md markdown mdown mkd mdx rmd qmd", letters("md", BLUE));
+endings("rst rest", letters("rst", GREY));
+endings("tex ltx sty cls bib", letters("tex", TEAL));
+endings("org", letters("org", GREEN));
+endings("c", letters("c", BLUE));
+endings("h", letters("h", PURPLE));
+endings("cpp cc cxx c++", letters("c++", BLUE));
+endings("hpp hh hxx h++", letters("h++", PURPLE));
+endings("m mm", letters("m", BLUE));
+endings("rs", letters("rs", ORANGE));
+endings("go", letters("go", TEAL));
+endings("zig", letters("zig", YELLOW));
+endings("java", letters("jv", RED));
+endings("kt kts", letters("kt", PURPLE));
+endings("scala sc", letters("sc", RED));
+endings("cs", letters("c#", GREEN));
+endings("fs fsx", letters("f#", BLUE));
+endings("swift", letters("sw", ORANGE));
+endings("dart", letters("dt", TEAL));
+endings("rb erb gemspec", letters("rb", RED));
+endings("php", letters("php", PURPLE));
+endings("pl pm", letters("pl", BLUE));
+endings("lua", letters("lua", BLUE));
+endings("r", letters("r", BLUE));
+endings("jl", letters("jl", PURPLE));
+endings("ex exs", letters("ex", PURPLE));
+endings("erl hrl", letters("erl", RED));
+endings("hs lhs", letters("hs", PURPLE));
+endings("ml mli", letters("ml", ORANGE));
+endings("clj cljs cljc edn", letters("clj", GREEN));
+endings("el", letters("el", PURPLE));
+endings("lisp cl scm ss rkt", letters("()", GREY));
+endings("asm s", letters("asm", GREY));
+endings("graphql gql", letters("gql", PINK));
+endings("cmake", letters("cm", GREEN));
+endings("mk mak", letters("mk", ORANGE));
+endings("diff patch", letters("±", GREEN));
+endings("pdf", letters("pdf", RED));
+endings("ttf otf woff woff2 eot", letters("Aa", GREY));
+// What is not a language: a picture of what it is.
+endings("sh bash zsh fish csh tcsh ksh ps1 psm1 bat cmd", plain("terminal", GREEN));
+endings("sql sqlite sqlite3 db", plain("database", YELLOW));
+endings("csv tsv psv xlsx xls ods", plain("table", GREEN));
+endings("toml yaml yml ini cfg conf properties env editorconfig", plain("gear", GREY));
+endings("lock", plain("lock", GREY));
+endings("txt text log", plain("text"));
+endings("png apng jpg jpeg gif webp bmp ico avif svg tif tiff heic psd", plain("image", PURPLE));
+endings("mp3 wav ogg oga flac m4a aac opus weba mid midi", plain("audio", TEAL));
+endings("mp4 m4v webm mov ogv mkv avi", plain("video", PINK));
+endings("zip tar gz tgz bz2 xz zst 7z rar jar whl deb rpm dmg iso", plain("archive", YELLOW));
+
+// By the whole name, lower case: these come before the ending.
+const BY_NAME: Record<string, Icon> = {};
+const names = (list: string, icon: Icon) => {
+  for (const name of list.split(" ")) BY_NAME[name] = icon;
+};
+names(".gitignore .gitattributes .gitmodules .gitkeep .mailmap", plain("git", ORANGE));
+names("dockerfile containerfile .dockerignore", letters("dk", BLUE));
+names("makefile gnumakefile", letters("mk", ORANGE));
+names("cmakelists.txt", letters("cm", GREEN));
+names("license licence copying notice authors contributors changelog", plain("text"));
+names("package-lock.json yarn.lock pnpm-lock.yaml cargo.lock poetry.lock uv.lock pdm.lock gemfile.lock composer.lock go.sum", plain("lock", GREY));
+names(".env .envrc .editorconfig .npmrc .prettierrc .eslintrc .babelrc .clang-format .clang-tidy pipfile", plain("gear", GREY));
+names("go.mod go.work", letters("go", TEAL));
+names("gemfile rakefile", letters("rb", RED));
+
+/** The icon for a row of the file tree. */
+export function iconFor(name: string, directory: boolean, open = false): Icon {
+  if (directory) return plain(open ? "folder-open" : "folder", FOLDER);
+  const lower = name.toLowerCase();
+  const whole = BY_NAME[lower];
+  if (whole) return whole;
+  // `.env.local` is an `.env`; `Dockerfile.dev` a Dockerfile.
+  const stem = lower.startsWith(".") ? `.${lower.slice(1).split(".")[0]}` : (lower.split(".")[0] ?? "");
+  if (stem !== lower && (stem === ".env" || stem === "dockerfile")) return BY_NAME[stem] as Icon;
+  const dot = lower.lastIndexOf(".");
+  // A name that is all ending (`.bashrc`) has none.
+  const ending = dot > 0 ? lower.slice(dot + 1) : "";
+  return BY_ENDING[ending] ?? plain("file");
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+type Attrs = Record<string, string | number>;
+
+function make(tag: string, attrs: Attrs): SVGElement {
+  const made = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attrs)) made.setAttribute(name, String(value));
+  return made;
+}
+
+const STROKE: Attrs = { fill: "none", stroke: "currentColor", "stroke-width": 1.2, "stroke-linecap": "round", "stroke-linejoin": "round" };
+const PAGE = "M4 1.8h5.2L12.5 5v9.2h-8.5z";
+
+// What each shape is made of.  `currentColor` is the icon's own colour.
+const DRAWINGS: Record<Exclude<Shape, "letters">, () => SVGElement[]> = {
+  folder: () => [make("path", { d: "M1.6 4.1c0-.6.4-1 1-1h3.3l1.4 1.5h6.1c.6 0 1 .4 1 1v6.8c0 .6-.4 1-1 1H2.6c-.6 0-1-.4-1-1z", fill: "currentColor" })],
+  "folder-open": () => [
+    make("path", { d: "M1.6 12.2V4.1c0-.6.4-1 1-1h3.3l1.4 1.5h5.6c.6 0 1 .4 1 1v1", ...STROKE }),
+    make("path", { d: "M1.7 12.9l1.9-5.5c.1-.4.5-.7.9-.7h9.8c.6 0 1 .6.8 1.200l-1.600 4.800c-.1.400-.5.700-.900.700H2.300c-.4 0-.7-.300-.600-.500z", fill: "currentColor" }),
+  ],
+  file: () => [make("path", { d: PAGE, ...STROKE }), make("path", { d: "M9.2 1.8V5h3.3", ...STROKE })],
+  text: () => [make("path", { d: PAGE, ...STROKE }), make("path", { d: "M6 7.2h4.500M6 9.400h4.500M6 11.600h3", ...STROKE })],
+  image: () => [
+    make("rect", { x: 1.8, y: 2.8, width: 12.4, height: 10.4, rx: 1.2, ...STROKE }),
+    make("circle", { cx: 5.4, cy: 6.2, r: 1.2, fill: "currentColor" }),
+    make("path", { d: "M2.4 12l3.4-3.400 2.300 2.200 2.700-3.200 3 4.400", ...STROKE }),
+  ],
+  audio: () => [
+    make("path", { d: "M6 11.500V3.600l6.500-1.400v7.900", ...STROKE }),
+    make("ellipse", { cx: 4.4, cy: 11.6, rx: 1.8, ry: 1.4, fill: "currentColor" }),
+    make("ellipse", { cx: 10.9, cy: 10.2, rx: 1.8, ry: 1.4, fill: "currentColor" }),
+  ],
+  video: () => [make("rect", { x: 1.8, y: 3.2, width: 12.4, height: 9.6, rx: 1.4, ...STROKE }), make("path", { d: "M6.600 5.900v4.200l3.700-2.100z", fill: "currentColor" })],
+  archive: () => [
+    make("rect", { x: 2.6, y: 1.8, width: 10.8, height: 12.4, rx: 1.2, ...STROKE }),
+    make("path", { d: "M8 2.400v1.300M8 5v1.300M8 7.600v1.300", ...STROKE }),
+    make("rect", { x: 6.9, y: 10, width: 2.2, height: 2.2, rx: 0.4, fill: "currentColor" }),
+  ],
+  gear: () => {
+    const teeth = make("g", { fill: "currentColor" });
+    for (let turn = 0; turn < 8; turn++) teeth.append(make("rect", { x: 7.1, y: 1.6, width: 1.8, height: 2.6, rx: 0.4, transform: `rotate(${turn * 45} 8 8)` }));
+    return [teeth, make("circle", { cx: 8, cy: 8, r: 3.2, fill: "none", stroke: "currentColor", "stroke-width": 1.7 })];
+  },
+  lock: () => [make("path", { d: "M5.300 7.200V5.300a2.700 2.700 0 0 1 5.400 0v1.900", ...STROKE }), make("rect", { x: 3.6, y: 7.2, width: 8.8, height: 6.6, rx: 1.2, fill: "currentColor" })],
+  git: () => [
+    make("path", { d: "M4.600 5.600v4.800M4.600 8.800c0-1.800 6.800-.600 6.800-3.200", ...STROKE }),
+    make("circle", { cx: 4.6, cy: 3.9, r: 1.6, fill: "currentColor" }),
+    make("circle", { cx: 4.6, cy: 12.1, r: 1.6, fill: "currentColor" }),
+    make("circle", { cx: 11.4, cy: 3.9, r: 1.6, fill: "currentColor" }),
+  ],
+  terminal: () => [make("rect", { x: 1.6, y: 2.6, width: 12.8, height: 10.8, rx: 1.4, ...STROKE }), make("path", { d: "M4.300 6l2.300 2-2.300 2M8.300 10.200h3.200", ...STROKE })],
+  database: () => [
+    make("ellipse", { cx: 8, cy: 4, rx: 5, ry: 2, ...STROKE }),
+    make("path", { d: "M3 4v8c0 1.100 2.200 2 5 2s5-.900 5-2V4M3 8c0 1.100 2.200 2 5 2s5-.900 5-2", ...STROKE }),
+  ],
+  table: () => [make("rect", { x: 1.8, y: 2.8, width: 12.4, height: 10.4, rx: 1.2, ...STROKE }), make("path", { d: "M1.800 6.300h12.400M1.800 9.700h12.400M6 2.800v10.400", ...STROKE })],
+};
+
+/** ICON drawn, to go at the start of a row.  It says nothing to a screen reader: the name beside it does. */
+export function iconElement(icon: Icon): SVGSVGElement {
+  const svg = make("svg", { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": "true", class: `nm-file-icon nm-icon-${icon.shape}` }) as SVGSVGElement;
+  // (Set as a style, which a rule of the sheet does not outdo as it would an attribute.)
+  if (icon.colour !== null) svg.style.color = icon.colour;
+  else svg.classList.add("nm-icon-plain");
+  svg.dataset["shape"] = icon.shape;
+  if (icon.shape === "letters") {
+    const written = icon.letters ?? "";
+    svg.dataset["letters"] = written;
+    // One or two letters at a size that is read; three squeezed into the same width.
+    const text = make("text", {
+      x: 8, y: 11.6, "text-anchor": "middle", fill: "currentColor", "font-size": written.length >= 3 ? 8.6 : 10.4,
+      "font-weight": 700, "font-family": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+    }); // prettier-ignore
+    if (written.length >= 3) {
+      text.setAttribute("textLength", "15");
+      text.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    }
+    text.textContent = written;
+    svg.append(text);
+    return svg;
+  }
+  svg.append(...DRAWINGS[icon.shape]());
+  return svg;
+}

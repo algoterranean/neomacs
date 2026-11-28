@@ -240,6 +240,16 @@ Decided by the user, 2026-11-28.
   shown dimmed; `.git` is not shown.
 - A file takes the colour of its git state (modified, untracked, staged,
   conflicted), and a directory that of the most pressing state inside it.
+- Each row has an icon for what it is, between the twist and the name
+  (ALG-11; `frontend/src/renderer/icons.ts`). Which is decided by the name
+  alone, in the frontend: the whole name first (`Dockerfile`, `.gitignore`,
+  `package-lock.json`), then its ending. A file of a language has that
+  language's letters in a colour of its own (`py`, `ts`, `rs`); other files
+  have a small picture (an image, a sound, a film, an archive, settings, a
+  lock, a shell, a table, a database); a folder is a folder, open or shut;
+  what is not known is a blank page. The icons are drawn in the frontend,
+  each a few strokes, and none is taken from an icon set. An icon keeps its
+  own colour whatever the git state, which colours the name.
 - Click opens the file in the focused window. Up, down, left, right, Return
   and typing a name's first letters work when the tree has the keyboard,
   which `view.focus_files` (`s-E`) gives it and Escape takes away.
