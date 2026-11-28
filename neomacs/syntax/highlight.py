@@ -27,7 +27,18 @@ CACHE_LINES = 4096
 TREE_PRIORITY = -1000
 # The captures of a highlights query that are shown, each with the face of the same name.
 TREE_FACES = frozenset(
-    {"comment", "string", "number", "constant", "keyword", "function", "type", "decorator"}
+    {
+        "comment",
+        "string",
+        "number",
+        "constant",
+        "keyword",
+        "function",
+        "type",
+        "decorator",
+        "bold",
+        "italic",
+    }
 )
 # Captures that are shown in a face of another name.  `@embedded` is code
 # inside something else (what is computed in a template string): it is put
@@ -196,7 +207,9 @@ def _from_tree(captures: list[tuple[int, int, str, int]], start: int, end: int) 
         # just under what is in it.
         level = sum(1 for s, e in inside if s <= a and b <= e and ((s, e) != (a, b) or embedded))
         level = min(level, TREE_LEVELS)
-        priority = TREE_PRIORITY + level * TREE_LEVEL_STEP + (0 if embedded else 1 + pattern)
+        # (The patterns of a language inside another are numbered after its own.)
+        within = 0 if embedded else 1 + min(pattern, TREE_LEVEL_STEP - 2)
+        priority = TREE_PRIORITY + level * TREE_LEVEL_STEP + within
         found.append((max(a, start), min(b, end), TREE_ALIASES.get(name) or name, priority))
     return found
 

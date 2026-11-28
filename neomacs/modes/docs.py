@@ -13,6 +13,7 @@ class MarkdownMode(MarkupMode):
     """Major mode for Markdown."""
 
     name = "markdown"
+    grammar = "markdown"  # with another for what is in a paragraph, and each fence's own
     label = "Markdown"
     patterns = ["*.md", "*.markdown", "*.mdown", "*.mkd", "*.mdx", "*.Rmd", "*.qmd"]
     # A fence opens text that is shown as it is, over as many lines as it takes.

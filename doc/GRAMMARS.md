@@ -1,8 +1,9 @@
 # Grammars the editor builds for itself
 
 Status: built. Every grammar pinned has been built with it and parses;
-eight languages are highlighted from grammars built this way, and Python can
-be. Markdown is pinned and built but not used yet: see section 8.
+nine languages are highlighted from grammars built this way, and Python can
+be. One language inside another (code in a Markdown fence, a script in HTML)
+is section 9.
 
 Decided by the user, 2026-11-28 (ALG-6): rather than wait for tree-sitter
 grammars' Python packages to work on a free-threaded Python, or do without,
@@ -79,12 +80,12 @@ ABI 14 or 15, which the binding (15, back to 13) takes.
 | `toml` | 0.7.0 | `toml` | yes |
 | `yaml` | 0.7.2 | `yaml` | yes |
 | `css` | 0.25.0 | `css` (not `scss`: it does not read SCSS, Sass or Less) | yes |
-| `html` | 0.23.2 | `html` | yes; a script or a style sheet inside is plain |
+| `html` | 0.23.2 | `html` | yes; a script is JavaScript and a style sheet CSS, where those load |
 | `rust` | 0.24.2 | `rust` | yes |
 | `typescript` | 0.23.2 | `typescript` | yes |
 | `tsx` | 0.23.2 | `tsx`, a mode new with this for `*.tsx` | yes |
 | `python` | 0.25.0 | `python` | yes (the query that was there) |
-| `markdown`, `markdown_inline` | 0.5.4 | none yet | no |
+| `markdown`, `markdown_inline` | 0.5.4 | `markdown` | yes: both are needed, one for blocks and one for what is in a paragraph |
 
 JavaScript, Bash, Go and C are not pinned: their Python packages load.
 
@@ -102,20 +103,59 @@ JavaScript, Bash, Go and C are not pinned: their Python packages load.
   lock staying off, and a sample of each parsed without error. `neomacs
   grammars install json toml` fetched, checked and built both over the
   network.
-- `tests/test_tree_languages.py`: nine tests, one for each language above,
-  through the editor's own highlighter against the grammar built. **They
+- `tests/test_tree_languages.py`: a test for each language above, through
+  the editor's own highlighter against the grammar built, and four for one
+  language inside another (section 9). **They
   are skipped where the grammar is not built, which is everywhere but a
   machine it was built on: CI does not run them.**
 
 ## 8. Not done
 
-- **Markdown.** It is two grammars, one for blocks and one run inside each
-  paragraph, and code in a fence is a third. The parse-tree layer has one
-  tree to a buffer, so Markdown stays on its table until that layer can hold
-  a tree inside a tree. The same would colour a script inside HTML.
 - **CI builds no grammar**, so nothing there checks that a pinned grammar
   still compiles, or that a query still fits it.
 - **Linux and other compilers** have not been tried. Windows is refused.
 - **The commands in the editor** are defined and not exercised by a test;
   the shell command was run by hand.
 - **The other fifty-odd languages** have no grammar pinned.
+
+## 9. One language inside another
+
+Markdown is three languages: its blocks, what is in a paragraph, and
+whatever each fence holds. HTML has scripts and style sheets in it.
+
+- A grammar's `injections.scm` says where: it captures the text as
+  `@injection.content`, and names the language with `(#set!
+  injection.language "name")` or by capturing the text that names it as
+  `@injection.language` (the word after a fence's marks). The names are
+  those other editors use.
+- That word is a grammar's name, a mode's name, or the ending of a file's
+  name: `python`, `py`, `js`, `sh`. A fence that names nothing known, or a
+  grammar that is not built, is shown as it was.
+- `(#set! injection.embedded "yes")`, which is this editor's own, says the
+  text is code set apart: it is put back in the default face, and has its
+  own faces over that. A fence has it; a paragraph does not, so a heading
+  keeps its face around what is marked in it.
+- The text is parsed where it is in the buffer, by the inner grammar, with
+  what is in it and not of it left out (the `> ` of a quotation before each
+  line of a fence). Only what is asked for is parsed, which is what is on
+  screen, and it is kept until the buffer's own tree is parsed again.
+- An edit inside such a stretch has all of it drawn again, since a comment
+  opened on one line changes the lines after it.
+- Three levels deep and no further; a stretch over 512 KiB is left plain.
+
+Measured (2026-11-28, a 3,000-line Markdown file of headings, paragraphs,
+lists and Python fences, GIL off): a screen of 50 lines is highlighted in
+7 ms the first time and 1 ms after; a keystroke and the screen again, 2 ms
+at the median.
+
+Limits:
+
+- The inner text is parsed whole after each edit that reaches the buffer's
+  tree, not incrementally. That is what the size limit is for.
+- What a command is told is at a position (code, string or comment) is
+  asked of the buffer's own tree only: inside a fence it is "code".
+- The `> ` before a line of a fence in a quotation is in the default face,
+  or the face of whatever spans it.
+- A bare address in a paragraph, which Markdown's table colours, is not a
+  link to the grammar and has no face.
+- HTML's script is always read as JavaScript, whatever its `type` says.

@@ -132,6 +132,35 @@ def query(grammar: str, kind: str) -> Any:
     return _queries[key]
 
 
+# One language inside another (doc/GRAMMARS.md, section 9).  A grammar's
+# `injections.scm` captures the text that is in another language as
+# `@injection.content`, and names the language with `(#set!
+# injection.language "name")` or by capturing the text that names it as
+# `@injection.language`.  `(#set! injection.embedded "yes")` says the text is
+# code set apart, to be put back in the default face under its own faces.
+INNER_DEPTH = 3  # a tree inside a tree inside a tree, and no further
+INNER_MAX = 512 * 1024  # bytes: text longer than this inside another language is left plain
+INNER_SKIP = frozenset({"block_continuation"})  # in the text, and not of it: a quotation's `> `
+
+
+def grammar_named(name: str) -> str | None:
+    """The grammar for what a document calls NAME (the word after a fence's
+    marks): a grammar's own name, a mode's, or the ending of a file's name."""
+    name = name.strip().strip("{}.").lower()
+    if (
+        not name
+        or not name.replace("_", "").replace("-", "").replace("+", "").replace("#", "").isalnum()
+    ):
+        return None
+    if (QUERIES / name.replace("-", "_") / "highlights.scm").exists():
+        return name.replace("-", "_")
+    from neomacs import modes
+
+    cls = modes.lookup(name) or modes.mode_for(f"x.{name}")
+    found = getattr(cls, "grammar", None)
+    return str(found) if found else None
+
+
 class BufferTree:
     """One buffer's parse tree, kept in step with its text."""
 
@@ -148,6 +177,10 @@ class BufferTree:
         self._background: threading.Thread | None = None
         self._since_snapshot: list[dict[str, Any]] = []
         self.generation = 0  # goes up with every parse
+        # Trees of the text that is in another language, for the tree as it is now.
+        self._inner: dict[tuple[str, int, int], Any] = {}
+        self._inner_generation = -1
+        self.inner_parses = 0
         self.parses = 0
         self.background_parses = 0
         buffer.add_listener(self._changed)
@@ -273,8 +306,10 @@ class BufferTree:
         )
         self.parses += 1
         self.generation += 1
-        self._edited = None
+        edited, self._edited = self._edited, None
         self._tree, self._stale = new, False
+        if old is not None and new is not None and edited is not None:
+            self._invalidate_inner(new, edited)
         if old is not None and new is not None:
             # Structure may have changed beyond the lines that were edited, and
             # those lines look different now though their text is the same.
@@ -317,18 +352,124 @@ class BufferTree:
         return node is None or node.has_error or node.is_missing or node is root
 
     def captures(self, kind: str, start: int, end: int) -> list[tuple[int, int, str, int]]:
-        """(start, end, capture name, pattern number) for KIND's query within [START, END)."""
+        """(start, end, capture name, pattern number) for KIND's query within
+        [START, END): the grammar's own, and those of each language inside it,
+        whose patterns are numbered after its own so that they win."""
         tree = self.ensure()
-        compiled = query(self.grammar, kind)
-        if tree is None or compiled is None:
+        if tree is None:
+            return []
+        found: list[tuple[int, int, str, int]] = []
+        self._collect(self.grammar, tree.root_node, kind, start, end, 0, 0, found)
+        return found
+
+    def _collect(
+        self, grammar: str, root: Any, kind: str, start: int, end: int, base: int, depth: int,
+        found: list[tuple[int, int, str, int]],
+    ) -> None:  # fmt: skip
+        compiled = query(grammar, kind)
+        first, last = self.byte(start), self.byte(end)
+        patterns = 0
+        if compiled is not None:
+            patterns = compiled.pattern_count
+            cursor = self._binding.QueryCursor(compiled)
+            cursor.set_byte_range(first, last)
+            for pattern, captured in cursor.matches(root):
+                for name, nodes in captured.items():
+                    for node in nodes:
+                        a, b = self.span(node)
+                        if a < end and b > start:
+                            found.append((a, b, name, base + pattern))
+        if depth >= INNER_DEPTH:
+            return
+        for inner, node, embedded in self._injections(grammar, root, first, last):
+            tree = self._inner_tree(inner, node)
+            if tree is None:
+                continue
+            if embedded and kind == "highlights":
+                # All of it, not what is asked for of it: what is in it is
+                # known to be in it by lying within these bounds.
+                found.append((*self.span(node), "embedded", base + patterns))
+            self._collect(
+                inner, tree.root_node, kind, start, end, base + patterns + 1, depth + 1, found
+            )
+
+    def _injections(
+        self, grammar: str, root: Any, first: int, last: int
+    ) -> list[tuple[str, Any, bool]]:
+        """(grammar, node, set apart) for each stretch of another language
+        that ROOT's tree has within the bytes [FIRST, LAST)."""
+        compiled = query(grammar, "injections")
+        if compiled is None:
             return []
         cursor = self._binding.QueryCursor(compiled)
-        cursor.set_byte_range(self.byte(start), self.byte(end))
-        found: list[tuple[int, int, str, int]] = []
-        for pattern, captured in cursor.matches(tree.root_node):
-            for name, nodes in captured.items():
-                for node in nodes:
-                    a, b = self.span(node)
-                    if a < end and b > start:
-                        found.append((a, b, name, pattern))
+        cursor.set_byte_range(first, last)
+        found: list[tuple[str, Any, bool]] = []
+        for pattern, captured in cursor.matches(root):
+            settings = compiled.pattern_settings(pattern)
+            named = settings.get("injection.language")
+            if named is None and captured.get("injection.language"):
+                named = captured["injection.language"][0].text.decode("utf-8", "replace")
+            inner = grammar_named(named) if named else None
+            if inner is None:
+                continue
+            for node in captured.get("injection.content", ()):
+                if node.start_byte < last and node.end_byte > first:
+                    found.append((inner, node, "injection.embedded" in settings))
         return found
+
+    def _inner_tree(self, grammar: str, node: Any) -> Any:
+        """NODE's text parsed as GRAMMAR, or None if that cannot be done.
+        Kept until the tree it is in is parsed again."""
+        if self._inner_generation != self.generation:
+            self._inner, self._inner_generation = {}, self.generation
+        key = (grammar, node.start_byte, node.end_byte)
+        if key not in self._inner:
+            self._inner[key] = self._parse_inner(grammar, node)
+        return self._inner[key]
+
+    def _parse_inner(self, grammar: str, node: Any) -> Any:
+        if node.end_byte - node.start_byte > INNER_MAX:
+            return None
+        lang = language(grammar, "always")  # the parser is loaded already: this tree is its
+        if lang is None:
+            return None
+        # The node's text, less what is in it and not of it.
+        ranges: list[Any] = []
+        at_byte, at_point = node.start_byte, node.start_point
+        for child in [*(c for c in node.children if c.type in INNER_SKIP), None]:
+            stop_byte, stop_point = (
+                (node.end_byte, node.end_point)
+                if child is None
+                else (child.start_byte, child.start_point)
+            )
+            if stop_byte > at_byte:
+                ranges.append(self._binding.Range(at_point, stop_point, at_byte, stop_byte))
+            if child is not None:
+                at_byte, at_point = child.end_byte, child.end_point
+        if not ranges:
+            return None
+        parser = self._binding.Parser(lang)
+        try:
+            parser.included_ranges = ranges
+            tree = parser.parse(self._read)
+        except Exception:  # ranges the parser will not take
+            return None
+        self.inner_parses += 1
+        return tree
+
+    def _invalidate_inner(self, tree: Any, edited: tuple[int, int]) -> None:
+        """Lines EDITED (first, last) were changed.  If they are in a stretch
+        of another language, the rest of it may look different now though
+        its text is the same: have all of it drawn again."""
+        if query(self.grammar, "injections") is None:
+            return
+        buffer = self.buffer
+        first = max(1, min(edited[0], buffer.line_count))
+        last = max(first, min(edited[1], buffer.line_count))
+        a, b = self.byte(buffer.line_start(first)), self.byte(buffer.line_end(last))
+        for _grammar, node, _embedded in self._injections(
+            self.grammar, tree.root_node, a, max(b, a + 1)
+        ):
+            top, bottom = node.start_point[0] + 1, node.end_point[0] + 1
+            if bottom > top:
+                buffer.after_notify(lambda x=top, y=bottom: buffer.invalidate_lines(x, y))

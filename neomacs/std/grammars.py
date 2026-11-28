@@ -20,12 +20,13 @@ def _pin(name: str) -> grammars.Pin:
 
 
 def _look_again(name: str) -> None:
-    """Buffers whose mode names the grammar NAME decide again whether to have a tree."""
+    """The grammar NAME was built or taken away: buffers with a parse tree
+    decide again.  All of them, since a language may be inside another (a
+    fence in Markdown) and not only the language of the buffer."""
     tree_module.forget(name)
     for buffer in ed.buffers:
-        if str(getattr(buffer.mode, "grammar", "") or "").replace("-", "_") == name:
+        if getattr(buffer.mode, "grammar", None):
             buffer.syntax.reconsider_tree()
-            buffer.invalidate(0, len(buffer))
     ed.update_frames()
 
 

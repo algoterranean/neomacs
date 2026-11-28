@@ -891,7 +891,9 @@ and, where a file may have a `#!` line, by its interpreter:
 **Which languages have a parse tree** (ALG-6). From their Python packages:
 Python, JavaScript, shell, Go, C. From grammars the editor builds for itself
 when asked (`doc/GRAMMARS.md`): JSON, TOML, YAML, CSS, HTML, Rust,
-TypeScript, TSX, and Python again. Each only where the parser is loaded;
+TypeScript, TSX, Markdown, and Python again. Markdown's fences and
+HTML's scripts and style sheets are highlighted as the languages they hold
+(`doc/GRAMMARS.md`, section 9). Each only where the parser is loaded;
 every one of them is highlighted from its table otherwise.
 
 **Tree-sitter on this Python, as found on 2026-11-28** (ALG-6; free-threaded

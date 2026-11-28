@@ -426,3 +426,135 @@ def test_python_from_a_grammar_built_here() -> None:
     assert lines[1] == [
         ("return", "keyword"), ('f"a ', "string"), ("1", "number"), ('"', "string"), ("# c", "comment"),
     ]  # fmt: skip
+
+
+# -- one language inside another ------------------------------------------------------------------
+
+
+def needs(*grammars: str) -> None:
+    for grammar in grammars:
+        if not loads(grammar):
+            pytest.skip(f"the tree-sitter grammar for {grammar} does not load here")
+
+
+def test_markdown_from_three_kinds_of_parse_tree() -> None:
+    """Its blocks from one grammar, what is in a paragraph from another, and
+    what is in a fence from the grammar of the language the fence names."""
+    needs("markdown_inline", "python")
+    lines = tree_faces(
+        "markdown", "markdown",
+        "# Title *x* and `c`\n"
+        "Some **bold**, [a link](http://x.y), \\* and <b>t</b>\n"
+        "\n"
+        "- item *one*\n"
+        "- [ ] task\n"
+        "\n"
+        "> quoted `q`\n"
+        "\n"
+        "```python\n"
+        'def f(): return "s" # c\n'
+        "```\n"
+        "\n"
+        "```nosuch\n"
+        "def f(): pass\n"
+        "```\n",
+    )  # fmt: skip
+    # A heading keeps its face around what is marked in it.
+    assert lines[0] == [
+        ("# Title ", "keyword"),
+        ("*x*", "italic"),
+        (" and ", "keyword"),
+        ("`c`", "string"),
+    ]
+    assert lines[1] == [
+        ("**bold**", "bold"), ("a link", "function"), ("http://x.y", "string"), ("\\*", "constant"),
+        ("<b>", "keyword"), ("</b>", "keyword"),
+    ]  # fmt: skip
+    assert lines[3] == [("- ", "keyword"), ("*one*", "italic")]
+    assert lines[4] == [("- ", "keyword"), ("[ ]", "constant")]
+    assert lines[6] == [("> quoted ", "comment"), ("`q`", "string")]
+    # Code in a fence, as the language it is: not one string.
+    assert lines[8] == [("```", "string"), ("python", "type")]
+    assert lines[9] == [
+        ("def", "keyword"), ("f", "function"), ("return", "keyword"), ('"s"', "string"), ("# c", "comment"),
+    ]  # fmt: skip
+    assert lines[10] == [("```", "string")]
+    # A fence that names nothing known is shown as it is.
+    assert lines[13] == [("def f(): pass", "string")]
+
+
+def test_a_fence_inside_a_quotation_is_read_without_the_quotations_marks() -> None:
+    needs("markdown", "javascript")
+    lines = tree_faces(
+        "markdown", "markdown", "> ```js\n> let x = `a ${f(1)}`; /* c\n> d */\n> ```\n"
+    )
+    assert lines[1][1:] == [
+        ("let", "keyword"), ("`a ", "string"), ("f", "function"), ("1", "number"), ("`", "string"),
+        ("/* c", "comment"),
+    ]  # fmt: skip
+    assert lines[2] == [("> d */", "comment")]  # the comment goes on, over the mark
+
+
+def test_a_script_and_a_style_sheet_inside_html() -> None:
+    needs("html", "javascript", "css")
+    lines = tree_faces(
+        "html",
+        "html",
+        "<script>let x = /re/;</script>\n<style>\na { color: red }\n</style>\n<p>let y</p>\n",
+    )
+    assert lines[0] == [
+        ("script", "keyword"),
+        ("let", "keyword"),
+        ("/re/", "string"),
+        ("script", "keyword"),
+    ]
+    assert lines[2] == [("a", "keyword"), ("color", "type"), ("red", "constant")]
+    assert lines[4] == [("p", "keyword"), ("p", "keyword")]  # `let` in a paragraph is a word
+
+
+EDITING = """
+import json
+import neomacs.editor
+from neomacs import modes
+from neomacs.text.buffer import Buffer
+
+buffer = Buffer("sample", "para\\n\\n```js\\nlet a = 1;\\nlet b = 2;\\n// */\\n```\\n\\nafter `x`\\n")
+buffer.options.tree_sitter = "always"
+buffer.set_mode(modes.lookup("markdown"))
+tree, highlighter = buffer.syntax.tree, buffer.locals["_highlighter"]
+
+def faces(line):
+    start, end = buffer.line_start(line), buffer.line_end(line)
+    top = {}
+    for a, b, face, priority in highlighter(buffer, start, end):
+        for at in range(a, b):
+            if at not in top or top[at][0] < priority:
+                top[at] = (priority, face)
+    return sorted({face for _, face in top.values()} - {"default"})
+
+seen = []
+buffer.invalidate_lines = lambda a, b, real=buffer.invalidate_lines: (seen.append([a, b]), real(a, b))[1]
+before = [faces(4), faces(5), faces(9)]
+parses = tree.inner_parses
+again = [faces(4), faces(5), faces(9)]
+kept = tree.inner_parses == parses
+buffer.insert(buffer.line_start(4), "/* ")
+tree.ensure()
+print(json.dumps({"before": before, "kept": kept, "after": [faces(4), faces(5), faces(9)], "seen": seen}))
+"""
+
+
+def test_an_edit_inside_a_fence_is_seen_by_the_rest_of_the_fence() -> None:
+    needs("markdown", "markdown_inline", "javascript")
+    done = subprocess.run(
+        [sys.executable, "-c", EDITING], text=True, capture_output=True,
+        env={**os.environ, "PYTHON_GIL": "0"}, check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stderr[-2000:]
+    result = json.loads(done.stdout.strip().splitlines()[-1])
+    assert result["before"] == [["keyword", "number"], ["keyword", "number"], ["string"]]
+    assert result["kept"] is True  # asked again of the same text, nothing is parsed again
+    # A comment opened on one line takes the next, whose text did not change...
+    assert result["after"] == [["comment"], ["comment"], ["string"]]
+    # ...and that line was said to need drawing again.
+    assert any(first <= 5 <= last for first, last in result["seen"])
