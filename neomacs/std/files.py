@@ -128,15 +128,42 @@ def reload_project_settings() -> None:
 
 @command(name="settings.open")
 def open_settings() -> None:
-    """Visit the application's settings file, `~/.neomacs/settings.toml`.  It
-    is made, with a note of what goes in it, if it is not there.  Saving it
-    applies it."""
-    from neomacs import meta
+    """Show the settings: every option, to browse, search and set, for
+    everything or for this project (doc/SETTINGS.md).  A frontend that
+    draws no such view visits the application's settings file instead."""
+    frame = ed.frame
+    if not frame.draws_workbench:
+        open_settings_file()
+        return
+    frame.settings_open = True
+    ed.update_frames()
 
-    file = meta.settings_file()
-    if not file.exists():
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(meta.TEMPLATE)
+
+@command(name="settings.close")
+def close_settings() -> None:
+    """Put the settings view away."""
+    ed.frame.settings_open = False
+    ed.update_frames()
+
+
+@command(name="settings.open_file")
+def open_settings_file(scope: str = "user") -> None:
+    """Visit a settings file: the application's, `~/.neomacs/settings.toml`,
+    or with the argument `project` this project's.  The application's is
+    made, with a note of what goes in it, if it is not there.  Saving either
+    applies it."""
+    from neomacs import meta, settings
+
+    if scope == settings.PROJECT:
+        file = settings.project_file(ed.frame)
+        if file is None:
+            raise NeomacsError("This project has no settings of its own")
+    else:
+        file = meta.settings_file()
+        if not file.exists():
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(meta.TEMPLATE)
+    ed.frame.settings_open = False  # the file is shown where the view was
     ed.show(ed.buffers.visit(file), focus=True)
 
 

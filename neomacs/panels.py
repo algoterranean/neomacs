@@ -57,6 +57,7 @@ Option(
     dict,
     dict(PLACEMENT),
     "Where each kind of buffer is shown: a role name to Main(...) or InPanel(...).",
+    group="Workbench",
 )
 
 

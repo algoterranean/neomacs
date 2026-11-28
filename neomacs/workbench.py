@@ -31,6 +31,7 @@ Option(
     True,
     "Whether a new window shows the meta bar, the sidebars and the status bar. "
     "Each can be shown and hidden in a window afterwards.",
+    group="Workbench",
 )
 Option(
     "tabs",
@@ -38,6 +39,7 @@ Option(
     True,
     "Whether each window has a strip of tabs above it, one for each buffer "
     "that has been shown in it.",
+    group="Workbench",
 )
 
 
@@ -47,6 +49,7 @@ Option(
     False,
     "Whether each window has a modeline along its bottom edge, in a frontend "
     "that has a status bar.  (A frontend without one always shows it.)",
+    group="Workbench",
 )
 
 
@@ -235,6 +238,16 @@ def sync(frame: Frame, body: list[Any]) -> None:
     if status != frame.sent_workbench.get("status"):
         body.append(["status", status[0], status[1]])
         frame.sent_workbench["status"] = status
+    # The settings view, while it is open: what there is to set, and what
+    # each file says (doc/SETTINGS.md 4).
+    described = None
+    if frame.settings_open:
+        from neomacs import settings
+
+        described = settings.describe(frame)
+    if described != frame.sent_workbench.get("settings"):
+        body.append(["settings", described])
+        frame.sent_workbench["settings"] = described
 
 
 def set_region(

@@ -613,6 +613,8 @@ class Frame:
 
         self.regions: dict[str, dict[str, Any]] = workbench.default_regions(editor)
         self.sent_workbench: dict[str, Any] = {}
+        # Whether the settings view is on show in this frame (doc/SETTINGS.md).
+        self.settings_open = False
         # A side-by-side diff on show in this frame, if there is one (WORKSPACE 8).
         self.diff: Any = None
         # Whether the layout a session kept for a frame has been given to this one.

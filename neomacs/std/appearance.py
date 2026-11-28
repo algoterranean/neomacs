@@ -22,7 +22,8 @@ theme = Option(
     str,
     faces.DEFAULT_THEME,
     "The theme: what colours the named faces have. `dark` and `light` come with the editor.",
-    validate=lambda name: name in faces.themes,
+    choices=lambda: sorted(faces.themes),
+    group="Appearance",
 )
 theme.on_change.add(_apply)
 

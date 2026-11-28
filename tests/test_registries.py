@@ -185,7 +185,7 @@ def test_core_options_have_defaults() -> None:
         True,
         "absolute",
     )
-    assert options.options["tab_width"].project and not options.options["wrap"].project
+    assert options.options["tab_width"].project and not options.options["tabs"].project
 
 
 # -- hooks ----------------------------------------------------------------------

@@ -17,7 +17,7 @@ SETTINGS = """\
 [options]
 tab_width = 2
 fill_column = 100
-wrap = false
+tabs = false
 no_such_option = 1
 indent_with_tabs = "yes"
 
@@ -68,8 +68,8 @@ def test_a_project_file_sets_the_options_that_opted_in(ui: HeadlessUI, tmp_path:
     ui.open(root / "src" / "data.bin")  # fundamental mode: the general section
     assert opts(ui, "tab_width", "fill_column") == (("project", 2), ("project", 100))
     assert ui.view.info["tab_width"] == 2  # and the frontend is told
-    # `wrap` did not opt in, so a project cannot set it.
-    assert opts(ui, "wrap") == (("default", True),)
+    # `tabs` did not opt in, so a project cannot set it.
+    assert opts(ui, "tabs") == (("default", True),)
 
     ui.open(root / "src" / "code.py")  # its mode's section over the general one
     assert opts(ui, "tab_width", "fill_column") == (("project", 2), ("project", 88))
@@ -90,7 +90,7 @@ def test_what_is_skipped_is_said_once_for_the_file(ui: HeadlessUI, tmp_path: Pat
     message = said[0]
     assert message.startswith(f"{(root / '.neomacs' / 'settings.toml').resolve()}: skipped ")
     for part in (
-        "options.wrap (not an option a project may set)",
+        "options.tabs (not an option a project may set)",
         "options.no_such_option (no such option)",
         "options.indent_with_tabs (option indent_with_tabs must be bool",
         "mode.python.hooks",

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, cast
 
 from neomacs.hooks import Hook
@@ -31,12 +31,24 @@ class Option:
         *,
         validate: Callable[[Any], bool] | None = None,
         project: bool = False,
+        choices: Sequence[Any] | Callable[[], Sequence[Any]] | None = None,
+        minimum: float | None = None,
+        maximum: float | None = None,
+        group: str = "",
     ) -> None:
         self.name = name
         self.type = type
         self.doc = doc
         self.validate = validate
         self.project = project
+        # What it says of itself beyond its type, for whoever offers it to be
+        # set (doc/SETTINGS.md 3): the values it may have, or a function that
+        # gives them; the least and the most a number may be; its heading.
+        self.choices = choices
+        self.minimum = minimum
+        self.maximum = maximum
+        self.owner = caller_module()
+        self.group = group or ("Other" if self.owner.startswith("neomacs") else "Extensions")
         previous = options.get(name)
         self.on_change: Hook = (
             previous.on_change if previous is not None else Hook(f"option-changed:{name}")
@@ -57,9 +69,25 @@ class Option:
         if not ok:
             names = " or ".join(t.__name__ for t in types)
             raise TypeError(f"option {self.name} must be {names}, not {value!r}")
+        choices = self.allowed()
+        if choices is not None and value not in choices:
+            said = ", ".join(str(choice) for choice in choices)
+            raise ValueError(f"option {self.name} must be one of: {said}")
+        if self.minimum is not None and value < self.minimum:
+            raise ValueError(f"option {self.name} must be at least {self.minimum}")
+        if self.maximum is not None and value > self.maximum:
+            raise ValueError(f"option {self.name} must be at most {self.maximum}")
         if self.validate is not None and not self.validate(value):
             raise ValueError(f"{value!r} is not a valid value for option {self.name}")
         return value
+
+    @provisional("0.1")
+    def allowed(self) -> list[Any] | None:
+        """The values it may have, if it has said: now, for one that works them out."""
+        choices = self.choices
+        if choices is None:
+            return None
+        return list(choices() if callable(choices) else choices)
 
     def __repr__(self) -> str:
         return f"<Option {self.name}>"
@@ -208,14 +236,18 @@ class OptionView:
 
 # -- options the core itself uses ---------------------------------------------
 
-Option("tab_width", int, 8, "Width of a tab stop, in columns.", validate=lambda n: 0 < n <= 64,
-       project=True)  # fmt: skip
-Option("indent_with_tabs", bool, False, "Indent with tab characters.", project=True)
+Option("tab_width", int, 8, "Width of a tab stop, in columns.", minimum=1, maximum=64,
+       project=True, group="Editor")  # fmt: skip
+Option("indent_with_tabs", bool, False, "Indent with tab characters.", project=True,
+       group="Editor")  # fmt: skip
 Option("fill_column", int, 80, "Column beyond which lines are wrapped when filling.",
-       validate=lambda n: n > 0, project=True)  # fmt: skip
-Option("wrap", bool, True, "Wrap long lines instead of truncating them.")
-Option("line_numbers", str, "absolute", "Line numbers in the gutter: off, absolute or relative.",
-       validate=lambda v: v in ("off", "absolute", "relative"))  # fmt: skip
-Option("gutter_columns", list, ["numbers"], "Gutter columns, in order, by id.")
-Option("key_hint_delay", float, 0.6, "Seconds before a pending key prefix is shown.")
-Option("typing_undo_limit", int, 20, "Consecutive typed characters undone as one step.")
+       minimum=1, project=True, group="Editor")  # fmt: skip
+Option("wrap", bool, True, "Wrap long lines instead of truncating them.", project=True,
+       group="Editor")  # fmt: skip
+Option("line_numbers", str, "absolute", "Line numbers in the gutter.",
+       choices=("off", "absolute", "relative"), project=True, group="Editor")  # fmt: skip
+Option("gutter_columns", list, ["numbers"], "Gutter columns, in order, by id.", group="Editor")
+Option("key_hint_delay", float, 0.6, "Seconds before a pending key prefix is shown.",
+       minimum=0, group="Keys")  # fmt: skip
+Option("typing_undo_limit", int, 20, "Consecutive typed characters undone as one step.",
+       minimum=1, group="Editor")  # fmt: skip

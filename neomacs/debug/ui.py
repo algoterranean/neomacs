@@ -29,6 +29,7 @@ Option(
     "",
     "Pause where an exception of this type is raised, caught or not.  Several "
     "names may be given, separated by spaces.  Empty for never.",
+    group="Debugging",
 )
 
 

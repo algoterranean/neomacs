@@ -102,6 +102,9 @@ class FrameModel:
         self.status: tuple[list[dict[str, Any]], list[dict[str, Any]]] = ([], [])
         self.git: dict[str, Any] | None = None  # the project's repository, as last told
         self.files_changed = 0  # times told that file listings may be stale
+        self.settings: dict[str, Any] | None = (
+            None  # the settings view's contents, while it is open
+        )
         # Minibuffers shown outside the text: view id -> (host, options).
         self.minibuffers: dict[int, tuple[dict[str, Any], dict[str, Any]]] = {}
         self.popup: dict[str, Any] | None = None
@@ -208,6 +211,8 @@ class FrameModel:
                 self.git = args[0]
             elif name == "files_changed":
                 self.files_changed += 1
+            elif name == "settings":
+                self.settings = args[0]
             elif name == "focus":
                 self.focus = args[0]
                 if self.focus in self.windows():

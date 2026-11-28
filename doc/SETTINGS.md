@@ -41,10 +41,25 @@ editor is another way to write those two files.
 ## 3. What an option says of itself
 
 ```python
-Option("line_numbers", str, "absolute", "Line numbers in the gutter.",
-       choices=("off", "absolute", "relative"), group="Editor", project=True)
-Option("tab_width", int, 8, "Width of a tab stop, in columns.",
-       minimum=1, maximum=64, group="Editor", project=True)
+Option(
+    "line_numbers",
+    str,
+    "absolute",
+    "Line numbers in the gutter.",
+    choices=("off", "absolute", "relative"),
+    group="Editor",
+    project=True,
+)
+Option(
+    "tab_width",
+    int,
+    8,
+    "Width of a tab stop, in columns.",
+    minimum=1,
+    maximum=64,
+    group="Editor",
+    project=True,
+)
 ```
 
 - `choices`: the values it may have, or a function that returns them (the

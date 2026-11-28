@@ -127,7 +127,7 @@ def test_saving_the_file_applies_it(tmp_path: Path) -> None:
     meta = tmp_path / "meta"
     with engine(meta) as ui:
         assert value(ui, "(ed.options.tabs, ed.options.tab_width)") == (True, 8)
-        ui.call("settings.open")  # made, with a note of what goes in it
+        ui.call("settings.open_file")  # made, with a note of what goes in it
         file = meta / "settings.toml"
         assert file.read_text().startswith("# Settings for the whole application.")
         assert value(ui, "(ed.buffer.file.name, ed.workspaces.of(ed.buffer).meta)") == (
@@ -155,7 +155,7 @@ def test_a_file_that_cannot_be_read_changes_nothing_and_says_so(tmp_path: Path) 
     meta = tmp_path / "meta"
     settings(meta, "[options]\ntab_width = 3\n")
     with engine(meta) as ui:
-        ui.call("settings.open")
+        ui.call("settings.open_file")
         ui.eval("ed.buffer.replace(0, len(ed.buffer), '[options\\ntab_width = ')")
         ui.keys("C-x", "C-s")
         said(ui, "settings.toml: ")  # what is wrong with it, after "Wrote ..."
@@ -197,7 +197,7 @@ def test_a_modes_table_tells_the_options_it_changes(tmp_path: Path) -> None:
             "from neomacs import options as _om\n_seen = []\n"
             "_om.options['wrap'].on_change.add(lambda value, buffer: _seen.append((value, buffer.name if buffer else None)))"
         )
-        ui.call("settings.open")
+        ui.call("settings.open_file")
         ui.eval("ed.buffer.replace(0, len(ed.buffer), '[mode.python.options]\\nwrap = false\\n')")
         ui.keys("C-x", "C-s")
         # Every buffer in that mode (the scratch buffer is one), and no other.

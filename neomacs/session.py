@@ -42,6 +42,7 @@ Option(
     True,
     "Whether the projects, files and windows that were open when the editor "
     "last stopped are opened again when it starts.",
+    group="Files and session",
 )
 Option(
     "session_delay",
@@ -49,6 +50,7 @@ Option(
     2.0,
     "Seconds between looks at whether the session has changed and needs writing.",
     validate=lambda n: n > 0,
+    group="Files and session",
 )
 
 

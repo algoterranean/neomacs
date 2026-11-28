@@ -120,7 +120,7 @@ _BINDINGS = {
     "C-x b": "buffers.switch", "C-x k": "buffers.kill",
     "C-c p p": "project.switch", "C-c p a": "project.add",
     "C-c p n": "project.next", "C-c p b": "project.previous",
-    "s-b": "view.toggle_details_sidebar", "s-P": "execute_command",
+    "s-b": "view.toggle_details_sidebar", "s-,": "settings.open", "s-P": "execute_command",
     "s-E": "view.focus_files",
     # git
     "C-c g s": "git.stage", "C-c g u": "git.unstage", "C-c g c": "git.commit",
@@ -160,7 +160,8 @@ MENU = [
     ("File/Add Project…", "project.add"),
     ("File/Switch Project…", "project.switch"),
     ("File/Recover Unsaved Text…", "recover"),
-    ("File/Open Settings", "settings.open"),
+    ("File/Settings…", "settings.open"),
+    ("File/Open Settings File", "settings.open_file"),
     ("File/Open Init File", "init.open"),
     ("Edit/Undo", "undo"),
     ("Edit/Redo", "redo"),

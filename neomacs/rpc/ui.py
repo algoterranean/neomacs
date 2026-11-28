@@ -225,6 +225,30 @@ async def files_list(conn: Connection, workspace: int, directory: str = "") -> A
         raise RpcError(str(error)) from None
 
 
+@method("settings.set")
+def settings_set(conn: Connection, scope: str, name: str, value: Any) -> None:
+    """Write a value for a setting into the file of a scope, "user" or
+    "project", and have it apply (doc/SETTINGS.md 4).  An error says why not."""
+    from neomacs import settings
+
+    try:
+        settings.set_value(_frame(conn), str(scope), str(name), value)
+    except settings.SettingsError as error:
+        raise RpcError(str(error)) from None
+
+
+@method("settings.unset")
+def settings_unset(conn: Connection, scope: str, name: str) -> None:
+    """Take a setting out of the file of a scope, so that it has the value
+    it would have without it."""
+    from neomacs import settings
+
+    try:
+        settings.unset(_frame(conn), str(scope), str(name))
+    except settings.SettingsError as error:
+        raise RpcError(str(error)) from None
+
+
 @method("ui.folders")
 def folders(conn: Connection, workspace: int, open_folders: list[str]) -> None:
     """The directories now open in the file tree of a project, each from the

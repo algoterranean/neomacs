@@ -872,7 +872,14 @@
   {
    "name": "neomacs.options.Option",
    "kind": "class",
-   "signature": "(name: 'str', type: 'type | tuple[type, ...]', default: 'Any', doc: 'str' = '', *, validate: 'Callable[[Any], bool] | None' = None, project: 'bool' = False) -> 'None'",
+   "signature": "(name: 'str', type: 'type | tuple[type, ...]', default: 'Any', doc: 'str' = '', *, validate: 'Callable[[Any], bool] | None' = None, project: 'bool' = False, choices: 'Sequence[Any] | Callable[[], Sequence[Any]] | None' = None, minimum: 'float | None' = None, maximum: 'float | None' = None, group: 'str' = '') -> 'None'",
+   "tier": "provisional",
+   "since": "0.1"
+  },
+  {
+   "name": "neomacs.options.Option.allowed",
+   "kind": "method",
+   "signature": "(self) -> 'list[Any] | None'",
    "tier": "provisional",
    "since": "0.1"
   },
