@@ -760,8 +760,8 @@ export class ViewElement {
     right.className = "nm-modeline-right";
     right.append(...rightRuns.map((run) => runSpan(run)));
     this.modelineEl.replaceChildren(left, right);
-    const face = runs[0]?.[2] ?? 0;
-    this.modelineEl.className = `nm-modeline f${face}`;
+    // The bar's own colours are the theme's; each run brings its own face.
+    this.modelineEl.className = "nm-modeline";
   }
 
   private report(scrollTop: number, page: number): void {

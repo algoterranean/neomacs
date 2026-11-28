@@ -20,6 +20,7 @@ for _var, _name in (
     ("NEOMACS_CONFIG_DIR", "config"),
     ("NEOMACS_DATA_DIR", "data"),
     ("NEOMACS_CACHE_DIR", "cache"),
+    ("NEOMACS_META_DIR", "meta"),
 ):
     os.environ[_var] = os.path.join(_HOME, _name)
 

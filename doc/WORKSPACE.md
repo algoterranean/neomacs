@@ -93,10 +93,9 @@ root directory, and for each frame an arrangement.
   none and can be shown in any.
 - **Opening a file that is in another project** switches to that project
   and shows it there. A buffer is only ever shown in its own project.
-- **No project.** A built-in project called "No project" has no root,
-  cannot be removed, and is what a fresh editor shows. What is opened while
-  it is current, and is under no root, belongs to it. Its details sidebar
-  is empty.
+- **The default project.** A built-in project is always there and always
+  first. Its directory is `~/.neomacs`, and that is what it is called.
+  Buffers that belong to no other project are in it (section 4.5).
 - **Membership follows the file.** Saving a buffer under a new name moves
   it to the project its new place is in. Adding a project whose root
   contains files that are already open moves those buffers into it.
@@ -148,6 +147,41 @@ Consequences:
 | `project.rename` | Change the name shown. |
 | `project.remove` | Take a project out of the list. Refused while it has unsaved buffers (W13). Its buffers are killed; its files are not touched. |
 
+### 4.5 The meta project and the application's settings
+
+Decided by the user, 2026-11-28.
+
+- **The default project** (`ed.workspaces.meta` in code) is always in the
+  list, always first, not to be renamed, moved or removed. In every other
+  way it is a project like any other. Its directory is `~/.neomacs`, and
+  it is called by that: `~/.neomacs` is its name in the project sidebar.
+  The directory is made when the engine starts. (`NEOMACS_META_DIR` puts
+  it elsewhere, which is how tests keep out of the real one.)
+- **What is in it:** a file opened while it is the project showing, and
+  not under another project's directory; any file under `~/.neomacs`; and,
+  in the project sidebar, the editor's own buffers (`*scratch*`,
+  `*messages*`, help), which are always listed under it. Those still
+  belong to no project in the sense that matters when one is shown: it is
+  shown in whatever project the frame is in, with no switch.
+- **The application's settings** are `~/.neomacs/settings.toml`: options
+  for everything, as data, in the form of a project's settings file. Its
+  `[options]` table gives each option its global value; a
+  `[mode.NAME.options]` table gives values to every buffer in that mode.
+  It is the user's own file, so it may set any option, and one not
+  declared yet (an extension's) is kept for when it is.
+- **Nothing about the project makes those settings global.** The file is
+  the application's settings because of where it is; it comes to hand
+  because that place is the meta project's directory, where the file tree
+  shows it. `settings.open` visits it, making it if need be.
+- **Order.** The file is read before the user's code, so `init.py` has
+  the last word over it. A project's own `.neomacs/settings.toml` still
+  comes first for that project's buffers, over both.
+- **Saving the file applies it.** A value it set and no longer gives is
+  unset again, unless something else has set it since. A file that cannot
+  be read changes nothing and says why.
+- **Only this file is in `~/.neomacs` so far.** `init.py`, extensions, the
+  session and the journal are where they were (DISTRIBUTION 5).
+
 ## 5. The workbench
 
 ### 5.1 Regions
@@ -190,7 +224,7 @@ Consequences:
 ### 5.3 Project sidebar
 
 - One row for each project: its name, and a dot when it has unsaved
-  buffers. The current one is marked. "No project" is last.
+  buffers. The current one is marked. The default project, `~/.neomacs`, is first.
 - Click switches. A "+" at the bottom opens the system's directory dialog
   and runs `project.add`. A row's context menu has Rename, Remove, and
   Reveal in the file manager.
@@ -286,20 +320,31 @@ capability.
 
 ## 7. Editor tabs
 
-- A window has `tabs`: the buffers that have been shown in it, in the order
-  they were first shown. Showing a buffer adds it; the shown one is active.
-- `tabs.close` (`s-w`) removes the active tab and shows the one to its
-  left. Closing the last tab of a window removes the window if it is not
-  the only one, and otherwise shows an empty buffer. Closing a tab does not
-  kill the buffer; a buffer in no window's tabs stays open until killed.
-- `tabs.next`, `tabs.previous` (`s-}`, `s-{`), `tabs.move_left`,
-  `tabs.move_right`.
-- Splitting a window gives the new one a single tab, the buffer it shows.
-- Killing a buffer removes it from every window's tabs.
+Changed by the user on 2026-11-28: tabs were each window's own history of
+what it had shown (W5); they are now the project's open buffers.
+
+- A window's tabs are the open buffers of the project it is in: the same
+  buffers, in the same order, as the rows under that project in the
+  project sidebar. The two cannot differ, since they are one list. Every
+  window of a project has the same tabs and shows its own.
+- The default project's list has the editor's own buffers too (scratch,
+  messages, help). In another project's window, one of those is a tab only
+  while that window shows it, and comes last.
+- The order is the order the buffers were opened in, until a tab is moved:
+  `tabs.move_left`, `tabs.move_right`, or dragging it. A move is of the
+  project's order, so its other windows and the sidebar follow.
+- `tabs.close` (`s-w`) closes the buffer, in every window, since a tab is
+  the buffer's being open. One with changes that are not saved is asked
+  about first. The window then shows the tab to the left. Closing never
+  removes a window: one with nothing left to show shows the scratch buffer.
+- `tabs.close_others` closes the rest, keeping any with unsaved changes.
+- `tabs.next`, `tabs.previous` (`s-}`, `s-{`).
+- A buffer made for a moment's use (a side of a diff) is not listed: it is
+  a tab of the window showing it and nowhere else.
 - Panels keep their own tab strips (ENGINE 8.5), unchanged.
 - In Electron: a strip above each window. A tab has its name, a dot when
   modified, and a close button; a middle click closes; tabs drag to reorder
-  within their strip. Dragging between windows is not in this change.
+  within their strip.
 
 ## 8. Diffs
 

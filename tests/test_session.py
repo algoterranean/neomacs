@@ -71,9 +71,11 @@ def state(ui: HeadlessUI) -> dict[str, Any]:
     one name in two projects are told apart in buffer names by the order
     they were opened in, which is not what is being kept."""
     ui.eval("_n = lambda b: b.file.name if b.file else b.name")
+    # The default project is called by its directory, a different one each run: "meta" here.
+    ui.eval("_pn = lambda w: 'meta' if w.meta else w.name")
     return value(
         ui,
-        "{'project': _f.workspace.name, 'projects': [w.name for w in ed.workspaces], "
+        "{'project': _pn(_f.workspace), 'projects': [_pn(w) for w in ed.workspaces], "
         "'windows': [([_n(b) for b in w.tabs], _n(w.buffer), "
         "w.buffer.line_offset(w.cursor.pos)) for w in _f.windows()], "
         "'focus': _n(_f.focus.buffer)}",
@@ -105,10 +107,9 @@ def lay_out(ui: HeadlessUI, tree: Path) -> None:
     ui.call("project.switch", "alpha")
 
 
-ALPHA = [
-    (["one.txt", "two.txt"], "two.txt", (7, 3)),
-    (["two.txt", "three.txt"], "three.txt", (20, 0)),
-]
+# Both windows have the project's three buffers as their tabs; each shows its own.
+ALL = ["one.txt", "two.txt", "three.txt"]
+ALPHA = [(ALL, "two.txt", (7, 3)), (ALL, "three.txt", (20, 0))]
 
 
 def test_projects_files_windows_tabs_and_cursors_come_back(tmp_path: Path, tree: Path) -> None:
@@ -124,19 +125,19 @@ def test_projects_files_windows_tabs_and_cursors_come_back(tmp_path: Path, tree:
     with engine(data) as ui:
         after = state(ui)
         assert after == before
-        assert after["projects"] == ["alpha", "beta", "No project"]
+        assert after["projects"] == ["meta", "alpha", "beta"]
         assert value(ui, "[round(r, 2) for r in _f.root.ratios]") == [0.3, 0.7]
         assert ui.model.regions["details"]["width"] == 23.5
         assert ui.model.regions["project"]["shown"] is False
         # The frontend was told of it as of any layout: two windows, with their tabs.
-        assert [tab["title"] for tab in ui.view.info["tabs"]] == ["two.txt", "three.txt"]
+        assert [tab["title"] for tab in ui.view.info["tabs"]] == ALL
         # A tab that was not showing has the cursor it had: the split gave
         # the new window the place the old one was at.
         ui.keys("s-{")
-        assert state(ui)["windows"][1] == (["two.txt", "three.txt"], "two.txt", (7, 3))
+        assert state(ui)["windows"][1] == (ALL, "two.txt", (7, 3))
         ui.eval("_f.focus_view(_f.windows()[0])")
         ui.keys("s-{")
-        assert state(ui)["windows"][0] == (["one.txt", "two.txt"], "one.txt", (1, 0))
+        assert state(ui)["windows"][0] == (ALL, "one.txt", (1, 0))
         # The project that was not showing has its layout too.
         ui.call("project.switch", "beta")
         assert state(ui)["windows"] == [(["one.txt"], "one.txt", (3, 5))]
@@ -149,11 +150,10 @@ def test_it_is_written_as_things_change_not_only_at_the_end(tmp_path: Path, tree
     with engine(data) as ui:
         lay_out(ui, tree)
         wait_for(lambda: (data / "session.json").exists(), "the session being written")
-        wait_for(
-            lambda: [p["name"] for p in saved(data)["projects"]] == ["alpha", "beta", "No project"]
-        )
-        wait_for(lambda: saved(data)["frames"][0]["current"] == 0, "the layout being written")
-        alpha = saved(data)["frames"][0]["arrangements"]["0"]
+        wait_for(lambda: [p["name"] for p in saved(data)["projects"]][1:] == ["alpha", "beta"])
+        assert saved(data)["projects"][0]["root"] is None  # the default project, wherever it is
+        wait_for(lambda: saved(data)["frames"][0]["current"] == 1, "the layout being written")
+        alpha = saved(data)["frames"][0]["arrangements"]["1"]
         assert alpha["tree"]["split"] == "h" and len(alpha["tree"]["children"]) == 2
         assert alpha["tree"]["children"][1]["active"] == str(tree / "alpha" / "three.txt")
         assert "text" not in json.dumps(saved(data))  # no text is kept, only where things are
@@ -176,11 +176,12 @@ def test_what_has_gone_is_left_out_and_named_once(tmp_path: Path, tree: Path) ->
     (tree / "beta").rmdir()
     with engine(data) as ui:
         now = state(ui)
-        assert now["projects"] == ["alpha", "No project"]
-        # The tab whose file went is not made; the window shows the one it has left.
+        assert now["projects"] == ["meta", "alpha"]
+        # The tab whose file went is not made; the window that was showing it
+        # shows the first of those there are.
         assert now["windows"] == [
             (["one.txt", "two.txt"], "two.txt", (7, 3)),
-            (["two.txt"], "two.txt", (7, 3)),
+            (["one.txt", "two.txt"], "one.txt", (1, 0)),
         ]
         assert ui.message.startswith("No longer there, and not opened again: ")
         assert str(tree / "beta") in ui.message and str(tree / "alpha" / "three.txt") in ui.message
@@ -195,7 +196,7 @@ def test_the_option_turns_it_off_and_safe_does_not(tmp_path: Path, tree: Path) -
         stop(ui)
     (config / "init.py").write_text("from neomacs import ed\ned.options.session_restore = False\n")
     with engine(data, env={"NEOMACS_CONFIG_DIR": str(config)}) as ui:
-        assert state(ui)["projects"] == ["No project"]
+        assert state(ui)["projects"] == ["meta"]
         ui.eval("ed.session._closed = True")  # leave what is written as it is
         os.kill(value(ui, "__import__('os').getpid()"), signal.SIGKILL)
         time.sleep(0.2)
@@ -214,7 +215,7 @@ def test_a_frontend_with_one_window_gets_the_one_that_had_the_keyboard(
         lay_out(ui, tree)
         stop(ui)
     with engine(data, attach={"capabilities": []}) as ui:
-        assert state(ui)["windows"] == [(["two.txt", "three.txt"], "three.txt", (20, 0))]
+        assert state(ui)["windows"] == [(ALL, "three.txt", (20, 0))]
 
 
 def test_each_frame_gets_its_own_layout_back(tmp_path: Path, tree: Path) -> None:
@@ -243,7 +244,7 @@ def test_each_frame_gets_its_own_layout_back(tmp_path: Path, tree: Path) -> None
             assert state(second)["windows"] == [(["one.txt", "two.txt"], "two.txt", (1, 0))]
             # A third had nothing kept for it: it starts as any new frame does.
             third.eval(f"_f = ed.frames[{third.frame_id}]")
-            assert state(third)["windows"] == [(["*scratch*"], "*scratch*", (1, 0))]
+            assert state(third)["windows"] == [(["*scratch*", "*messages*"], "*scratch*", (1, 0))]
 
 
 def test_the_folders_open_in_the_file_tree_are_kept(tmp_path: Path, tree: Path) -> None:
@@ -254,10 +255,10 @@ def test_the_folders_open_in_the_file_tree_are_kept(tmp_path: Path, tree: Path) 
         workspace = value(ui, "_f.workspace.id")
         ui.client.notify("ui.folders", workspace, ["src", "src/deep", "../outside", "/etc"])
         ui.idle()
-        assert ui.model.workspaces[0]["folders"] == ["src", "src/deep"]  # only its own
+        assert ui.model.workspaces[1]["folders"] == ["src", "src/deep"]  # only its own
         stop(ui)
     with engine(data) as ui:
-        assert ui.model.workspaces[0]["folders"] == ["src", "src/deep"]
+        assert ui.model.workspaces[1]["folders"] == ["src", "src/deep"]
 
 
 def test_a_damaged_file_is_passed_over(tmp_path: Path, tree: Path) -> None:
@@ -267,8 +268,8 @@ def test_a_damaged_file_is_passed_over(tmp_path: Path, tree: Path) -> None:
                  '{"format": 1, "projects": [], "frames": [{"current": 5, "arrangements": {"9": 1}}]}'):  # fmt: skip
         (data / "session.json").write_text(text)
         with engine(data) as ui:
-            assert state(ui)["projects"] == ["No project"]
-            assert state(ui)["windows"] == [(["*scratch*"], "*scratch*", (1, 0))]
+            assert state(ui)["projects"] == ["meta"]
+            assert state(ui)["windows"] == [(["*scratch*", "*messages*"], "*scratch*", (1, 0))]
             stop(ui)
 
 
@@ -296,7 +297,7 @@ def test_a_file_outside_every_project_comes_back_in_the_one_it_was_opened_in(
         assert value(ui, owner) == "alpha"
 
 
-def test_the_keyboard_goes_back_to_its_window_though_another_has_gone(
+def test_the_keyboard_goes_back_to_its_window_though_a_file_has_gone(
     tmp_path: Path, tree: Path
 ) -> None:
     data = tmp_path / "data"
@@ -304,23 +305,24 @@ def test_the_keyboard_goes_back_to_its_window_though_another_has_gone(
         ui.call("project.add", str(tree / "alpha"))
         for name in ("one.txt", "two.txt", "three.txt"):
             ui.open(tree / "alpha" / name)
-            ui.eval("_f.window.tabs[:] = [_f.window.buffer]")
             if name != "three.txt":
                 ui.keys("C-x", "3")
         ui.eval("_f.focus_view(_f.windows()[1])")
         assert [w[1] for w in state(ui)["windows"]] == ["one.txt", "two.txt", "three.txt"]
         assert state(ui)["focus"] == "two.txt"
         stop(ui)
-    (tree / "alpha" / "one.txt").unlink()  # the first window has nothing left to show
+    (tree / "alpha" / "one.txt").unlink()  # what the first window was showing
     with engine(data) as ui:
         now = state(ui)
-        assert [w[1] for w in now["windows"]] == ["two.txt", "three.txt"]
-        assert now["focus"] == "two.txt"  # not the window that now has its place
-    (
-        tree / "alpha" / "two.txt"
-    ).unlink()  # the one that had the keyboard: the first is the fallback
+        # Every window is made, with the tabs there still are; the one whose
+        # file went shows the first of them.  The keyboard is where it was.
+        assert [w[1] for w in now["windows"]] == ["two.txt", "two.txt", "three.txt"]
+        assert value(ui, "_f.focus is _f.windows()[1]") is True
+        stop(ui)
+    (tree / "alpha" / "two.txt").unlink()  # what the window with the keyboard was showing
     with engine(data) as ui:
-        assert state(ui)["focus"] == "three.txt"
+        assert [w[1] for w in state(ui)["windows"]] == ["three.txt"] * 3
+        assert value(ui, "_f.focus is _f.windows()[1]") is True
 
 
 def test_a_restored_cursor_is_in_view(tmp_path: Path, tree: Path) -> None:
@@ -371,9 +373,9 @@ def test_the_tab_that_is_showing_is_kept_when_tabs_are_over_the_limit(
             ui.open(tree / "alpha" / name)
         ui.open(tree / "alpha" / "one.txt")  # the first tab is the one showing
         ui.eval("import neomacs.session as _sm; _sm.MAX_FILES = 2")
-        kept = value(ui, "ed.session.take()['frames'][0]['arrangements']['0']['tree']")
+        kept = value(ui, "ed.session.take()['frames'][0]['arrangements']['1']['tree']")
         assert [Path(tab[0]).name for tab in kept["tabs"]] == ["one.txt", "three.txt"]
         assert Path(kept["active"]).name == "one.txt"
         ui.open(tree / "alpha" / "three.txt")  # one of the latest: nothing special to do
-        kept = value(ui, "ed.session.take()['frames'][0]['arrangements']['0']['tree']")
+        kept = value(ui, "ed.session.take()['frames'][0]['arrangements']['1']['tree']")
         assert [Path(tab[0]).name for tab in kept["tabs"]] == ["two.txt", "three.txt"]

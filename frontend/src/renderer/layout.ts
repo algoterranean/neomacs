@@ -181,13 +181,14 @@ export class MainArea {
   }
 
   private windowTab(view: number, strip: HTMLDivElement, tab: TabInfo, index: number): HTMLElement {
-    const button = div("nm-tab" + (tab.active ? " nm-tab-active" : "") + (tab.modified ? " nm-tab-modified" : ""));
+    // Its name is styled by its state, as its row in the project sidebar is.
+    const button = div("nm-tab" + (tab.active ? " nm-tab-active" : "") + (tab.modified ? " nm-tab-modified nm-unsaved" : "") + (tab.git ? ` nm-git-${tab.git}` : ""));
     button.dataset["index"] = String(index);
     button.setAttribute("role", "tab");
     button.setAttribute("aria-selected", tab.active ? "true" : "false");
     button.title = tab.path ?? tab.title;
     const title = document.createElement("span");
-    title.className = "nm-tab-title";
+    title.className = "nm-tab-title nm-buffer-name";
     title.textContent = tab.title; // text, never markup
     const dot = document.createElement("span");
     dot.className = "nm-tab-dot";
@@ -252,7 +253,7 @@ export class MainArea {
   }
 
   /** The tabs drawn over a window, for tests: what each says and where it is. */
-  tabsDrawn(view: number): { title: string; active: boolean; modified: boolean; rect: number[]; close: number[] }[] | null {
+  tabsDrawn(view: number): { title: string; active: boolean; modified: boolean; rect: number[]; close: number[]; look: Record<string, unknown> }[] | null {
     const strip = this.strips.get(view);
     if (!strip || strip.el.hidden) return null;
     const rect = (el: Element | null) => {
@@ -263,6 +264,7 @@ export class MainArea {
       title: tab.querySelector(".nm-tab-title")?.textContent ?? "",
       active: tab.classList.contains("nm-tab-active"),
       modified: tab.classList.contains("nm-tab-modified"),
+      look: ((style) => ({ color: style.color, italic: style.fontStyle === "italic", family: style.fontFamily, size: style.fontSize }))(getComputedStyle(tab.querySelector(".nm-buffer-name") as Element)),
       rect: rect(tab),
       close: rect(tab.querySelector(".nm-tab-close")),
     }));

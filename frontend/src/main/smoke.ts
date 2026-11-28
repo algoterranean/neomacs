@@ -105,7 +105,7 @@ export async function runSmoke(
     // nothing else, and measures where things are.  Those checks run with the
     // bars and sidebars hidden; the workbench has checks of its own further on.
     await control.eval(
-      `ed.options.workbench = False\ned.options.tabs = False\n` +
+      `ed.options.workbench = False\ned.options.tabs = False\ned.options.modeline = True\n` +
         `for _r in ed.frames[${frame}].regions.values(): _r['shown'] = False\n` +
         `ed.update_frames()`,
     );
@@ -1089,7 +1089,7 @@ export async function runSmoke(
         meta: Box | null; project: Box | null; details: Box | null; options: Box | null;
         status: Box; statusPlain: boolean; files: Box; git: Box; centre: string;
         toggles: Record<string, boolean>;
-        projects: { name: string; current: boolean; unsaved: boolean; rect: Box }[];
+        projects: { name: string; current: boolean; unsaved: boolean; rect: Box; buffers: { name: string; active: boolean; modified: boolean; rect: Box }[] }[];
         statusLeft: string[]; statusRight: string[];
       }
       const bench = async () => (await js<{ workbench: Bench }>("window.neomacsDebug.snapshot()")).workbench;
@@ -1136,29 +1136,72 @@ export async function runSmoke(
       );
       check(
         "workbench.project_sidebar_and_bars_show_what_the_engine_says",
-        JSON.stringify(open.projects.map((p) => [p.name, p.current])) === '[["alpha",false],["beta",true],["No project",false]]' &&
+        JSON.stringify(open.projects.slice(1).map((p) => [p.name, p.current])) === '[["alpha",false],["beta",true]]' &&
+          // The default project is first, called by its directory, which is the test's own.
+          open.projects[0]?.current === false && open.projects[0]?.name === (await pyText("ed.workspaces.meta.name")).slice(1, -1) &&
           open.centre === "beta" && open.statusLeft[0] === "beta" && open.statusRight[0] === "Ln 1, Col 1" &&
           open.statusRight.includes("UTF-8") && open.statusRight.includes("LF") &&
           JSON.stringify(open.toggles) === '{"project":true,"details":true,"bottom":false,"options":false}',
         open,
       );
 
+      // The command field has room above and below it in the meta bar.
+      const commandField = await rectOf(".nm-meta-centre");
+      const above = (commandField[1] as number) - my;
+      const below = my + mh - ((commandField[1] as number) + (commandField[3] as number));
+      check("workbench.the_command_field_has_room_around_it", above >= 5 && below >= 5 && Math.abs(above - below) <= 1.5, { commandField, meta: [mx, my, mw, mh], above, below });
+
+      // The toggles at the right of the meta bar are drawn icons, filled for a region that is shown.
+      const icons = await js<{ region: string; drawn: boolean; filled: boolean; width: number }[]>(
+        `[...document.querySelectorAll('.nm-meta-toggle')].map((b) => ({ region: b.dataset.region, drawn: b.querySelector('svg.nm-toggle-icon rect.nm-toggle-frame') !== null && b.textContent === '',
+           filled: getComputedStyle(b.querySelector('.nm-toggle-pane')).fill !== 'none', width: b.querySelector('svg').getBoundingClientRect().width }))`,
+      );
+      check(
+        "workbench.the_toggles_are_icons_filled_when_their_region_is_shown",
+        JSON.stringify(icons.map((i) => [i.region, i.filled])) === '[["project",true],["details",true],["bottom",false],["options",false]]' && icons.every((i) => i.drawn && i.width >= 14),
+        icons,
+      );
+
+      // The button that adds a project is in the Projects heading, at its right.
+      const addAt = await rectOf(".nm-project-sidebar .nm-project-add");
+      const headingAt = await rectOf(".nm-project-sidebar .nm-sidebar-heading");
+      check(
+        "workbench.the_add_button_is_at_the_right_of_the_projects_heading",
+        (addAt[1] as number) >= (headingAt[1] as number) - 1 && (addAt[1] as number) + (addAt[3] as number) <= (headingAt[1] as number) + (headingAt[3] as number) + 1 &&
+          (addAt[0] as number) + (addAt[2] as number) > px + pw - 24 && (addAt[0] as number) > px + pw / 2,
+        { addAt, headingAt, sidebar: [px, py, pw, ph] },
+      );
+
       // A click on a project switches the main area to it.
-      const alpha = open.projects[0] as { rect: Box };
+      const alpha = open.projects[1] as { rect: Box }; // meta is first, then the projects in their order
       await mouseAt(centre(alpha.rect)[0], centre(alpha.rect)[1]);
       await settle();
       const switched = await bench();
       const shownText = await js<string>("document.querySelector('.nm-window .nm-content')?.textContent ?? ''");
       check(
         "workbench.a_click_on_a_project_switches_to_it",
-        switched.projects[0]?.current === true && switched.centre === "alpha" && shownText === "in alpha" &&
+        switched.projects[1]?.current === true && switched.centre === "alpha" && shownText === "in alpha" &&
           (await pyText("_wf.workspace.name")) === "'alpha'" && (await js<string>("document.title")) === "alpha - Neomacs",
         { projects: switched.projects, shownText, title: await js<string>("document.title") },
       );
       type("x");
       await settle();
       const dirty = await bench();
-      check("workbench.unsaved_work_is_marked_on_its_project", dirty.projects[0]?.unsaved === true && dirty.projects[1]?.unsaved === false, dirty.projects);
+      check("workbench.unsaved_work_is_marked_on_its_project", dirty.projects[1]?.unsaved === true && dirty.projects[2]?.unsaved === false, dirty.projects);
+      // Under each project, a row for each buffer open in it; a click shows that buffer, in its project.
+      const underAlpha = dirty.projects[1]?.buffers.map((b) => [b.name, b.active, b.modified]);
+      const betaRow = dirty.projects[2]?.buffers.find((b) => b.name === "beta.txt") as { rect: Box };
+      await mouseAt(centre(betaRow.rect)[0], centre(betaRow.rect)[1]);
+      await settle();
+      const viaRow = { project: await pyText("_wf.workspace.name"), buffer: await pyText("_wf.window.buffer.name"), rows: (await bench()).projects[2]?.buffers.map((b) => [b.name, b.active]) };
+      check(
+        "workbench.a_project_lists_its_buffers_and_a_click_shows_one",
+        JSON.stringify(underAlpha) === '[["alpha.txt",true,true]]' && betaRow.rect[1] > (dirty.projects[2]?.rect[1] ?? 9999) &&
+          viaRow.project === "'beta'" && viaRow.buffer === "'beta.txt'" && JSON.stringify(viaRow.rows) === '[["beta.txt",true]]',
+        { underAlpha, betaRow, viaRow },
+      );
+      await control.call("engine.call", "project.switch", ["alpha"]);
+      await settle();
       press("/", ["control"]);
       await settle();
 
@@ -1366,6 +1409,25 @@ export async function runSmoke(
           { beta, alphaAgain },
         );
 
+        // The default project is a project like the rest: its tree is its directory, with the
+        // application's settings in it.  And a folder with nothing in it says so.
+        await control.eval(`_wf.switch(ed.workspaces.meta)`);
+        await frames(8);
+        await settle();
+        const ofDefault = await paths();
+        await control.eval(`(_wd / 'hollow').mkdir()\n_wh = ed.workspaces.add(_wd / 'hollow')\n_wf.switch(_wh)`);
+        await frames(8);
+        await settle();
+        const hollow = await tree();
+        await control.eval(`_wf.switch(_wa)\ned.workspaces.remove(_wh)`);
+        await frames(8);
+        await settle();
+        check(
+          "files.the_default_project_has_a_tree_and_an_empty_folder_says_so",
+          ofDefault.includes("settings.toml") && hollow.rows.length === 0 && hollow.hint === "This folder is empty.",
+          { ofDefault, hollow: hollow.hint },
+        );
+
         // The button for a new file asks for its name, and the tree shows it once made.
         await clickRow("sub/deep");
         const plus = await rectOf(".nm-files-pane .nm-pane-tool");
@@ -1407,6 +1469,8 @@ export async function runSmoke(
         await frames(6);
         await settle();
         const noRepo = await until('"This project is not in a git repository."', async () => (await panel()).hint);
+        // With no repository there is nothing to commit to: no message box, no button.
+        const noBox = await js<number>("document.querySelector('.nm-git-commit').getBoundingClientRect().height + document.querySelector('.nm-git-list').getBoundingClientRect().height");
         await control.call("engine.call", "project.switch", ["alpha"]);
         await control.eval(
           `import os\nfor _gk, _gv in ${gitEnv}.items(): os.environ[_gk] = _gv\n` +
@@ -1423,11 +1487,43 @@ export async function runSmoke(
         await shot("17-git-panel");
         check(
           "git.the_panel_lists_what_has_changed",
-          noRepo === '"This project is not in a git repository."' && first === '{"changes":["M story.txt"]}' && opened.branch === "main" && opened.hint === null &&
+          noRepo === '"This project is not in a git repository."' && noBox === 0 && first === '{"changes":["M story.txt"]}' && opened.branch === "main" && opened.hint === null &&
             (opened.groups.find((g) => g.name === "untracked")?.rows.length ?? 0) >= 3 && !opened.groups.some((g) => g.name === "staged") &&
             (opened.messageRect[1] ?? 0) >= gitPane[1] - 1 && !opened.commitEnabled,
-          { noRepo, first, branch: opened.branch, groups: await shape(), gitPane, message: opened.messageRect },
+          { noRepo, noBox, first, branch: opened.branch, groups: await shape(), gitPane, message: opened.messageRect },
         );
+
+        // A buffer's name is styled by its state, and the same way on its tab as under its
+        // project in the project sidebar: coloured by what git says, slanted while not saved.
+        interface Look { color: string; italic: boolean; family: string; size: string }
+        const names = async () => {
+          const snap = await js<{ workbench: { projects: { name: string; weight: number; buffers: { name: string; look: Look }[] }[] } }>("window.neomacsDebug.snapshot()");
+          const project = snap.workbench.projects.find((p) => p.name === "alpha");
+          const strip = ((await arrangement()).views.find((v) => v.tabs !== null && v.inPanel === null)?.tabs ?? []) as unknown as { title: string; look: Look }[];
+          return { weight: project?.weight ?? 0, rows: Object.fromEntries((project?.buffers ?? []).map((b) => [b.name, b.look])), tabs: Object.fromEntries(strip.map((t) => [t.title, t.look])) };
+        };
+        await control.eval(`ed.options.tabs = True\nfor _gn in ('story.txt', '.gitignore', 'zeta.txt'): ed.show(ed.buffers.visit(_wd / 'alpha' / _gn), focus=True)`);
+        await control.call("engine.call", "git.refresh", []);
+        let styled = await names();
+        for (let i = 0; i < 100 && styled.rows["story.txt"]?.color !== "rgb(204, 167, 0)"; i++) {
+          await frames(3);
+          styled = await names();
+        }
+        type("q"); // zeta.txt, which git has never seen, now has changes not saved too
+        await settle();
+        const edited = await names();
+        const same = (a: Look | undefined, b: Look | undefined) => JSON.stringify(a) === JSON.stringify(b) && a !== undefined;
+        check(
+          "names.a_buffers_name_is_styled_by_its_state_alike_on_its_tab_and_in_the_sidebar",
+          styled.weight >= 600 &&
+            styled.rows["story.txt"]?.color === "rgb(204, 167, 0)" && styled.rows["zeta.txt"]?.color === "rgb(115, 201, 145)" && styled.rows["zeta.txt"]?.italic === false &&
+            styled.rows[".gitignore"]?.color !== styled.rows["story.txt"]?.color && styled.rows[".gitignore"]?.color !== styled.rows["zeta.txt"]?.color &&
+            edited.rows["zeta.txt"]?.italic === true && edited.rows["zeta.txt"]?.color === "rgb(115, 201, 145)" &&
+            ["story.txt", ".gitignore", "zeta.txt"].every((n) => same(edited.rows[n], edited.tabs[n])),
+          { weight: styled.weight, styled: styled.rows, edited },
+        );
+        await control.eval(`_zb = ed.buffers.get('zeta.txt')\n_zb.replace(0, 1, '')\n_zb.saved_tick = _zb.tick\ned.options.tabs = False\ned.show(ed.buffers.visit(_wd / 'alpha' / 'alpha.txt'), focus=True)`);
+        await settle();
 
         // The buttons on a row stage and unstage it.  (They show when the pointer is on the row.)
         const hover = async (r: number[]) => {
@@ -1534,7 +1630,7 @@ export async function runSmoke(
       const look = () =>
         js<Record<string, string>>(
           `(() => { const c = (s) => getComputedStyle(document.querySelector(s)).backgroundColor;
-            return { meta: c('.nm-meta-bar'), sidebar: c('.nm-project-sidebar'), status: c('.nm-status-bar') }; })()`,
+            return { meta: c('.nm-meta-bar'), sidebar: c('.nm-project-sidebar'), status: c('.nm-status-bar'), modeline: c('.nm-window .nm-modeline') }; })()`,
         );
       const darkLook = await look();
       // (Earlier checks gave the default face colours of their own, which a theme does not override.)
@@ -1551,6 +1647,7 @@ export async function runSmoke(
         "workbench.follows_the_theme_and_is_labelled",
         darkLook["sidebar"] === "rgb(37, 37, 38)" && darkLook["meta"] === "rgb(50, 50, 51)" && darkLook["status"] === "rgb(45, 45, 45)" &&
           lightLook["sidebar"] === "rgb(243, 244, 246)" && lightLook["status"] === "rgb(230, 233, 237)" &&
+          darkLook["modeline"] === "rgb(51, 51, 52)" && lightLook["modeline"] === "rgb(223, 227, 232)" &&
           JSON.stringify(labels) === '["Meta bar","Project sidebar","Details sidebar","Status bar","Projects"]',
         { darkLook, lightLook, labels },
       );
@@ -1573,20 +1670,28 @@ export async function runSmoke(
       const tabAt = async (title: string, index = 0) => ((await windows())[index]?.tabs ?? []).find((t) => t.title === title) as TabShown;
       const noStrips = (await windows()).length === 0 && (await js<number>("document.querySelectorAll('.nm-window-tabs:not([hidden])').length")) === 0;
       await control.eval(
-        `import tempfile, pathlib\n_td = pathlib.Path(tempfile.mkdtemp()).resolve()\n_tw = ${win}\n_tb0 = _tw.buffer\n_tabs0 = list(_tw.tabs)\n` +
+        // A project of its own: a window's tabs are its project's open buffers.
+        `import tempfile, pathlib\n_td = (pathlib.Path(tempfile.mkdtemp()) / 'tabbed').resolve()\n_td.mkdir()\n_tf = ed.frames[${frame}]\n` +
+          `_tp = ed.workspaces.add(_td)\n_tf.switch(_tp)\n_tw = _tf.window\n` +
           `for _n in ('one.txt', 'two.txt', 'three.txt'):\n    (_td / _n).write_text('in ' + _n + '\\n')\n    _tw.show(ed.buffers.visit(_td / _n))\n` +
-          `_tw.tabs[:] = [b for b in _tw.tabs if b.file and b.file.parent == _td]\ned.options.tabs = True\ned.update_frames()`,
+          `ed.options.tabs = True\ned.update_frames()`,
       );
       await settle();
       const first = (await windows())[0] as Shown;
       const strip = await js<number[]>(`(() => { const r = document.querySelector('.nm-window-tabs').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`);
       const stripRole = await js<string | null>("document.querySelector('.nm-window-tabs').getAttribute('role')");
+      // The same buffers, in the same order, as are listed under the project in the project sidebar.
+      const listedUnder = async () =>
+        ((await js<{ workbench: { projects: { name: string; buffers: { name: string; active: boolean }[] }[] } }>("window.neomacsDebug.snapshot()")).workbench.projects.find((p) => p.name === "tabbed")?.buffers ?? []).map((b) =>
+          b.active ? `[${b.name}]` : b.name,
+        );
+      const inSidebar = await listedUnder();
       await shot("15-tabs");
       check(
         "tabs.a_strip_above_the_window_names_its_buffers",
-        noStrips && JSON.stringify(await drawn()) === '["one.txt","two.txt","[three.txt]"]' && stripRole === "tablist" &&
+        noStrips && JSON.stringify(await drawn()) === '["one.txt","two.txt","[three.txt]"]' && JSON.stringify(inSidebar) === JSON.stringify(await drawn()) && stripRole === "tablist" &&
           (strip[3] ?? 0) > 10 && Math.abs((strip[1] ?? 0) + (strip[3] ?? 0) - (first.rect[1] ?? 0)) < 1.5 && first.text.trim() === "in three.txt",
-        { noStrips, drawn: await drawn(), strip, view: first.rect, text: first.text },
+        { noStrips, drawn: await drawn(), inSidebar, strip, view: first.rect, text: first.text },
       );
 
       // A click shows the tab; typing marks it; the mark goes when the text is saved.
@@ -1608,14 +1713,15 @@ export async function runSmoke(
       const from = mid((await tabAt("one.txt")).rect);
       const last = (await tabAt("three.txt")).rect;
       await dragFrom(from[0], from[1], (last[0] ?? 0) + (last[2] ?? 0) - 3, from[1]);
-      const pulled = { drawn: await drawn(), engine: await pyText("[b.name for b in _tw.tabs]") };
+      const pulled = { drawn: await drawn(), engine: await pyText("[b.name for b in _tw.tabs]"), sidebar: await listedUnder() };
       check(
         "tabs.dragging_a_tab_moves_it",
-        JSON.stringify(pulled.drawn) === '["two.txt","three.txt","[one.txt]"]' && pulled.engine === "['two.txt', 'three.txt', 'one.txt']",
+        JSON.stringify(pulled.drawn) === '["two.txt","three.txt","[one.txt]"]' && pulled.engine === "['two.txt', 'three.txt', 'one.txt']" &&
+          JSON.stringify(pulled.sidebar) === JSON.stringify(pulled.drawn), // the sidebar follows the order
         pulled,
       );
 
-      // The close button, a middle click, and the key each close a tab; the buffers stay open.
+      // The close button, a middle click, and the key each close a tab, and with it the buffer.
       await mouseAt(...mid((await tabAt("one.txt")).close));
       const closed = await drawn();
       const two = mid((await tabAt("two.txt")).rect);
@@ -1628,24 +1734,24 @@ export async function runSmoke(
       await settle();
       press("w", ["meta"]);
       await settle();
-      const keyed = { drawn: await drawn(), open: await pyText("sorted(b.name for b in ed.buffers if b.file and b.file.parent == _td)"), alive: !contents.isDestroyed() };
+      const keyed = { drawn: await drawn(), open: await pyText("sorted(b.name for b in ed.buffers if b.file and b.file.parent == _td)"), sidebar: await listedUnder(), alive: !contents.isDestroyed() };
       check(
         "tabs.the_button_a_middle_click_and_the_key_close_a_tab",
         JSON.stringify(closed) === '["two.txt","[three.txt]"]' && JSON.stringify(middled) === '["[three.txt]"]' &&
-          JSON.stringify(keyed.drawn) === '["[three.txt]"]' && keyed.open === "['one.txt', 'three.txt', 'two.txt']" && keyed.alive,
+          JSON.stringify(keyed.drawn) === '["[three.txt]"]' && keyed.open === "['three.txt']" && JSON.stringify(keyed.sidebar) === '["[three.txt]"]' && keyed.alive,
         { closed, middled, keyed },
       );
 
-      // Each window has its own strip, and a click on a tab takes the keyboard there.
+      // Each window of a project has the project's tabs, and shows its own; a click on a tab takes the keyboard there.
       await control.eval("_tw.show(ed.buffers.visit(_td / 'one.txt'))\n_tw2 = _tw.frame.split(_tw, 'h')\n_tw2.show(ed.buffers.visit(_td / 'two.txt'))");
       await settle();
       const both = [await drawn(0), await drawn(1)];
       await mouseAt(...mid((await tabAt("three.txt", 0)).rect));
       const there = { drawn: [await drawn(0), await drawn(1)], focus: await pyText("_tw.frame.focus is _tw"), activeIsRoot: (await js<{ activeIsRoot: boolean }>("window.neomacsDebug.snapshot()")).activeIsRoot };
       check(
-        "tabs.each_window_has_its_own",
-        JSON.stringify(both) === '[["three.txt","[one.txt]"],["one.txt","[two.txt]"]]' &&
-          JSON.stringify(there.drawn) === '[["[three.txt]","one.txt"],["one.txt","[two.txt]"]]' && there.focus === "True" && there.activeIsRoot,
+        "tabs.each_window_of_a_project_has_its_tabs",
+        JSON.stringify(both) === '[["three.txt","[one.txt]","two.txt"],["three.txt","one.txt","[two.txt]"]]' &&
+          JSON.stringify(there.drawn) === '[["[three.txt]","one.txt","two.txt"],["three.txt","one.txt","[two.txt]"]]' && there.focus === "True" && there.activeIsRoot,
         { both, there },
       );
 
@@ -1658,8 +1764,8 @@ export async function runSmoke(
         `[...document.querySelectorAll('.nm-window')].map((w) => Math.max(w.querySelector('.nm-window-tabs').getBoundingClientRect().height, w.querySelector('.nm-view').getBoundingClientRect().top - w.getBoundingClientRect().top))`,
       );
       await control.eval(
-        `_tw.frame.delete_window(_tw2)\n_tw.show(_tb0)\n_tw.tabs[:] = _tabs0\n` +
-          `for _b in list(ed.buffers):\n    if _b.file and _b.file.parent == _td: ed.buffers.kill(_b)\ned.update_frames()`,
+        `_tw.frame.delete_window(_tw2)\n_tf.switch(ed.workspaces.meta)\n` +
+          `for _b in ed.workspaces.buffers(_tp): _b.saved_tick = _b.tick\ned.workspaces.remove(_tp)\ned.update_frames()`,
       );
       await settle();
       check("tabs.hidden_again", hidden === 0 && room.length === 2 && room.every((r) => r === 0) && (await pyText("ed.options.tabs")) === "False" && (await arrangement()).views.filter((v) => !v.inline && v.inPanel === null).length === 1, { hidden, room });

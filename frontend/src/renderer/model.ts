@@ -29,6 +29,8 @@ export interface TabInfo {
   modified: boolean;
   active: boolean;
   path?: string;
+  /** What git says of its file, when it has changed: as its row in the project sidebar has it. */
+  git?: string;
 }
 
 export class ProtocolError extends Error {}
@@ -153,8 +155,12 @@ export interface WorkspaceInfo {
   root: string | null;
   current: boolean;
   unsaved: number;
+  /** The one project that is always there, first: it cannot be renamed, moved or removed. */
+  meta?: boolean;
   /** The directories open in its file tree, from its root, as the engine has them kept. */
   folders?: string[];
+  /** Its open buffers, by name: `active` is the one the focused window shows. */
+  buffers?: { name: string; modified: boolean; active: boolean; path?: string; git?: string }[];
 }
 
 /** An item of the status bar.  One with a `command` runs it when clicked. */

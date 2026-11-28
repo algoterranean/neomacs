@@ -58,7 +58,37 @@ async def status(editor: Editor, root: Path) -> git.Status | None:
             return await asyncio.shield(asked)
     asked = loop.create_task(git.status(root))
     cache[root] = (generation, asked)
-    return await asyncio.shield(asked)
+    found = await asyncio.shield(asked)
+    # Kept for what is drawn without waiting: the colour of a buffer's name.
+    editor.git_known[root] = found
+    return found
+
+
+def state_of(editor: Editor, buffer: Buffer) -> str | None:
+    """What git last said of BUFFER's file: one of `git.STATES`, or None if
+    it has not changed, has no file, is in no project's directory, or git has
+    not been asked yet.  It does not ask: this is for what is drawn at every
+    update (a tab, a row of the project sidebar)."""
+    file = buffer.file
+    if file is None:
+        return None
+    workspace = editor.workspaces.containing(file)
+    root = workspace.root if workspace is not None else None
+    if root is None:
+        return None
+    known = editor.git_known.get(root)
+    if known is None:
+        return None
+    # Worked out once for each answer of git's, not at every update.
+    held = buffer.locals.get("_git_state")
+    if held is not None and held[0] is known and held[1] == file:
+        return held[2]
+    try:
+        state = known.of(file.relative_to(root).as_posix())
+    except ValueError:
+        state = None
+    buffer.locals["_git_state"] = (known, file, state)
+    return state
 
 
 async def list_directory(
@@ -101,16 +131,27 @@ def schedule_git(editor: Editor) -> None:
     """See that what git says of each project on show is asked for again, if
     the files have changed since it last was (WORKSPACE 5.5)."""
     generation = editor.files_generation
-    for frame in list(editor.frames.values()):
-        workspace = frame.workspace
-        if not frame.draws_workbench or editor.git_asked.get(workspace.id) == generation:
+    frames = [frame for frame in editor.frames.values() if frame.draws_workbench]
+    if not frames:
+        return
+    # The project each frame shows, for its git panel and file tree; and
+    # every project with a file open, for the colours of its buffers' names
+    # in the project sidebar.
+    wanted = {frame.workspace.id: frame.workspace for frame in frames}
+    for buffer in editor.buffers:
+        if buffer.file is not None:
+            owner = editor.workspaces.containing(buffer.file)
+            if owner is not None:
+                wanted.setdefault(owner.id, owner)
+    for workspace in wanted.values():
+        if editor.git_asked.get(workspace.id) == generation:
             continue
         editor.git_asked[workspace.id] = generation
         if workspace.root is None:
             editor.git_states[workspace.id] = None
             continue
         task = _ask_git(editor, workspace, generation)
-        editor.start_task(task, name="git status", frame=frame)
+        editor.start_task(task, name="git status", frame=frames[0])
 
 
 async def _ask_git(editor: Editor, workspace: Workspace, generation: int) -> None:
@@ -124,7 +165,7 @@ async def _ask_git(editor: Editor, workspace: Workspace, generation: int) -> Non
     described = repository.describe() if repository is not None else None
     if editor.git_states.get(workspace.id, 0) != described:
         editor.git_states[workspace.id] = described
-        editor.update_frames()
+    editor.update_frames()  # the panel, and the colours of names that go by git's answer
 
 
 def _shown(frame: Any) -> None:

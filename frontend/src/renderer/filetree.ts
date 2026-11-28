@@ -168,6 +168,13 @@ export class FileTree {
       return;
     }
     this.collect("", 0, this.rows);
+    if (this.rows.length === 0 && this.listings.has("")) {
+      // Read, and nothing in it: say so, or the pane looks as if it had not been.
+      const hint = el("div", "nm-pane-hint");
+      hint.textContent = "This folder is empty.";
+      this.element.replaceChildren(hint);
+      return;
+    }
     if (this.selected !== null && !this.rows.some((row) => row.path === this.selected)) this.selected = null;
     const made = this.rows.map((row) => {
       const { entry, path } = row;

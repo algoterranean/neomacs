@@ -79,11 +79,33 @@ body {
   content: "\200b";
 }
 
+/* A window's modeline: a bar like the status bar, each run the engine sends
+   an item of it, in the face the engine gave it. */
 .nm-modeline {
   flex: none;
   display: flex;
+  align-items: center;
+  gap: 2ch;
+  min-height: 1.7em;
+  padding: 0 1.2ch;
+  box-sizing: border-box;
   white-space: pre;
   overflow: hidden;
+  background: var(--nm-modeline, #333334);
+  color: var(--nm-modeline-fg, #b4b4b4);
+  border-top: 1px solid var(--nm-divider, #333);
+  font-family: system-ui, sans-serif;
+  font-size: 0.9em;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.nm-modeline-left,
+.nm-modeline-right {
+  display: flex;
+  align-items: center;
+  gap: 1.8ch;
 }
 
 .nm-modeline-left {
@@ -94,6 +116,15 @@ body {
 
 .nm-modeline-right {
   flex: none;
+}
+
+/* An item keeps its own colour and weight; the bar's background shows through. */
+.nm-modeline-left > span,
+.nm-modeline-right > span {
+  flex: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
 }
 
 .nm-status {
@@ -132,7 +163,8 @@ body {
   display: flex;
   align-items: center;
   gap: 1ch;
-  height: 2.2em;
+  /* Tall enough that the field in its middle has room above and below it. */
+  height: 2.9em;
   padding: 0 0.6em;
   background: var(--nm-meta, #323233);
   color: var(--nm-meta-fg, #cccccc);
@@ -186,13 +218,41 @@ body {
 }
 
 .nm-meta-toggle {
-  min-width: 2em;
-  padding: 0.1em 0.4em;
-  opacity: 0.55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25em 0.4em;
+  opacity: 0.6;
 }
 
 .nm-meta-toggle.nm-on {
   opacity: 1;
+}
+
+/* The icon: the window in outline, its region marked off, and filled while
+   that region is shown. */
+.nm-toggle-icon {
+  display: block;
+  width: 1.35em;
+  height: 1.35em;
+}
+
+.nm-toggle-frame,
+.nm-toggle-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.nm-toggle-pane {
+  fill: none;
+  stroke: none;
+}
+
+.nm-meta-toggle.nm-on .nm-toggle-pane {
+  fill: currentColor;
+  opacity: 0.75;
 }
 
 .nm-sidebar {
@@ -263,31 +323,71 @@ body {
   border-left-color: var(--nm-accent, #0e639c);
 }
 
+/* A project's open buffers, under it. */
+.nm-project-buffer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  padding: 0.16em 0.9em 0.16em 1.9em;
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: 0.95em;
+  opacity: 0.8;
+}
+
+.nm-project-buffer:hover {
+  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 10%, transparent);
+  opacity: 1;
+}
+
+/* The one the window with the keyboard is showing. */
+.nm-project-buffer.nm-active {
+  opacity: 1;
+  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 14%, transparent);
+}
+
+.nm-project-buffer-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .nm-project-name {
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 700;
+}
+
+/* A buffer's name, wherever it is listed: under its project in the project
+   sidebar, and on its tab.  The two are styled by one rule, so that a buffer
+   looks the same in both.  Slanted while it has changes that are not saved;
+   coloured by what git says of its file, as the file tree colours it. */
+.nm-unsaved > .nm-buffer-name {
+  font-style: italic;
+}
+
+.nm-git-modified > .nm-buffer-name {
+  color: var(--nm-warning, #cca700);
+}
+
+.nm-git-staged > .nm-buffer-name,
+.nm-git-untracked > .nm-buffer-name {
+  color: var(--nm-added, #73c991);
+}
+
+.nm-git-conflicted > .nm-buffer-name {
+  color: var(--nm-error, #f14c4c);
+}
+
+/* The dot of one that is not saved. */
+.nm-unsaved > .nm-project-unsaved,
+.nm-unsaved > .nm-tab-dot {
+  color: var(--nm-warning, #cca700);
 }
 
 .nm-project-unsaved {
   flex: none;
   font-size: 0.7em;
   align-self: center;
-}
-
-.nm-project-add {
-  flex: none;
-  margin: 0.4em 0.9em 0.6em;
-  padding: 0.1em 0;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 1px dashed var(--nm-border, #454545);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.nm-project-add:hover {
-  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 10%, transparent);
 }
 
 /* The details sidebar: two panes, each half its height. */
@@ -413,6 +513,14 @@ body {
 }
 
 /* The git panel (WORKSPACE 5.5). */
+/* `display: flex` on these would otherwise outdo the `hidden` attribute:
+   with no repository there is no message box and no list. */
+.nm-git-commit[hidden],
+.nm-git-list[hidden],
+.nm-pane-hint[hidden] {
+  display: none;
+}
+
 .nm-git-branch {
   font-size: 0.8em;
   text-transform: none;
@@ -1018,7 +1126,10 @@ body {
 .nm-window-tabs {
   overflow-x: auto;
   scrollbar-width: none;
-  font-size: 0.9em;
+  /* The face of the project sidebar, whose rows these tabs are the same list as. */
+  font-family: system-ui, sans-serif;
+  font-size: calc(0.9em * 0.95);
+  color: var(--nm-sidebar-fg, #cccccc);
   border-bottom: 1px solid var(--nm-border, #454545);
   user-select: none;
   -webkit-user-select: none;
@@ -1039,6 +1150,11 @@ body {
   padding: 0.3em 1ch;
   cursor: default;
   border-top: 2px solid transparent;
+  opacity: 0.8; /* as a row of the project sidebar that is not the one showing */
+}
+
+.nm-window-tabs .nm-tab.nm-tab-active {
+  opacity: 1;
 }
 
 .nm-window-tabs .nm-tab-active {
@@ -1101,8 +1217,13 @@ body {
 }
 
 /* A view that does not have the keyboard is a little quieter. */
-.nm-window .nm-view:not(.nm-focused) .nm-modeline {
-  opacity: 0.6;
+/* The window with the keyboard is marked along the top of its modeline. */
+.nm-window .nm-view.nm-focused .nm-modeline {
+  border-top-color: var(--nm-accent, #0e639c);
+}
+
+.nm-window .nm-view:not(.nm-focused) .nm-modeline > * {
+  opacity: 0.55;
 }
 
 /* -- margins, maximum width, inline objects ---------------------------------- */

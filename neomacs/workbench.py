@@ -41,6 +41,15 @@ Option(
 )
 
 
+Option(
+    "modeline",
+    bool,
+    False,
+    "Whether each window has a modeline along its bottom edge, in a frontend "
+    "that has a status bar.  (A frontend without one always shows it.)",
+)
+
+
 def default_regions(editor: Editor) -> dict[str, dict[str, Any]]:
     on = bool(editor.options.get("workbench", True))
     regions: dict[str, dict[str, Any]] = {}
@@ -62,6 +71,8 @@ def describe_regions(frame: Frame) -> dict[str, dict[str, Any]]:
 
 
 def describe_workspaces(frame: Frame) -> list[dict[str, Any]]:
+    from neomacs import filetree
+
     editor = frame.editor
     workspaces = editor.workspaces
     unsaved: dict[int, int] = {}
@@ -70,17 +81,38 @@ def describe_workspaces(frame: Frame) -> list[dict[str, Any]]:
             owner = workspaces.of(buffer)
             if owner is not None:
                 unsaved[owner.id] = unsaved.get(owner.id, 0) + 1
-    return [
-        {
-            "id": workspace.id,
-            "name": workspace.name,
-            "root": str(workspace.root) if workspace.root is not None else None,
-            "current": workspace is frame.workspace,
-            "unsaved": unsaved.get(workspace.id, 0),
-            "folders": sorted(workspace.folders),
-        }
-        for workspace in workspaces
-    ]
+    showing = frame.window.buffer
+    described: list[dict[str, Any]] = []
+    for workspace in workspaces:
+        # Its buffers, in the order its windows have them as tabs (WORKSPACE 7):
+        # the rows under it in the project sidebar.  The editor's own buffers
+        # (scratch, messages, help) are under the default project.
+        rows: list[dict[str, Any]] = []
+        for buffer in workspaces.listed(workspace):
+            row: dict[str, Any] = {
+                "name": buffer.name,
+                "modified": bool(buffer.modified),
+                "active": buffer is showing and (workspace is frame.workspace or workspace.meta),
+            }
+            if buffer.file is not None:
+                row["path"] = str(buffer.file)
+                state = filetree.state_of(editor, buffer)
+                if state is not None:
+                    row["git"] = state
+            rows.append(row)
+        described.append(
+            {
+                "id": workspace.id,
+                "name": workspace.name,
+                "root": str(workspace.root) if workspace.root is not None else None,
+                "meta": workspace.meta,
+                "current": workspace is frame.workspace,
+                "unsaved": unsaved.get(workspace.id, 0),
+                "folders": sorted(workspace.folders),
+                "buffers": rows,
+            }
+        )
+    return described
 
 
 # Tasks that are the editor's own business.
@@ -155,6 +187,9 @@ def describe_status(frame: Frame) -> tuple[list[dict[str, Any]], list[dict[str, 
             text += f" ↑{git['ahead']}" if git["ahead"] else ""
             text += f" ↓{git['behind']}" if git["behind"] else ""
         left.append(_item(text, title="Branch"))
+    if editor.debugger.status:
+        # With no modeline to say so, this is where a paused program is told of.
+        left.append(_item(f"[{editor.debugger.status}]", title="Debugger"))
     for info in editor.tasks:
         if info.name.startswith(_QUIET) or info.task.done():
             continue

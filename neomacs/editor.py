@@ -154,6 +154,10 @@ class Editor:
         # git panel is told it (WORKSPACE 5.5); and the generation it was asked at.
         self.git_states: dict[int, dict[str, Any] | None] = {}
         self.git_asked: dict[int, int] = {}
+        # Git's last answer for each project root, for what is drawn without waiting.
+        self.git_known: dict[Any, Any] = {}
+        # Global option values that came from the application's settings file.
+        self.meta_values: dict[str, Any] = {}
         from neomacs.ext.registry import Extensions
 
         self.extensions = Extensions(self)
@@ -563,6 +567,12 @@ class Editor:
             # The user's own code has the last word (EXTENSIONS 6.1).  It is
             # loaded before any connection is opened, on a socket or on
             # stdio, so that no client is served by an engine half configured.
+            # The application's settings file (WORKSPACE 4.5): before the
+            # user's code, which has the last word.
+            from neomacs import meta
+
+            self.guard("making the application's directory", self._make_meta_dir)
+            self.guard("reading the application's settings", meta.load, self)
             await startup.load_user_code(self)
             # What was open last time (WORKSPACE 9), likewise before anyone
             # is served.  The user's code has had its say on whether.
@@ -598,6 +608,17 @@ class Editor:
                 task.cancel()
             self.debugger.uninstall()
             _owner.release()
+
+    def _make_meta_dir(self) -> None:
+        """`~/.neomacs`, with the settings file in it: all of it a note of
+        what can go there until the user writes something, so that the
+        default project has a file to show and the settings a place to be found."""
+        from neomacs import meta
+
+        paths.meta_dir().mkdir(parents=True, exist_ok=True)
+        file = meta.settings_file()
+        if not file.exists():
+            file.write_text(meta.TEMPLATE)
 
     @provisional("0.1")
     def toggle_global_mode(self, mode: Any, on: bool | None = None) -> bool:

@@ -315,6 +315,8 @@ class View:
                     self.frame.use_face(run[2])
                 # The right-hand runs are left out when there are none.
                 events.append(["modeline", self.id, left, *([right] if right else [])])
+            else:
+                events.append(["modeline", self.id, None])  # it had one, and has none now
             self._sent_modeline = modeline
         if self._reveal is not None:
             line, offset, align = self._reveal
@@ -391,50 +393,61 @@ class View:
 @provisional("0.1")
 class Window(View):
     """A view in the frame's window tree.  It has a modeline, and tabs: the
-    buffers that have been shown in it, of which it shows one (WORKSPACE 7)."""
+    buffers of the project it is in, of which it shows one (WORKSPACE 7)."""
 
-    def __init__(self, frame: Frame, buffer: Buffer) -> None:
-        super().__init__(frame, buffer)
-        self.tabs: list[Buffer] = [buffer]
-
+    @property
     @provisional("0.1")
-    def show(self, buffer: Buffer) -> None:
-        """Display BUFFER in this window, as a new tab if it has none here."""
-        if buffer not in self.tabs:
-            only = self.tabs[0] if len(self.tabs) == 1 else None
-            if only is not None and _is_stand_in(only):
-                # A window with nothing in it yet shows the scratch buffer.
-                # That is a stand-in, not something the user opened: the
-                # first buffer shown takes its place.
-                self.tabs = [buffer]
-            else:
-                self.tabs.append(buffer)
-            self.frame.schedule_update()
-        super().show(buffer)
+    def tabs(self) -> list[Buffer]:
+        """This window's tabs: the buffers listed under its project in the
+        project sidebar, in the same order, so that the two never differ.  A
+        buffer it shows that is not among them (one of the editor's own, in a
+        project's window) comes last."""
+        frame = self.frame
+        found = frame.editor.workspaces.listed(frame.workspace_of(self))
+        if self.buffer not in found:
+            found.append(self.buffer)
+        return found
 
     def forget(self, buffer: Buffer, instead: Buffer) -> None:
-        """Take BUFFER out of the tabs.  If it was showing, the tab to its
-        left is shown, or INSTEAD when it was the only one."""
-        if buffer not in self.tabs:
+        """BUFFER is going (killed, or gone to another project).  If this
+        window shows it, it shows the tab to its left, or to its right, or
+        INSTEAD when there is no other."""
+        if self.buffer is not buffer:
             return
-        index = self.tabs.index(buffer)
-        self.tabs.pop(index)
-        if self.buffer is buffer:
-            self.show(self.tabs[max(0, index - 1)] if self.tabs else instead)
-        self.frame.schedule_update()
+        tabs = self.tabs
+        index = tabs.index(buffer)
+        # A neighbour that is the user's: not the log of messages, say, which
+        # is a tab in the default project but not what anyone was working on.
+        mine = [
+            tab
+            for tab in tabs
+            if tab is buffer or tab.file is not None or not tab.name.startswith("*")
+        ]
+        if buffer in mine:
+            index = mine.index(buffer)
+        others = [tab for tab in mine if tab is not buffer]
+        self.show(others[max(0, min(index, len(others)) - 1)] if others else instead)
 
     @provisional("0.1")
     def move_tab(self, index: int, to: int) -> None:
-        """Move the tab at INDEX so that it is at TO."""
-        if not (0 <= index < len(self.tabs) and 0 <= to < len(self.tabs)):
+        """Move the tab at INDEX so that it is at TO.  The order is the
+        project's: its other windows and the project sidebar follow."""
+        tabs = self.tabs
+        if not (0 <= index < len(tabs) and 0 <= to < len(tabs)):
             raise IndexError(f"no such tab: {index} to {to}")
-        self.tabs.insert(to, self.tabs.pop(index))
-        self.frame.schedule_update()
+        frame = self.frame
+        workspace = frame.workspace_of(self)
+        listed = frame.editor.workspaces.listed(workspace)
+        if tabs[index] not in listed:
+            return  # shown here, but not one of the project's: it has no place to move from
+        frame.editor.workspaces.move_listed(workspace, tabs[index], min(to, len(listed) - 1))
 
     def info(self) -> dict[str, Any]:
         info = super().info()
         frame = self.frame
         if frame.draws_workbench and frame.editor.options.get("tabs", True):
+            from neomacs import filetree
+
             tabs: list[dict[str, Any]] = []
             for buffer in self.tabs:
                 tab: dict[str, Any] = {
@@ -444,11 +457,20 @@ class Window(View):
                 }
                 if buffer.file is not None:
                     tab["path"] = str(buffer.file)
+                    state = filetree.state_of(frame.editor, buffer)
+                    if state is not None:
+                        tab["git"] = state  # as its row in the project sidebar has it
                 tabs.append(tab)
             info["tabs"] = tabs
         return info
 
     def modeline(self) -> list[list[Any]] | None:
+        if self.frame.draws_workbench:
+            # Its status bar says where the cursor is and in what mode, and a
+            # tab says which buffer: the modeline is there if it is asked for.
+            if not self.frame.editor.options.get("modeline", False):
+                return None
+            return self._modeline_items()
         buf = self.buffer
         line, _ = buf.line_offset(self.cursor.pos)
         state = "*" if buf.modified else "-"
@@ -463,18 +485,44 @@ class Window(View):
             text += f"  [{status}] "
         return [[None, text, self.frame.editor.faces.id_for("modeline")]]
 
+    def _modeline_items(self) -> list[list[Any]]:
+        """The modeline for a frontend that draws the workbench: a run for each
+        thing it says, each in a face of its own, for the frontend to set out
+        as it sets out its status bar.  No run pads itself with spaces."""
+        buf = self.buffer
+        faces = self.frame.editor.faces
+        plain = faces.id_for("modeline-bar")
+        items: list[list[Any]] = []
+        if buf.modified:
+            items.append([None, "●", faces.id_for("modeline-modified")])
+        items.append([None, buf.name, faces.id_for("modeline-name")])
+        if buf.read_only:
+            items.append([None, "Read-only", faces.id_for("modeline-dim")])
+        line, _ = buf.line_offset(self.cursor.pos)
+        items.append([None, f"Ln {line}, Col {self.cursor.column + 1}", plain])
+        count = len(self.selections)
+        if count > 1:
+            items.append([None, f"{count} selections", plain])
+        mode = buf.mode
+        names = [mode.title()] if mode is not None and mode.name != "fundamental" else []
+        names += [m.title() for m in buf.minor_modes if m.name and m.name != "debug"]
+        for name in names:
+            items.append([None, name.capitalize(), faces.id_for("modeline-dim")])
+        status = self.frame.editor.debugger.status
+        if status:
+            items.append([None, f"[{status}]", faces.id_for("modeline-alert")])
+        return items
+
     def modeline_right(self) -> list[list[Any]]:
         branch = vcs.branch(self.buffer.file)
         if not branch:
             return []
+        if self.frame.draws_workbench:
+            face = self.frame.editor.faces.id_for("modeline-bar")
+            return [[None, f"{vcs.BRANCH_SYMBOL} {branch}", face]]
         return [
             [None, f" {vcs.BRANCH_SYMBOL} {branch} ", self.frame.editor.faces.id_for("modeline")]
         ]
-
-
-def _is_stand_in(buffer: Buffer) -> bool:
-    """Whether BUFFER is the scratch buffer as it was made: empty and untouched."""
-    return buffer.name == "*scratch*" and len(buffer) == 0 and not buffer.modified
 
 
 class Split:
@@ -607,6 +655,16 @@ class Frame:
                 return True
         return False
 
+    def workspace_of(self, view: View) -> Workspace:
+        """The project VIEW is laid out in: the one showing, or one put away
+        that has kept it."""
+        if view.id not in self.views:
+            for workspace in self.editor.workspaces:
+                kept = workspace.arrangements.get(self.id)
+                if kept is not None and view.id in kept.views:
+                    return workspace
+        return self.workspace
+
     @provisional("0.1")
     def switch(self, workspace: Workspace) -> None:
         """Show another project: put away this one's windows, panels and
@@ -728,27 +786,6 @@ class Frame:
             self._popup_dirty = True
         window.close()
         self.schedule_update()
-
-    @provisional("0.1")
-    def close_tab(self, window: Window, buffer: Buffer | None = None) -> None:
-        """Close WINDOW's tab for BUFFER (default: the one it shows).  The
-        buffer stays open.  When it was the window's last tab the window goes
-        too, unless it is the only window, which shows the scratch buffer."""
-        buffer = window.buffer if buffer is None else buffer
-        if buffer not in window.tabs:
-            raise ValueError(f"{window!r} has no tab for {buffer.name}")
-        if len(window.tabs) > 1:
-            window.forget(buffer, buffer)  # there is another tab: the stand-in is not used
-            return
-        if len(self.windows()) > 1:
-            self.delete_window(window)
-            return
-        scratch = self.editor.buffers.get("*scratch*")
-        if scratch is None:
-            scratch = self.editor.buffers.new("*scratch*")
-        if scratch is buffer:
-            raise NoFrame("the only tab of the only window cannot be closed")
-        window.forget(buffer, scratch)
 
     @provisional("0.1")
     def views_in_order(self) -> list[View]:

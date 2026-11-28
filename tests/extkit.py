@@ -76,4 +76,5 @@ def dirs(root: Path) -> dict[str, str]:
         "NEOMACS_CONFIG_DIR": str(root / "config"),
         "NEOMACS_DATA_DIR": str(root / "data"),
         "NEOMACS_CACHE_DIR": str(root / "cache"),
+        "NEOMACS_META_DIR": str(root / "meta"),
     }

@@ -290,10 +290,12 @@ def test_a_diff_is_two_windows_with_what_differs_marked(ui: HeadlessUI, repo: Pa
         line for line in run_git(repo, "diff", "-U0", "b.txt").splitlines() if line[:2] == "@@"
     ]
     assert [h.split(" ")[1:3] for h in hunks] == [["-2", "+2"], ["-4", "+3,0"], ["-5,0", "+5,2"]]
-    # The file's window kept its tabs; the old side has a window to itself.
+    # The old version is no tab of the project's, nor a row in the sidebar:
+    # it is a tab of the window that shows it, for as long as it does.
     assert value(ui, "[[b.name for b in w.tabs] for w in _f.windows()]") == [
-        ["*b.txt (staged)*"], ["a.txt", "b.txt"],
+        ["a.txt", "b.txt", "*b.txt (staged)*"], ["a.txt", "b.txt"],
     ]  # fmt: skip
+    assert all("staged" not in b["name"] for w in ui.model.workspaces for b in w["buffers"])
     # The frontend is given a face for the whole row of a marked line.
     right = ui.model.view(value(ui, "_f.diff.new.id"))
     assert "face" in right.lines[1][0] and "face" not in right.lines[0][0]
@@ -599,3 +601,34 @@ def test_git_is_not_left_running_when_reading_a_version_is_given_up(
     monkeypatch.setattr(git, "_TIMEOUT", 0.3)
     assert asyncio.run(git.show(tmp_path, ":x")) is None  # timed out
     assert not running()
+
+
+def test_a_buffers_tab_and_its_row_in_the_sidebar_say_what_git_says_of_its_file(
+    ui: HeadlessUI, repo: Path
+) -> None:
+    (repo / "a.txt").write_text("alpha, changed\n")
+    (repo / "new.txt").write_text("new\n")
+    (repo / "c.txt").write_text("gamma, staged\n")
+    run_git(repo, "add", "c.txt")
+    add(ui, repo)
+    for name in ("a.txt", "b.txt", "c.txt", "new.txt"):
+        ui.open(repo / name)
+
+    def states() -> tuple[dict[str, Any], dict[str, Any]]:
+        ui.idle()
+        project = next(w for w in ui.model.workspaces if w["name"] == "repo")
+        rows = {b["name"]: b.get("git") for b in project["buffers"]}
+        tabs = {t["title"]: t.get("git") for t in ui.view.info["tabs"]}
+        return rows, tabs
+
+    want = {"a.txt": "modified", "b.txt": None, "c.txt": "staged", "new.txt": "untracked"}
+    wait_for(lambda: states()[0] == want, "git's answer reaching the sidebar")
+    assert states()[1] == want  # the tab says the same as the row
+    # It follows what happens: saved with a change, then that change discarded.
+    ui.open(repo / "b.txt")
+    ui.type("x")
+    assert states()[0]["b.txt"] is None  # not saved: git has nothing to say of it yet
+    ui.keys("C-x", "C-s")
+    wait_for(lambda: states() == ({**want, "b.txt": "modified"},) * 2, "the save being seen")
+    answer(ui, "git.discard", ["b.txt"], "y")
+    wait_for(lambda: states() == (want, want), "the discard being seen")

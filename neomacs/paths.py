@@ -55,6 +55,30 @@ def cache_dir() -> Path:
     return (_env_dir("XDG_CACHE_HOME") or Path.home() / ".cache") / "neomacs"
 
 
+def meta_dir() -> Path:
+    """`~/.neomacs`: where the application's own settings are, and the
+    directory of the `meta` project (WORKSPACE 4.5), the one that is always
+    there.  `NEOMACS_META_DIR` puts it elsewhere."""
+    override = _env_dir("NEOMACS_META_DIR")
+    if override is not None:
+        return override
+    return Path.home() / ".neomacs"
+
+
+def abbreviate(path: Path) -> str:
+    """PATH as it is shown: with `~` for the user's home directory."""
+    text = str(path)
+    home = str(Path.home())
+    if text == home:
+        return "~"
+    return "~" + text[len(home) :] if text.startswith(home + os.sep) else text
+
+
+def settings_file() -> Path:
+    """The application's settings: options for everything, as data."""
+    return meta_dir() / "settings.toml"
+
+
 def init_file() -> Path:
     """The user's init file (EXTENSIONS 3.3)."""
     return config_dir() / "init.py"
