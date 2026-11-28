@@ -204,7 +204,7 @@ def describe_status(frame: Frame) -> tuple[list[dict[str, Any]], list[dict[str, 
         right.append(_item(f"{count} selections"))
     mode = buffer.mode
     if mode is not None:
-        right.append(_item(mode.title().capitalize(), title="Mode"))
+        right.append(_item(mode.display(), title="Mode"))
     right.append(_item(buffer.encoding.upper(), title="Encoding"))
     right.append(_item(_NEWLINES.get(buffer.newline, "LF"), title="Line ending"))
     return left, right

@@ -504,10 +504,10 @@ class Window(View):
         if count > 1:
             items.append([None, f"{count} selections", plain])
         mode = buf.mode
-        names = [mode.title()] if mode is not None and mode.name != "fundamental" else []
-        names += [m.title() for m in buf.minor_modes if m.name and m.name != "debug"]
+        names = [mode.display()] if mode is not None and mode.name != "fundamental" else []
+        names += [m.display() for m in buf.minor_modes if m.name and m.name != "debug"]
         for name in names:
-            items.append([None, name.capitalize(), faces.id_for("modeline-dim")])
+            items.append([None, name, faces.id_for("modeline-dim")])
         status = self.frame.editor.debugger.status
         if status:
             items.append([None, f"[{status}]", faces.id_for("modeline-alert")])

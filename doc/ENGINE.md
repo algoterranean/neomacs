@@ -851,6 +851,52 @@ is not just a fallback for missing grammars.
 with a table gets string and comment faces, and keyword faces if it lists
 keywords. A mode with a tree uses `highlights.scm` instead.
 
+**What a mode says of its language.** Highlighting from the table is how
+every language but Python is highlighted, and how Python is where there is
+no tree (which, on a free-threaded build, is the default: section 16). A
+mode says, as class attributes and in no other way:
+
+| Attribute | What it says |
+|---|---|
+| `syntax` | The table: comments (`line_comment`, `more_line_comments`, `block_comment`), `quotes`, `escape`, `brackets`, `word_chars`, `symbol_chars`. Also `multiline_quotes` (one-character quotes whose strings run past a line: a backtick), `spaced_comments` (a line comment only at the start of a line or after a space: a shell's `$#` is not one), `escape_in_code` (the escape character before a quote or comment opener makes it ordinary: LaTeX's `50\%`), `raw_quotes` (quotes whose strings have no escape character: Go's backtick, a shell's single quote), `nested_comments` (a block comment may have another inside it: OCaml, Haskell, Rust), `comment_guard` (what, before a block comment's opener, makes it not one: HTML's `<!--` inside an attribute's quotes), and `symbol_start` (a name may begin with a symbol character: a Lisp's `+`). |
+| `keywords`, `constants`, `types`, `builtins` | Word lists, shown as `keyword`, `constant`, `type` and `function`. `ignore_case` matches them whatever the case. |
+| `definers` | Keywords that introduce a name, and the face that name gets (`{"def": "function"}`). A keyword between the two (`let rec f`) leaves the name still to come. |
+| `calls`, `capital_types`, `capital_constants` | What a name is taken to be from how it is written: a function before `(`, a type when it starts with a capital, a constant when all in capitals. |
+| `numbers` | Whether what starts with a digit is a number. Off in prose. |
+| `decorator` | The character that begins a decorator at the start of a line. |
+| `rules` | For what word lists cannot say: each a regular expression with a face for all it matches, or a face for each of its groups. Tried in order on what is not a string or comment; what one matches is not looked at again. |
+| `string_rules` | A string that is something else by where it is: the key of a JSON object is a string followed by a colon. |
+| `label` | The mode's name to the user where `name` will not do ("C++"). |
+
+`ProgMode` is the parent of modes for code; `MarkupMode` of modes for prose
+with marks in it (Markdown, LaTeX) and files of lines that are not a program
+(a diff, a CSV file), which are highlighted and otherwise left alone as they
+are typed.
+
+**The languages.** One mode each, in `neomacs/modes/`, chosen by file name
+and, where a file may have a `#!` line, by its interpreter:
+
+| Module | Modes |
+|---|---|
+| `python.py` | Python |
+| `web.py` | JavaScript (and JSX), TypeScript (and TSX), HTML, XML, CSS, SCSS (and Sass, Less) |
+| `data.py` | JSON, YAML, TOML, INI, EditorConfig, environment files, CSV |
+| `systems.py` | C, C++, Objective-C, Rust, Go, Zig, assembly, Java, Kotlin, Scala, C#, F#, Swift |
+| `scripting.py` | Ruby, PHP, Perl, Lua, R, Julia, Elixir, Erlang |
+| `functional.py` | Haskell, OCaml, Clojure, Emacs Lisp, Scheme, Common Lisp |
+| `shells.py` | Shell (sh, bash, zsh), C shell, fish, PowerShell, Windows batch |
+| `docs.py` | Markdown, reStructuredText, LaTeX, Org |
+| `tools.py` | Makefile, CMake, Dockerfile, SQL, GraphQL, git's ignore and attribute lists, diffs and patches |
+
+**What this highlighting is not.** It works a line at a time from a table,
+word lists and rules, with no grammar. So it does not know a regular
+expression literal from a division, a here-document, a string within a
+string's interpolation, or one language inside another (a script in HTML,
+code in a Markdown fence is shown as one block). A YAML block of text is
+highlighted as YAML. Where it guesses from how a name is written it can be
+wrong: a capitalised variable looks like a type. These are the limits of
+the method, taken for the sake of sixty languages with no parser to load.
+
 **Commands built on this:** word motion and deletion, `forward_expression`,
 `backward_expression`, `up_expression`, `expand_selection`,
 `shrink_selection`, `goto_matching_bracket`, `toggle_comment`,

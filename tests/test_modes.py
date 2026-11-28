@@ -39,7 +39,8 @@ def test_mode_for_a_file_name_or_an_interpreter_line() -> None:
     assert modes.mode_for("README").name == "text"
     assert modes.mode_for("tool", "#!/usr/bin/env python3").name == "python"
     assert modes.mode_for("tool", "#!/usr/bin/python3.15 -u").name == "python"
-    assert modes.mode_for("tool", "#!/bin/sh").name == "fundamental"
+    assert modes.mode_for("tool", "#!/bin/sh").name == "shell"
+    assert modes.mode_for("tool", "#!/usr/bin/nothing-known").name == "fundamental"
     assert modes.mode_for(None).name == "fundamental"
 
 

@@ -7,6 +7,12 @@ Despite the name it shares no code with Emacs.
 Status: early. See `doc/IMPLEMENTATION.md` for what exists and what is next,
 and the other files in `doc/` for the design.
 
+Syntax highlighting covers Python and some sixty other kinds of file: the
+languages of the web, systems languages, the JVM's and .NET's, scripting and
+functional languages, shells, data and configuration formats, Markdown and
+other markup, build files, SQL, and git's own files. The list is in
+`doc/ENGINE.md`, section 5.9.
+
 ## Development
 
 Requires free-threaded CPython 3.15 or newer.
