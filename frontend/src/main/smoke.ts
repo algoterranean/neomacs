@@ -1835,6 +1835,11 @@ export async function runSmoke(
       // The project's tab: only what a project may set; a value there is that project's, in its own file.
       await mouseAt(...(await centreOf('.nm-settings-tab[data-scope="project"]')));
       s = await view();
+      // The tab that was clicked was drawn again: the keyboard is still the view's, and a key is not the text's underneath.
+      const keysAtTab = (await ui()).input.keys;
+      await native("z");
+      const tabKept = s.focus.includes("nm-settings-tab") && (await ui()).input.keys === keysAtTab && (await pyText("_sn.text")) === "'a note\\n'";
+      check("settings.a_click_on_a_tab_leaves_the_keyboard_with_the_view", tabKept, { focus: s.focus, text: await pyText("_sn.text") });
       const inherited = await row("tab_width");
       await enter("tab_width", "2");
       const projectFile = await pyText("(_sd / '.neomacs' / 'settings.toml').read_text()");

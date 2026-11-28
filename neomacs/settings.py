@@ -25,6 +25,7 @@ from neomacs import meta, paths, project
 from neomacs import options as options_module
 from neomacs.errors import NeomacsError
 from neomacs.options import Option
+from neomacs.safeio import read_regular
 
 if TYPE_CHECKING:
     from neomacs.editor import Editor
@@ -380,20 +381,29 @@ def _write(frame: Frame, scope: str, name: str, value: Any) -> None:
             value = option.check(value)
         except (TypeError, ValueError) as exc:
             raise SettingsError(_sentence(str(exc), option)) from None
+    file = _real(file)
     buffer = _buffer_of(editor, file)
     if buffer is not None and buffer.modified:
         raise SettingsError(
             f"{file.name} is open with changes that are not saved; save it or discard them first"
         )
-    if buffer is not None:
-        text = buffer.text
-    else:
-        try:
-            text = file.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            text = ""
-        except (OSError, UnicodeDecodeError) as exc:
-            raise SettingsError(f"{file} cannot be read: {exc}") from None
+    # What the file says now, whatever a buffer of it says: it may have been
+    # changed from outside since the buffer read it.
+    try:
+        data = read_regular(file, project.MAX_SIZE + 1)
+        if len(data) > project.MAX_SIZE:
+            raise SettingsError(f"{file} is too large to be a settings file")
+        text = data.decode("utf-8")
+    except FileNotFoundError:
+        text = ""
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SettingsError(f"{file} cannot be read: {exc}") from None
+    text = text.removeprefix("\ufeff")
+    if buffer is not None and buffer.text != text.replace("\r\n", "\n"):
+        # Changed on disk under an unchanged buffer: the buffer takes the
+        # file's text before the one line is changed in it.
+        buffer.replace(0, len(buffer), text.replace("\r\n", "\n"))
+        buffer.saved_tick = buffer.tick
     changed = edit(text, option.name, value)
     if changed == text:
         return
@@ -401,7 +411,7 @@ def _write(frame: Frame, scope: str, name: str, value: Any) -> None:
         if buffer is not None:
             # The buffer and the file stay one: its saving is what has the
             # file read again, as when it is edited by hand.
-            buffer.replace(0, len(buffer), changed)
+            buffer.replace(0, len(buffer), changed.replace("\r\n", "\n"))
             buffer.save()
             return
         _replace(file, changed)
@@ -412,6 +422,15 @@ def _write(frame: Frame, scope: str, name: str, value: Any) -> None:
     else:
         editor.projects.reload()  # every project's: this file may be new, and nearer some buffers
     editor.update_frames()
+
+
+def _real(file: Path) -> Path:
+    """FILE, or what it is a link to: it is the file itself that is read and
+    replaced, so that a link to a file kept elsewhere stays a link."""
+    with contextlib.suppress(OSError, RuntimeError):
+        if file.is_symlink():
+            return file.resolve()
+    return file
 
 
 def _replace(file: Path, text: str) -> None:

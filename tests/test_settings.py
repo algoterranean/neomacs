@@ -335,3 +335,54 @@ def test_a_frontend_that_draws_no_view_is_shown_the_file(tmp_path: Path) -> None
         ui.idle()
         assert ui.model.settings is None
         assert value(ui, "ed.buffer.file.name") == "settings.toml"
+
+
+def test_a_file_changed_from_outside_under_an_open_buffer_is_not_written_over(
+    tmp_path: Path,
+) -> None:
+    meta = tmp_path / "meta"
+    with engine(meta) as ui:
+        ui.call("settings.open_file")
+        file = meta / "settings.toml"
+        file.write_text(
+            "# from a dotfiles tool\n[options]\nfill_column = 72\n"
+        )  # behind the buffer's back
+        ui.client.call("settings.set", "user", "wrap", False)
+        assert (
+            file.read_text()
+            == "# from a dotfiles tool\n[options]\nfill_column = 72\nwrap = false\n"
+        )
+        assert value(ui, "(ed.buffer.text == ed.buffer.file.read_text(), ed.buffer.modified)") == (
+            True,
+            False,
+        )
+        assert value(ui, "(ed.options.fill_column, ed.options.wrap)") == (72, False)
+
+
+def test_a_link_to_a_settings_file_stays_a_link(tmp_path: Path) -> None:
+    meta, dotfiles = tmp_path / "meta", tmp_path / "dotfiles"
+    meta.mkdir()
+    dotfiles.mkdir()
+    (dotfiles / "neomacs.toml").write_text("[options]\ntabs = true\n")
+    (meta / "settings.toml").symlink_to(dotfiles / "neomacs.toml")
+    with engine(meta) as ui:
+        ui.call("settings.open")
+        ui.client.call("settings.set", "user", "tab_width", 3)
+        assert (meta / "settings.toml").is_symlink()
+        assert (dotfiles / "neomacs.toml").read_text() == "[options]\ntabs = true\ntab_width = 3\n"
+        assert value(ui, "ed.options.tab_width") == 3
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "mkfifo"), reason="needs named pipes")
+def test_what_is_not_a_file_is_not_waited_on(tmp_path: Path) -> None:
+    import os
+
+    meta, root = tmp_path / "meta", tmp_path / "proj"
+    (root / ".neomacs").mkdir(parents=True)
+    os.mkfifo(root / ".neomacs" / "settings.toml")  # nothing will ever write to it
+    with engine(meta) as ui:
+        ui.call("project.add", str(root))
+        ui.call("settings.open")
+        with pytest.raises(RemoteError, match="cannot be read"):
+            ui.client.call("settings.set", "project", "tab_width", 2)
+        assert value(ui, "1 + 1") == 2  # and the engine answers still

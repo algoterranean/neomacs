@@ -218,8 +218,14 @@ export class SettingsView {
     if (!force && key === this.drawnKey) return;
     this.drawnKey = key;
     // What has the keyboard keeps it over a redraw: it is found again by what it is for.
-    const active = document.activeElement instanceof HTMLElement && this.list.contains(document.activeElement) ? document.activeElement : null;
+    const active = document.activeElement instanceof HTMLElement && this.root.contains(document.activeElement) && document.activeElement !== this.searchField ? document.activeElement : null;
     const focused = active?.dataset["focus"] ?? null;
+    // Text typed in a field and not yet written is kept too: this redraw may
+    // be for a change made in another field a moment ago.
+    const unfinished =
+      active instanceof HTMLInputElement && active.type !== "checkbox" && active.value !== active.dataset["shown"] && active.value !== active.dataset["asked"]
+        ? { value: active.value, start: active.type === "text" ? active.selectionStart : null, end: active.type === "text" ? active.selectionEnd : null }
+        : null;
 
     this.drawTabs(description);
     const scope = description.scopes[this.scope] as SettingsScope;
@@ -248,9 +254,15 @@ export class SettingsView {
       for (const entry of inGroup) this.list.append(this.row(entry, description));
     }
     if (entries.length === 0) this.list.append(el("div", "nm-settings-empty", "No settings found."));
-    if (focused !== null) {
-      const again = [...this.list.querySelectorAll<HTMLElement>("[data-focus]")].find((node) => node.dataset["focus"] === focused);
-      again?.focus({ preventScroll: true });
+    if (active !== null) {
+      // The keyboard stays in the view, whatever became of what had it: with
+      // it gone to nothing, the next key would be the text's underneath.
+      const again = focused === null ? undefined : [...this.root.querySelectorAll<HTMLElement>("[data-focus]")].find((node) => node.dataset["focus"] === focused);
+      (again ?? this.searchField).focus({ preventScroll: true });
+      if (unfinished !== null && again instanceof HTMLInputElement && again.type === active.getAttribute("type")) {
+        again.value = unfinished.value;
+        if (unfinished.start !== null && unfinished.end !== null) again.setSelectionRange(unfinished.start, unfinished.end);
+      }
     }
   }
 
@@ -265,6 +277,7 @@ export class SettingsView {
       tab.setAttribute("aria-selected", String(name === this.scope));
       tab.classList.toggle("nm-on", name === this.scope);
       tab.dataset["scope"] = name;
+      tab.dataset["focus"] = `tab/${name}`;
       tab.title = scope.file;
       tab.addEventListener("click", () => {
         this.scope = name;
@@ -277,11 +290,13 @@ export class SettingsView {
     const file = el("button", "nm-settings-link nm-settings-open-file", "Open settings.toml");
     file.type = "button";
     file.title = (description.scopes[this.scope] as SettingsScope).file;
+    file.dataset["focus"] = "open-file";
     file.addEventListener("click", () => this.host.command("settings.open_file", [this.scope]));
     const close = el("button", "nm-settings-close", "×");
     close.type = "button";
     close.title = "Close (Escape)";
     close.setAttribute("aria-label", "Close settings");
+    close.dataset["focus"] = "close";
     close.addEventListener("click", () => this.host.command("settings.close"));
     this.tabs.append(strip, file, close);
   }
@@ -356,6 +371,7 @@ export class SettingsView {
       if (entry.minimum !== undefined) field.min = String(entry.minimum);
       if (entry.maximum !== undefined) field.max = String(entry.maximum);
       field.value = String(value);
+      field.dataset["shown"] = field.value;
       field.dataset["focus"] = entry.name;
       field.setAttribute("aria-labelledby", labelledBy);
       let asked = value;
@@ -367,6 +383,7 @@ export class SettingsView {
         }
         if (next === asked) return;
         asked = next;
+        field.dataset["asked"] = field.value;
         commit(next);
       };
       // When the field is left, and at Enter, which need not leave it.
@@ -381,12 +398,14 @@ export class SettingsView {
       field.type = "text";
       field.spellcheck = false;
       field.value = typeof value === "string" ? value : display(value);
+      field.dataset["shown"] = field.value;
       field.dataset["focus"] = entry.name;
       field.setAttribute("aria-labelledby", labelledBy);
       let asked = value;
       const apply = () => {
         if (field.value === asked) return;
         asked = field.value;
+        field.dataset["asked"] = field.value;
         commit(field.value);
       };
       field.addEventListener("change", apply);
@@ -418,10 +437,12 @@ export class SettingsView {
       field.placeholder = "Add an item";
       field.setAttribute("aria-label", `Add to ${entry.title}`);
       field.dataset["focus"] = `${entry.name}/add`;
+      field.dataset["shown"] = "";
       const add = el("button", "nm-setting-add-button", "Add");
       add.type = "button";
       const push = () => {
         const text = field.value.trim();
+        field.dataset["asked"] = field.value;
         if (text !== "") commit([...items, text]);
       };
       add.addEventListener("click", push);
