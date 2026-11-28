@@ -16,6 +16,7 @@ from neomacs.std import (
     grammars,
     help,  # noqa: A004
     killring,
+    media,
     mouse,
     movement,
     prefix,
@@ -44,6 +45,7 @@ __all__ = [
     "structure",
     "help",
     "killring",
+    "media",
     "mouse",
     "movement",
     "projects",

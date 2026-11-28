@@ -89,6 +89,9 @@ class Buffer:
         self.tick = 0
         self.saved_tick = 0
         self.read_only = False
+        # What the buffer shows in place of its text, if its file is one that
+        # is looked at and not edited (doc/MEDIA.md): a `neomacs.media.Media`.
+        self.media: Any = None
         self.locals: dict[str, Any] = {}
         # Decoration providers: callables that compute faces on demand (ENGINE 5.4).
         self.providers: list[Any] = []
@@ -508,6 +511,9 @@ class Buffer:
             self.file = Path(path)
         if self.file is None:
             raise ValueError(f"buffer {self.name} has no file")
+        if self.media is not None:
+            # Its text is a note about the file, not the file's contents.
+            raise ReadOnly(f"{self.name} is shown, not edited: there is nothing to save")
         before_save.run(self, buffer=self)
         text = self.store.snapshot()
         if self.newline != "\n":
@@ -598,12 +604,22 @@ class BufferList:
         return None
 
     @provisional("0.1")
-    def visit(self, path: Path | str) -> Buffer:
-        """The buffer visiting PATH, reading the file if it is not open yet."""
+    def visit(self, path: Path | str, *, as_text: bool = False) -> Buffer:
+        """The buffer visiting PATH, reading the file if it is not open yet.
+
+        A file that is looked at and not edited (an image, a PDF, audio,
+        video: doc/MEDIA.md) is not read: its buffer says what it is, and a
+        frontend draws it.  With AS_TEXT it is read as any file is."""
         resolved = Path(path).expanduser().resolve()
         existing = self.find_file(resolved)
         if existing is not None:
             return existing
+        if not as_text:
+            from neomacs import media
+
+            found = media.of(resolved)
+            if found is not None:
+                return self._visit_media(found)
         text, encoding, bom, newline, fallback = "", "utf-8", False, "\n", False
         if resolved.exists():
             text, encoding, bom, newline, fallback = decode(resolved.read_bytes())
@@ -614,6 +630,19 @@ class BufferList:
         from neomacs import modes
 
         buffer.set_mode(modes.mode_for(resolved.name, text.split("\n", 1)[0]))
+        buffer_created.run(buffer, buffer=buffer)
+        return buffer
+
+    def _visit_media(self, found: Any) -> Buffer:
+        from neomacs import media, modes
+
+        buffer = Buffer(self._unique(found.path.name), media.description(found), file=found.path)
+        buffer.media = found
+        buffer.read_only = True
+        self._buffers[buffer.name] = buffer
+        mode = modes.lookup(found.kind)
+        if mode is not None:
+            buffer.set_mode(mode)
         buffer_created.run(buffer, buffer=buffer)
         return buffer
 
