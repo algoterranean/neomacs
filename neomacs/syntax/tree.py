@@ -459,17 +459,22 @@ class BufferTree:
 
     def _invalidate_inner(self, tree: Any, edited: tuple[int, int]) -> None:
         """Lines EDITED (first, last) were changed.  If they are in a stretch
-        of another language, the rest of it may look different now though
-        its text is the same: have all of it drawn again."""
-        if query(self.grammar, "injections") is None:
+        of another language, or say what language one is (the word after a
+        fence's marks), the rest of it may look different now though its
+        text is the same: have all of it drawn again."""
+        compiled = query(self.grammar, "injections")
+        if compiled is None:
             return
         buffer = self.buffer
         first = max(1, min(edited[0], buffer.line_count))
         last = max(first, min(edited[1], buffer.line_count))
         a, b = self.byte(buffer.line_start(first)), self.byte(buffer.line_end(last))
-        for _grammar, node, _embedded in self._injections(
-            self.grammar, tree.root_node, a, max(b, a + 1)
-        ):
-            top, bottom = node.start_point[0] + 1, node.end_point[0] + 1
-            if bottom > top:
-                buffer.after_notify(lambda x=top, y=bottom: buffer.invalidate_lines(x, y))
+        cursor = self._binding.QueryCursor(compiled)
+        cursor.set_byte_range(a, max(b, a + 1))
+        # Whether or not the language named is one there is a grammar for:
+        # it may have been a moment ago.
+        for _pattern, captured in cursor.matches(tree.root_node):
+            for node in captured.get("injection.content", ()):
+                top, bottom = node.start_point[0] + 1, node.end_point[0] + 1
+                if bottom > top or not (first <= top <= last):
+                    buffer.after_notify(lambda x=top, y=bottom: buffer.invalidate_lines(x, y))

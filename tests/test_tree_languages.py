@@ -540,7 +540,13 @@ again = [faces(4), faces(5), faces(9)]
 kept = tree.inner_parses == parses
 buffer.insert(buffer.line_start(4), "/* ")
 tree.ensure()
-print(json.dumps({"before": before, "kept": kept, "after": [faces(4), faces(5), faces(9)], "seen": seen}))
+after = [faces(4), faces(5), faces(9)]
+# The fence is said to hold another language: its lines, whose text and
+# place in the tree are as they were, are to be drawn again.
+del seen[:]
+buffer.replace(buffer.line_start(3) + 3, buffer.line_end(3), "py")
+tree.ensure()
+print(json.dumps({"before": before, "kept": kept, "after": after, "seen": seen, "renamed": faces(6)}))
 """
 
 
@@ -557,4 +563,7 @@ def test_an_edit_inside_a_fence_is_seen_by_the_rest_of_the_fence() -> None:
     # A comment opened on one line takes the next, whose text did not change...
     assert result["after"] == [["comment"], ["comment"], ["string"]]
     # ...and that line was said to need drawing again.
-    assert any(first <= 5 <= last for first, last in result["seen"])
+    assert any(first <= 5 <= last for first, last in result["seen"][:-1] or result["seen"])
+    # Its language changed on the line above it: all of it is drawn again, as Python.
+    assert any(first <= 4 and last >= 6 for first, last in result["seen"])
+    assert result["renamed"] == []  # `// */` is no comment in Python

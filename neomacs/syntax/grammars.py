@@ -17,6 +17,7 @@ import ctypes
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -38,6 +39,7 @@ COMPILE_TIMEOUT = 600.0
 # C++ is not: none of the grammars pinned has one.
 SOURCES = ("parser.c", "scanner.c")
 RECORD = "installed.json"
+NAME = re.compile(r"[a-z0-9][a-z0-9_]*")  # what a grammar may be called
 
 
 class GrammarError(Exception):
@@ -62,6 +64,8 @@ def pins(manifest: Path = MANIFEST) -> dict[str, Pin]:
     data = tomllib.loads(manifest.read_text(encoding="utf-8"))
     found: dict[str, Pin] = {}
     for name, entry in data.items():
+        if not NAME.fullmatch(name):
+            raise GrammarError(f"{name!r} in {manifest.name} is not a name a grammar may have")
         found[name] = Pin(
             name=name,
             url=str(entry["url"]),
@@ -178,10 +182,8 @@ def compile_library(pin: Pin, source: Path, output: Path) -> None:
             "(looked for `cc`, and for `$CC`)"
         )
     files = [str(source / name) for name in SOURCES if (source / name).is_file()]
-    output.parent.mkdir(parents=True, exist_ok=True)
-    partial = output.with_name(output.name + ".partial")
     argv = [*cc.split(), "-shared", "-fPIC", "-O2", "-std=c11", "-I", str(source), *files,
-            "-o", str(partial)]  # fmt: skip
+            "-o", str(output)]  # fmt: skip
     try:
         done = subprocess.run(  # noqa: S603 - a fixed command line, no shell
             argv, capture_output=True, text=True, timeout=COMPILE_TIMEOUT, check=False
@@ -189,12 +191,10 @@ def compile_library(pin: Pin, source: Path, output: Path) -> None:
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise GrammarError(f"{pin.name}: the compiler could not be run: {exc}") from None
     if done.returncode != 0:
-        partial.unlink(missing_ok=True)
         said = (done.stderr.strip() or done.stdout.strip()).splitlines()
         raise GrammarError(
             f"{pin.name}: it did not compile: {said[0] if said else 'no reason given'}"
         )
-    os.replace(partial, output)
 
 
 def install(name: str, *, root: Path | None = None, data: bytes | None = None) -> Path:
@@ -215,25 +215,56 @@ def install_pin(pin: Pin, *, root: Path | None = None, data: bytes | None = None
     output = library_path(pin, root)
     archive = fetch(pin) if data is None else data
     check(pin, archive)
-    with tempfile.TemporaryDirectory(prefix="neomacs-grammar-") as scratch:
-        source = unpack(pin, archive, Path(scratch))
-        compile_library(pin, source, output)
-    # That it was built from the archive pinned, and is the file that was
-    # built: a library that does not match its record is not loaded.
-    record = {
-        "name": pin.name,
-        "version": pin.version,
-        "archive_sha256": pin.sha256,
-        "library_sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
-    }
-    (output.parent / RECORD).write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # Built in a file of this build's own, so that two builds of one grammar
+    # at once (two shells; a build given up on and asked for again) do not
+    # write over each other.
+    handle, name = tempfile.mkstemp(dir=output.parent, prefix=f"{pin.name}-", suffix=".partial")
+    os.close(handle)
+    partial = Path(name)
+    try:
+        with tempfile.TemporaryDirectory(prefix="neomacs-grammar-") as scratch:
+            source = unpack(pin, archive, Path(scratch))
+            compile_library(pin, source, partial)
+        # That it was built from the archive pinned, and is the file that was
+        # built: a library that does not match its record is not loaded.
+        record = {
+            "name": pin.name,
+            "version": pin.version,
+            "archive_sha256": pin.sha256,
+            "library_sha256": hashlib.sha256(partial.read_bytes()).hexdigest(),
+        }
+        _publish(partial, output, json.dumps(record, indent=1) + "\n")
+    finally:
+        partial.unlink(missing_ok=True)
     return output
 
 
+def _publish(partial: Path, output: Path, record: str) -> None:
+    """Put a library that was built, and its record, where they are looked
+    for: both by one build at a time, so that the record there is of the
+    library there."""
+    import fcntl  # not on Windows, where nothing is built
+
+    written = partial.with_suffix(".record")
+    written.write_text(record, encoding="utf-8")
+    try:
+        with open(output.parent / ".lock", "w", encoding="utf-8") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            os.replace(partial, output)
+            os.replace(written, output.parent / RECORD)
+    finally:
+        written.unlink(missing_ok=True)
+
+
 def remove(name: str, *, root: Path | None = None) -> bool:
-    """Take away every version of the grammar called NAME that was built."""
-    where = (directory() if root is None else root) / name
-    if not where.is_dir():
+    """Take away every version of the grammar called NAME that was built.
+    NAME is a grammar's name and nothing else: not a path, whoever typed it."""
+    if not NAME.fullmatch(name):
+        raise GrammarError(f"{name!r} is not the name of a grammar")
+    top = directory() if root is None else root
+    where = top / name
+    if where.parent != top or where.is_symlink() or not where.is_dir():
         return False
     shutil.rmtree(where)
     return True

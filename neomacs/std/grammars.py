@@ -54,9 +54,11 @@ async def install_grammar(name: str = "") -> None:
 
 
 @command(name="grammars.remove")
-def remove_grammar(name: str) -> None:
+async def remove_grammar(name: str = "") -> None:
     """Take away a grammar that was built.  Its language is highlighted from
-    its table again (in buffers opened from now on)."""
+    its table again."""
+    if not name:
+        name = await ed.minibuffer.read("Remove the grammar for: ", history="grammars")
     pin = _pin(name)
     if not grammars.remove(pin.name):
         raise NeomacsError(f"The grammar for {pin.name} was not built")

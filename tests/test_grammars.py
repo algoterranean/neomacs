@@ -185,3 +185,45 @@ def test_what_does_not_compile_says_so_and_leaves_nothing(tmp_path: Path) -> Non
         grammars.install_pin(pin, root=tmp_path, data=data)
     assert not list(tmp_path.rglob("*.dylib")) and not list(tmp_path.rglob("*.so"))
     assert not list(tmp_path.rglob("*.partial"))
+
+
+def test_only_a_grammars_name_is_removed_never_a_path(tmp_path: Path) -> None:
+    root = tmp_path / "grammars"
+    (root / "stub" / "1.0").mkdir(parents=True)
+    outside = tmp_path / "project"
+    outside.mkdir()
+    (outside / "file").write_text("kept")
+    (root / "link").symlink_to(outside, target_is_directory=True)
+    for name in (str(outside), "../project", "stub/1.0", ".", "..", "", "Stub", "link/"):
+        with pytest.raises(GrammarError, match="not the name of a grammar"):
+            grammars.remove(name, root=root)
+    assert grammars.remove("link", root=root) is False  # a link there is not a grammar
+    assert (outside / "file").read_text() == "kept" and (root / "stub" / "1.0").is_dir()
+    assert grammars.remove("stub", root=root) is True and not (root / "stub").exists()
+    assert grammars.main(["remove", str(outside)]) == 1 and (outside / "file").exists()
+
+
+@needs_compiler
+def test_two_builds_of_one_grammar_at_once_do_not_share_a_file(tmp_path: Path) -> None:
+    import threading
+
+    pin, data = stub()
+    failed: list[BaseException] = []
+
+    def build() -> None:
+        try:
+            grammars.install_pin(pin, root=tmp_path, data=data)
+        except BaseException as exc:
+            failed.append(exc)
+
+    threads = [threading.Thread(target=build) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert failed == []
+    library = grammars.built(pin, tmp_path)  # the record there is of the library there
+    assert library is not None
+    assert sorted(p.name for p in library.parent.iterdir() if p.name != ".lock") == sorted(
+        [library.name, "installed.json"]
+    )
