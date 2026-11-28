@@ -84,11 +84,20 @@ class ScannerHighlighter:
                 for index, (a, b, was) in enumerate(found):
                     if was == "string" and (a, b) == match.span() and isinstance(face, str):
                         found[index] = (a, b, face)
-        # What has a face already, and is not to be given another.
-        taken: list[tuple[int, int]] = [(a, b) for a, b, _ in scan.segments]
+        # What has a face already, and is not to be given another: a mark for
+        # each character of the line, so that asking costs the length of what
+        # is asked about and not the number of things found so far (a row of
+        # a thousand numbers is a thousand questions).
+        used = bytearray(len(text))
+
+        def take(a: int, b: int) -> None:
+            used[a:b] = b"\x01" * (b - a)
 
         def free(a: int, b: int) -> bool:
-            return a < b and not any(s < b and a < e for s, e in taken)
+            return a < b and used.find(1, a, b) == -1
+
+        for a, b, _ in scan.segments:
+            take(a, b)
 
         for pattern, faces in _rules(kind, "rules"):
             for match in pattern.finditer(text):
@@ -101,7 +110,7 @@ class ScannerHighlighter:
                     for a, b, face in spans:
                         if 0 <= a < b:
                             found.append((a, b, face))
-                            taken.append((a, b))
+                            take(a, b)
         keywords: frozenset[str] = mode.keywords
         constants: frozenset[str] = mode.constants
         types: frozenset[str] = mode.types
@@ -111,9 +120,13 @@ class ScannerHighlighter:
         decorator: str = mode.decorator
         expect: str | None = None  # the face for the next name, after `def` or `class`
         table = buffer.syntax.table
-        for match in _words(table.word_chars, table.symbol_chars, decorator).finditer(text):
+        names = _words(table.word_chars, table.symbol_chars, table.symbol_start, decorator)
+        for match in names.finditer(text):
             a, b = match.span()
             if not free(a, b):
+                # The name a keyword introduced, if a rule has given it a face
+                # already: it is not still to come.
+                expect = None
                 continue
             word = match.group()
             if decorator and word == decorator:
@@ -122,9 +135,9 @@ class ScannerHighlighter:
                     while end < len(text) and (text[end].isalnum() or text[end] in "._"):
                         end += 1
                     found.append((a, end, "decorator"))
-                    taken.append((a, end))
+                    take(a, end)
                 continue
-            if word[0].isdigit():
+            if word[0].isdigit() or (len(word) > 1 and word[0] in "+-" and word[1].isdigit()):
                 if mode.numbers:
                     found.append((a, b, "number"))
                 continue
@@ -155,16 +168,22 @@ class ScannerHighlighter:
 
 
 @functools.cache
-def _words(word_chars: str, symbol_chars: str, decorator: str) -> re.Pattern[str]:
+def _words(
+    word_chars: str, symbol_chars: str, symbol_start: bool, decorator: str
+) -> re.Pattern[str]:
     """Matches each name and number of a line, and a decorator's mark.  A
     name is of letters, digits and the table's word characters (the "$" of
     a PHP variable, so that `$class` is not the keyword `class`), and after
     its first character may have the table's symbol characters too (the "-"
-    of a Lisp name, or of a CSS property)."""
+    of a CSS property).  Where the table says a name may begin with a symbol
+    character it may, and may be nothing else: a Lisp's `+` and `*global*`."""
     word = re.escape(word_chars.replace("_", ""))
     more = re.escape(symbol_chars)
     first = rf"(?:[^\W\d]|[{word}])" if word else r"[^\W\d]"
     mark = f"|{re.escape(decorator)}" if decorator else ""
+    if symbol_start and more:
+        # A number first, with its sign, where a sign could be a name's start.
+        return re.compile(rf"[-+]?\d[\w.]*|(?:[\w{word}{more}])+{mark}")
     # A number is tried first: "1e3" is a number though "e3" could be a name.
     return re.compile(rf"\d[\w.]*|{first}[\w{word}{more}]*{mark}")
 

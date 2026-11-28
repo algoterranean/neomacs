@@ -26,7 +26,12 @@ class ShellMode(ProgMode):
     defaults = {"tab_width": 2}
     # A `#` is a comment only where a word could begin: not in `$#` or `a#b`.
     syntax = replace(
-        HASH, quotes=('"', "'", "`"), spaced_comments=True, symbol_chars="-", escape_in_code=True
+        HASH,
+        quotes=('"', "'", "`"),
+        raw_quotes=("'",),
+        spaced_comments=True,
+        symbol_chars="-",
+        escape_in_code=True,
     )
     keywords = words(
         "if then else elif fi for while until do done case esac in function select time coproc"
@@ -58,7 +63,7 @@ class CshMode(ProgMode):
     label = "C Shell"
     patterns = ["*.csh", "*.tcsh", ".cshrc", ".tcshrc", ".login", ".logout"]
     interpreters = ["csh", "tcsh"]
-    syntax = replace(HASH, quotes=('"', "'", "`"), spaced_comments=True)
+    syntax = replace(HASH, quotes=('"', "'", "`"), raw_quotes=("'",), spaced_comments=True)
     keywords = words(
         "if then else endif foreach end while switch case breaksw default endsw goto break",
         "continue repeat onintr",
@@ -78,7 +83,7 @@ class FishMode(ProgMode):
     label = "Fish"
     patterns = ["*.fish"]
     interpreters = ["fish"]
-    syntax = replace(HASH, spaced_comments=True, symbol_chars="-")
+    syntax = replace(HASH, spaced_comments=True, symbol_chars="-")  # fish escapes \' in '...'
     keywords = words(
         "function end if else switch case for in while begin and or not return break continue"
     )
@@ -99,7 +104,7 @@ class PowerShellMode(ProgMode):
     label = "PowerShell"
     patterns = ["*.ps1", "*.psm1", "*.psd1"]
     interpreters = ["pwsh", "powershell"]
-    syntax = replace(HASH, block_comment=("<#", "#>"), escape="`")
+    syntax = replace(HASH, block_comment=("<#", "#>"), escape="`", raw_quotes=("'",))
     ignore_case = True
     keywords = words(
         "begin break catch class continue data define do dynamicparam else elseif end enum",

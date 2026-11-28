@@ -144,7 +144,8 @@ class JuliaMode(ProgMode):
     interpreters = ["julia"]
     # A quote alone is a transpose more often than a character.
     syntax = replace(
-        HASH, block_comment=("#=", "=#"), quotes=('"""', '"'), word_chars="_!",
+        HASH, block_comment=("#=", "=#"), nested_comments=True, quotes=('"""', '"'),
+        word_chars="_!",
         auto_pairs=(("(", ")"), ("[", "]"), ("{", "}"), ('"', '"')),
     )  # fmt: skip
     keywords = words(

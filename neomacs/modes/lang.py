@@ -26,5 +26,7 @@ LISP: Syntax = replace(
     block_comment=("#|", "|#"),
     quotes=('"',),
     symbol_chars="-+*/<>=!?$%&~^.:",
+    symbol_start=True,
+    nested_comments=True,
     auto_pairs=(("(", ")"), ("[", "]"), ("{", "}"), ('"', '"')),
 )

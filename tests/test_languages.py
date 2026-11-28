@@ -861,3 +861,111 @@ def test_every_mode_that_highlights_is_sound(name: str) -> None:
             assert piece and face
     # A user can tell it by its name in the status bar, and choose it by a command.
     assert mode.display() and not mode.display().islower()
+
+
+# -- faults found in review --------------------------------------------------------------------
+
+
+def test_tab_in_a_makefile_is_a_tab() -> None:
+    """A recipe's lines begin with a tab.  The key that indents a line of a
+    program by what is around it would take that tab away here."""
+    from neomacs.keymap import Keymap
+
+    def bound(mode: str) -> str | None:
+        found = modes.lookup(mode)
+        assert found is not None
+        for keymap in found.keymaps():
+            command = keymap.lookup(["<tab>"]) if hasattr(keymap, "lookup") else None
+            if command is not None:
+                return str(command)
+        return None
+
+    assert isinstance(modes.lookup("makefile").keymap, Keymap)
+    assert bound("makefile") == bound("asm") == "self_insert_tab"
+    assert bound("python") == "indent_line"  # a program's is as it was
+
+
+def test_a_wide_row_is_highlighted_in_time_that_grows_with_its_width() -> None:
+    import time
+
+    def seconds(fields: int) -> float:
+        row = ",".join(str(n) for n in range(fields))
+        began = time.perf_counter()
+        found = faces("csv", row)[0]
+        assert len(found) == fields
+        return time.perf_counter() - began
+
+    seconds(200)  # the patterns are compiled, the caches warm
+    small, large = seconds(2_000), seconds(20_000)
+    # Ten times the fields in something like ten times the time, not a hundred.
+    assert large < small * 40, (small, large)
+    assert large < 2.0, large
+
+
+def test_a_backslash_is_a_backslash_in_a_string_that_has_no_escapes() -> None:
+    go = faces("go", "p := `C:\\dir\\`\nreturn len(p)\n")
+    assert go[0] == [("`C:\\dir\\`", "string")]
+    assert go[1] == [("return", "keyword"), ("len", "function")]  # the string ended where it ends
+    assert faces("go", 's := "a\\"b" + x')[0] == [
+        ('"a\\"b"', "string")
+    ]  # an ordinary string has escapes
+    shell = faces("shell", "echo 'a\\' && exit 1\n")[0]
+    assert ("'a\\'", "string") in shell and ("exit", "function") in shell
+    toml = faces("toml", "path = 'C:\\dir\\'\nnext = 1\n")
+    assert toml[0] == [("path", "type"), ("'C:\\dir\\'", "string")] and toml[1] == [
+        ("next", "type"),
+        ("1", "number"),
+    ]
+
+
+def test_a_comment_inside_a_comment() -> None:
+    ocaml = faces(
+        "ocaml",
+        "(* outer (* inner *) still outer *) let x = 1\n(* a (* b\n c *) d\n e *) let y = 2\n",
+    )
+    assert ocaml[0][0] == ("(* outer (* inner *) still outer *)", "comment")
+    assert ocaml[0][1:] == [("let", "keyword"), ("x", "function"), ("1", "number")]
+    assert ocaml[1] == [("(* a (* b", "comment")] and ocaml[2] == [(" c *) d", "comment")]
+    assert ocaml[3][0] == (" e *)", "comment") and ("let", "keyword") in ocaml[3]
+    assert faces("haskell", "{- a {- b -} c -} x = 1")[0][0] == ("{- a {- b -} c -}", "comment")
+    assert faces("rust", "/* a /* b */ c */ fn f() {}")[0][:2] == [
+        ("/* a /* b */ c */", "comment"),
+        ("fn", "keyword"),
+    ]
+    assert faces("scheme", "#| a #| b |# c |# (define x 1)")[0][0] == (
+        "#| a #| b |# c |#",
+        "comment",
+    )
+    # C's do not: the first `*/` ends it.
+    assert faces("c", "/* a /* b */ int x;")[0][:2] == [
+        ("/* a /* b */", "comment"),
+        ("int", "type"),
+    ]
+
+
+def test_a_comments_opener_in_an_attributes_value_is_not_one() -> None:
+    html = faces("html", '<a title="<!--">link</a>\n<p>after</p> <!-- a real one -->\n')
+    assert html[0] == [("a", "keyword"), ("title", "type"), ('"<!--"', "string"), ("a", "keyword")]
+    assert html[1] == [("p", "keyword"), ("p", "keyword"), ("<!-- a real one -->", "comment")]
+    assert faces("html", "<a title='<!--'>x</a> <b>y</b>")[0][-1] == ("b", "keyword")
+
+
+def test_a_lisps_names_may_begin_with_or_be_nothing_but_symbol_characters() -> None:
+    lisp = faces("common-lisp", "(defun + (x) x)\n(defvar *global* 1)\n(setf x -1 y (1+ z))\n")
+    assert lisp[0] == [("defun", "keyword"), ("+", "function")]  # not `x`
+    assert lisp[1] == [("defvar", "keyword"), ("*global*", "constant"), ("1", "number")]
+    assert lisp[2] == [("setf", "keyword"), ("-1", "number"), ("1", "number")]
+    assert faces("clojure", "(defn <=> [a b] (- a b))")[0][:2] == [
+        ("defn", "keyword"),
+        ("<=>", "function"),
+    ]
+    assert faces("scheme", "(define (->string x) x)")[0][:2] == [
+        ("define", "keyword"),
+        ("->string", "function"),
+    ]
+
+
+def test_a_name_a_rule_has_coloured_is_the_name_a_keyword_was_waiting_for() -> None:
+    ps = faces("powershell", "function Get-Area { $x = value }")[0]
+    assert ps[:2] == [("function", "keyword"), ("Get-Area", "function")]
+    assert ("value", "function") not in ps and ps[-1] == ("$x", "constant")

@@ -21,7 +21,8 @@ class HaskellMode(ProgMode):
     interpreters = ["runhaskell", "runghc", "stack"]
     defaults = {"tab_width": 2}
     syntax = replace(
-        ProgMode.syntax, line_comment="--", block_comment=("{-", "-}"), quotes=('"',),
+        ProgMode.syntax, line_comment="--", block_comment=("{-", "-}"), nested_comments=True,
+        quotes=('"',),
         word_chars="_'", auto_pairs=(("(", ")"), ("[", "]"), ("{", "}"), ('"', '"')),
     )  # fmt: skip
     keywords = words(
@@ -45,7 +46,8 @@ class OCamlMode(ProgMode):
     interpreters = ["ocaml"]
     defaults = {"tab_width": 2}
     syntax = replace(
-        ProgMode.syntax, block_comment=("(*", "*)"), quotes=('"',), word_chars="_'",
+        ProgMode.syntax, block_comment=("(*", "*)"), nested_comments=True, quotes=('"',),
+        word_chars="_'",
         auto_pairs=(("(", ")"), ("[", "]"), ("{", "}"), ('"', '"')),
     )  # fmt: skip
     keywords = words(

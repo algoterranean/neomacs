@@ -31,7 +31,7 @@ class YamlMode(ProgMode):
     label = "YAML"
     patterns = ["*.yml", "*.yaml", ".clang-format", ".clang-tidy", "*.cff"]
     defaults = {"tab_width": 2}
-    syntax = replace(HASH, symbol_chars="-")
+    syntax = replace(HASH, symbol_chars="-", raw_quotes=("'",), spaced_comments=True)
     constants = words("true false null yes no on off True False Null Yes No On Off TRUE FALSE NULL")
     string_rules = ((r"(\"(?:[^\"\\]|\\.)*\"|'[^']*')(?=\s*:(?:\s|$))", "type"),)
     rules = (
@@ -49,7 +49,9 @@ class TomlMode(ProgMode):
     name = "toml"
     label = "TOML"
     patterns = ["*.toml", "Pipfile", "Cargo.lock", "poetry.lock", "uv.lock", "pdm.lock"]
-    syntax = replace(HASH, quotes=('"""', "'''", '"', "'"), symbol_chars="-")
+    syntax = replace(
+        HASH, quotes=('"""', "'''", '"', "'"), raw_quotes=("'''", "'"), symbol_chars="-"
+    )
     constants = words("true false inf nan")
     rules = (
         (r"^\s*\[\[?[^\]#]*\]\]?", "keyword"),  # a table

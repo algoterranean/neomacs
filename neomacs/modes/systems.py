@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from neomacs.keymap import Keymap
 from neomacs.modes import ProgMode
 from neomacs.modes.lang import C_LIKE, words
 
@@ -102,7 +103,10 @@ class RustMode(ProgMode):
     # A quote alone is a lifetime (`'a`) more often than a character: only
     # double quotes make strings.
     syntax = replace(
-        C_LIKE, quotes=('"',), auto_pairs=(("(", ")"), ("[", "]"), ("{", "}"), ('"', '"'))
+        C_LIKE,
+        nested_comments=True,
+        quotes=('"',),
+        auto_pairs=(("(", ")"), ("[", "]"), ("{", "}"), ('"', '"')),
     )
     keywords = words(
         "as async await break const continue crate dyn else enum extern fn for if impl in let",
@@ -140,7 +144,8 @@ class GoMode(ProgMode):
     label = "Go"
     patterns = ["*.go", "go.mod", "go.work"]
     defaults = {"indent_with_tabs": True, "tab_width": 4}
-    syntax = replace(C_LIKE, quotes=('"', "'", "`"), multiline_quotes=("`",))
+    # Between backticks a backslash is a backslash.
+    syntax = replace(C_LIKE, quotes=('"', "'", "`"), multiline_quotes=("`",), raw_quotes=("`",))
     keywords = words(
         "break case chan const continue default defer else fallthrough for func go goto if",
         "import interface map package range return select struct switch type var",
@@ -187,6 +192,7 @@ class AsmMode(ProgMode):
 
     name = "asm"
     label = "Assembly"
+    keymap = Keymap("asm")
     patterns = ["*.s", "*.S", "*.asm", "*.nasm"]
     defaults = {"indent_with_tabs": True, "auto_indent": False}
     syntax = replace(
@@ -234,7 +240,7 @@ class KotlinMode(ProgMode):
     name = "kotlin"
     label = "Kotlin"
     patterns = ["*.kt", "*.kts"]
-    syntax = replace(C_LIKE, quotes=('"""', '"', "'"))
+    syntax = replace(C_LIKE, nested_comments=True, quotes=('"""', '"', "'"))
     keywords = words(
         "abstract actual annotation as break by catch class companion const constructor",
         "continue crossinline data do else enum expect external final finally for fun get if",
@@ -264,7 +270,7 @@ class ScalaMode(ProgMode):
     name = "scala"
     label = "Scala"
     patterns = ["*.scala", "*.sc", "*.sbt"]
-    syntax = replace(C_LIKE, quotes=('"""', '"', "'"))
+    syntax = replace(C_LIKE, nested_comments=True, quotes=('"""', '"', "'"))
     keywords = words(
         "abstract case catch class def derives do else end enum export extends extension final",
         "finally for forSome given if implicit import inline lazy match new object opaque open",
@@ -332,7 +338,13 @@ class FSharpMode(ProgMode):
     name = "fsharp"
     label = "F#"
     patterns = ["*.fs", "*.fsi", "*.fsx"]
-    syntax = replace(C_LIKE, block_comment=("(*", "*)"), quotes=('"""', '"'), word_chars="_'")
+    syntax = replace(
+        C_LIKE,
+        block_comment=("(*", "*)"),
+        nested_comments=True,
+        quotes=('"""', '"'),
+        word_chars="_'",
+    )
     keywords = words(
         "abstract and as assert base begin class default delegate do done downcast downto elif",
         "else end exception extern finally for fun function global if in inherit inline",
@@ -365,7 +377,7 @@ class SwiftMode(ProgMode):
     label = "Swift"
     patterns = ["*.swift"]
     interpreters = ["swift"]
-    syntax = replace(C_LIKE, quotes=('"""', '"'))
+    syntax = replace(C_LIKE, nested_comments=True, quotes=('"""', '"'))
     keywords = words(
         "actor any as associatedtype async await break case catch class continue convenience",
         "default defer deinit didSet do dynamic else enum extension fallthrough fileprivate final",
@@ -389,3 +401,8 @@ class SwiftMode(ProgMode):
         (r"^\s*#[A-Za-z]+", "decorator"),  # #if, #available
         (r"@[A-Za-z_]\w*", "decorator"),  # @MainActor, anywhere on a line
     )
+
+
+# Columns are set by hand with tabs: the key puts one in, and does not indent.
+assert AsmMode.keymap is not None
+AsmMode.keymap.bind("<tab>", "self_insert_tab")

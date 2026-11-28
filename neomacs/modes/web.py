@@ -58,6 +58,9 @@ class SgmlMode(MarkupMode):
         MarkupMode.syntax,
         quotes=(),  # a quote in the text is a quote; an attribute's value is seen to by a rule
         block_comment=("<!--", "-->"),
+        # Not a comment's opener inside the quotes of an attribute's value:
+        # `<a title="<!--">` is a tag with an odd title.
+        comment_guard=r"""<[^<>]*=\s*(?:"[^"]*|'[^']*)""",
         brackets=(("<", ">"), ("(", ")"), ("[", "]"), ("{", "}")),
         word_chars="_-",
     )

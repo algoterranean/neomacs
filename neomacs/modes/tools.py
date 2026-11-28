@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from neomacs.keymap import Keymap
 from neomacs.modes import MarkupMode, ProgMode
 from neomacs.modes.lang import HASH, words
 
@@ -16,6 +17,7 @@ class MakefileMode(ProgMode):
 
     name = "makefile"
     label = "Makefile"
+    keymap = Keymap("makefile")
     patterns = [
         "Makefile",
         "makefile",
@@ -210,3 +212,10 @@ class DiffMode(MarkupMode):
         (r"^!.*", "diff-changed"),
         (r"^\\ .*", "comment"),  # "\ No newline at end of file"
     )
+
+
+# A recipe's lines begin with a tab: the key puts one in, where in a
+# program it would indent the line by what is around it (and here, after a
+# target at the left edge, would take the recipe's tab away).
+assert MakefileMode.keymap is not None
+MakefileMode.keymap.bind("<tab>", "self_insert_tab")

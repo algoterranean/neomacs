@@ -58,6 +58,18 @@ def _string_pattern(escape: str | None, closer: str) -> re.Pattern[str]:
     return re.compile(re.escape(closer))
 
 
+@functools.cache
+def _nesting_pattern(opener: str, closer: str) -> re.Pattern[str]:
+    """Matches the next opening or closing of a block comment."""
+    return re.compile(f"{re.escape(opener)}|{re.escape(closer)}")
+
+
+@functools.cache
+def _guard(source: str) -> re.Pattern[str]:
+    """A table's `comment_guard`, to be matched up to a comment's opener."""
+    return re.compile(f"(?:{source})\\Z")
+
+
 def scan_line(text: str, state: State, table: Syntax) -> LineScan:
     """Scan one line (without its newline) starting in STATE."""
     segments: list[tuple[int, int, str]] = []
@@ -76,14 +88,34 @@ def scan_line(text: str, state: State, table: Syntax) -> LineScan:
     # long line costs what it has in it, not its length.
     while i < n:
         if kind == "string":
-            pattern = _string_pattern(table.escape, closer)
+            escape = None if closer in table.raw_quotes else table.escape
+            pattern = _string_pattern(escape, closer)
             found = pattern.search(text, i)
-            while found is not None and found.group(1 if table.escape else 0) and table.escape:
+            while found is not None and escape and found.group(1):
                 found = pattern.search(text, found.end())  # an escaped character: skip it
             if found is None:
                 break
             i = found.end()
             segments.append((seg_start, i, "string"))
+            kind, closer = "code", ""
+        elif kind == "comment" and table.nested_comments and table.block_comment and closer:
+            # One may be inside another: it ends when each that was opened has
+            # been closed.  How many are open is how many times over the
+            # closing mark is in the state, which is all that is carried from
+            # line to line.
+            opener, mark = table.block_comment
+            depth = max(1, len(closer) // len(mark))
+            both = _nesting_pattern(opener, mark)
+            while depth > 0:
+                found = both.search(text, i)
+                if found is None:
+                    break
+                i = found.end()
+                depth += 1 if found.group() == opener else -1
+            if depth > 0:
+                closer = mark * depth
+                break
+            segments.append((seg_start, i, "comment"))
             kind, closer = "code", ""
         elif kind == "comment":
             at = text.find(closer, i) if closer else -1
@@ -107,6 +139,9 @@ def scan_line(text: str, state: State, table: Syntax) -> LineScan:
                     i = found.end()
                     continue
             if token == block_open and table.block_comment is not None:
+                if table.comment_guard and _guard(table.comment_guard).search(text, 0, at):
+                    i = found.end()  # where it is, it is not a comment's opener
+                    continue
                 kind, closer, seg_start = "comment", table.block_comment[1], at
             elif token in line_comments:
                 if table.spaced_comments and at > 0 and not text[at - 1].isspace():
