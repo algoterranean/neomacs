@@ -118,16 +118,14 @@ class Workspaces:
     def containing(self, path: Path) -> Workspace | None:
         """The project whose root is the nearest directory above PATH, if any is."""
         best: Workspace | None = None
-        for workspace in self._items:
+        # The default project's directory is a root like the rest: a file in
+        # it is its own even when a directory above it is a project too.
+        for workspace in self:
             root = workspace.root
             if root is None or not (path == root or root in path.parents):
                 continue
             if best is None or best.root is None or len(root.parts) > len(best.root.parts):
                 best = workspace
-        if best is None:
-            root = self.none.root
-            if root is not None and (path == root or root in path.parents):
-                return self.none  # a file of the meta project's own directory
         return best
 
     @provisional("0.1")
@@ -206,8 +204,8 @@ class Workspaces:
         root = Path(path).expanduser().resolve()
         if not root.is_dir():
             raise NeomacsError(f"{root} is not a directory")
-        for existing in self._items:
-            if existing.root == root:
+        for existing in self:  # the default project's directory is a project already
+            if existing.root is not None and existing.root.resolve() == root:
                 return existing
         workspace = Workspace(self._name(name or root.name or str(root)), root)
         self._items.append(workspace)

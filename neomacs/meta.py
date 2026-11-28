@@ -90,11 +90,37 @@ def load(editor: Editor, *, say_later: bool = False) -> project.Project | None:
             _changed(editor, name)
         applied[name] = value
     if store.mode_values != by_mode:
-        store.mode_values = by_mode
-        for buffer in editor.buffers:
-            buffer.invalidate(0, len(buffer))
+        before, store.mode_values = store.mode_values, by_mode
+        _modes_changed(editor, before, by_mode)
     editor.update_frames()
     return found
+
+
+def _modes_changed(
+    editor: Editor, before: dict[str, dict[str, Any]], after: dict[str, dict[str, Any]]
+) -> None:
+    """The modes' tables are AFTER where they were BEFORE: tell each option
+    that now has another value in a buffer, as it is told of any change, so
+    that what was set up by the old value is set up again by the new."""
+    touched: dict[str, set[str]] = {}  # mode name -> the options whose entry differs
+    for mode in before.keys() | after.keys():
+        old, new = before.get(mode, {}), after.get(mode, {})
+        names = {name for name in old.keys() | new.keys() if old.get(name) != new.get(name)}
+        if names:
+            touched[mode] = names
+    for buffer in editor.buffers:
+        mode = buffer.mode
+        names: set[str] = set()
+        for cls in type(mode).__mro__ if mode is not None else ():
+            mode_name = vars(cls).get("name")
+            if isinstance(mode_name, str):
+                names |= touched.get(mode_name, set())
+        for name in sorted(names):
+            option = options_module.options.get(name)
+            if option is not None:
+                option.on_change.run(buffer.options.get(name), buffer, buffer=buffer)
+        if names:
+            buffer.invalidate(0, len(buffer))
 
 
 def _changed(editor: Editor, name: str) -> None:

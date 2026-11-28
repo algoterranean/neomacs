@@ -117,7 +117,16 @@ def _mode_default(buffer: Buffer, name: str) -> tuple[bool, Any]:
         if by_mode:
             mode_name = vars(cls).get("name")
             if isinstance(mode_name, str) and name in by_mode.get(mode_name, {}):
-                return True, by_mode[mode_name][name]
+                value = by_mode[mode_name][name]
+                option = options.get(name)
+                if option is None:
+                    return True, value
+                # It may have been written before the option was declared: one
+                # the declaration does not accept is passed over, as a global is.
+                try:
+                    return True, option.check(value)
+                except TypeError, ValueError:
+                    pass
         defaults = vars(cls).get("defaults")
         if isinstance(defaults, dict) and name in defaults:
             return True, defaults[name]  # pyright: ignore[reportUnknownVariableType]

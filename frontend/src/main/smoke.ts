@@ -1145,6 +1145,23 @@ export async function runSmoke(
         open,
       );
 
+      // A window with no modeline has no bar where one would be: its text has the room.
+      const modelineRoom = () =>
+        js<number[]>(`[...document.querySelectorAll('.nm-window .nm-view')].map((v) => v.getBoundingClientRect().bottom - v.querySelector('.nm-scroller').getBoundingClientRect().bottom)`);
+      const withModeline = await modelineRoom();
+      await control.call("engine.call", "view.toggle_modeline", []);
+      await frames(6);
+      await settle();
+      const withoutModeline = await modelineRoom();
+      await control.call("engine.call", "view.toggle_modeline", []);
+      await frames(6);
+      await settle();
+      check(
+        "workbench.a_hidden_modeline_takes_no_room",
+        withModeline.length > 0 && withModeline.every((r) => r > 10) && withoutModeline.every((r) => r === 0) && (await modelineRoom()).every((r) => r > 10),
+        { withModeline, withoutModeline },
+      );
+
       // The command field has room above and below it in the meta bar.
       const commandField = await rectOf(".nm-meta-centre");
       const above = (commandField[1] as number) - my;

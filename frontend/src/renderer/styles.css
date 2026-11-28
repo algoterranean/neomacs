@@ -101,6 +101,12 @@ body {
   -webkit-user-select: none;
 }
 
+/* `display: flex` above would otherwise outdo the `hidden` attribute, and a
+   window with no modeline would keep an empty bar where its text could be. */
+.nm-modeline[hidden] {
+  display: none;
+}
+
 .nm-modeline-left,
 .nm-modeline-right {
   display: flex;

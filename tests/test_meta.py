@@ -182,3 +182,59 @@ def test_the_default_project_is_called_by_its_directory(
     assert paths.settings_file() == home / ".neomacs" / "settings.toml"
     assert paths.abbreviate(home) == "~" and paths.abbreviate(tmp_path) == str(tmp_path)
     assert paths.abbreviate(Path(str(home) + "-other")) == str(home) + "-other"
+
+
+def test_a_modes_table_tells_the_options_it_changes(tmp_path: Path) -> None:
+    """An option is told when a mode's table gives it another value in a
+    buffer, as it is told of any change: what the old value set up is set up
+    again."""
+    meta = tmp_path / "meta"
+    code = tmp_path / "c.py"
+    code.write_text("x = 1\n")
+    with engine(meta) as ui:
+        ui.open(code)
+        ui.eval(
+            "from neomacs import options as _om\n_seen = []\n"
+            "_om.options['wrap'].on_change.add(lambda value, buffer: _seen.append((value, buffer.name if buffer else None)))"
+        )
+        ui.call("settings.open")
+        ui.eval("ed.buffer.replace(0, len(ed.buffer), '[mode.python.options]\\nwrap = false\\n')")
+        ui.keys("C-x", "C-s")
+        # Every buffer in that mode (the scratch buffer is one), and no other.
+        assert sorted(value(ui, "_seen")) == [(False, "*scratch*"), (False, "c.py")]
+        assert value(ui, "ed.buffers.get('c.py').options.wrap") is False
+        ui.eval("ed.buffer.replace(0, len(ed.buffer), '')")  # the entry is taken away again
+        ui.keys("C-x", "C-s")
+        assert sorted(value(ui, "_seen")[2:]) == [(True, "*scratch*"), (True, "c.py")]
+
+
+def test_a_modes_value_the_option_does_not_accept_is_passed_over(tmp_path: Path) -> None:
+    meta = tmp_path / "meta"
+    settings(meta, '[mode.python.options]\nlater_declared = "seven"\ntab_width = 2\n')
+    code = tmp_path / "c.py"
+    code.write_text("x = 1\n")
+    with engine(meta) as ui:
+        ui.open(code)
+        # Written before the option was declared, and not a value it takes.
+        ui.eval(
+            "from neomacs.options import Option\nOption('later_declared', int, 1, 'For a test.')"
+        )
+        assert value(ui, "ed.buffer.options.later_declared") == 1  # its default, not "seven"
+        assert value(ui, "ed.buffer.options.tab_width") == 2  # the rest of the table stands
+
+
+def test_the_default_projects_directory_is_a_root_like_the_rest(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    meta = home / ".neomacs"
+    with engine(meta) as ui:
+        ui.eval(f"_s = ed.buffers.visit({str(meta / 'settings.toml')!r})")
+        # A project above it does not take its files: its own directory is nearer.
+        ui.call("project.add", str(home))
+        assert value(ui, "ed.workspaces.of(_s) is ed.workspaces.meta") is True
+        # And adding its directory is the project it already is, not another.
+        before = value(ui, "len(ed.workspaces)")
+        ui.call("project.add", str(meta))
+        assert value(ui, "(len(ed.workspaces), _f.workspace is ed.workspaces.meta)") == (
+            before,
+            True,
+        )
