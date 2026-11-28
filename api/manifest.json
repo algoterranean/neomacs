@@ -2046,13 +2046,6 @@
    "since": "0.1"
   },
   {
-   "name": "neomacs.window.Frame.close_tab",
-   "kind": "method",
-   "signature": "(self, window: 'Window', buffer: 'Buffer | None' = None) -> 'None'",
-   "tier": "provisional",
-   "since": "0.1"
-  },
-  {
    "name": "neomacs.window.Frame.delete",
    "kind": "method",
    "signature": "(self) -> 'None'",
@@ -2207,16 +2200,16 @@
    "since": "0.1"
   },
   {
-   "name": "neomacs.window.Window.show",
-   "kind": "method",
-   "signature": "(self, buffer: 'Buffer') -> 'None'",
+   "name": "neomacs.window.Window.tabs",
+   "kind": "property",
+   "signature": "(self) -> 'list[Buffer]'",
    "tier": "provisional",
    "since": "0.1"
   },
   {
    "name": "neomacs.workspace.Workspace",
    "kind": "class",
-   "signature": "(name: 'str', root: 'Path | None') -> 'None'",
+   "signature": "(name: 'str', root: 'Path | None', *, meta: 'bool' = False) -> 'None'",
    "tier": "provisional",
    "since": "0.1"
   },
@@ -2256,9 +2249,23 @@
    "since": "0.1"
   },
   {
+   "name": "neomacs.workspace.Workspaces.listed",
+   "kind": "method",
+   "signature": "(self, workspace: 'Workspace') -> 'list[Buffer]'",
+   "tier": "provisional",
+   "since": "0.1"
+  },
+  {
    "name": "neomacs.workspace.Workspaces.move",
    "kind": "method",
    "signature": "(self, workspace: 'Workspace', index: 'int') -> 'None'",
+   "tier": "provisional",
+   "since": "0.1"
+  },
+  {
+   "name": "neomacs.workspace.Workspaces.move_listed",
+   "kind": "method",
+   "signature": "(self, workspace: 'Workspace', buffer: 'Buffer', to: 'int') -> 'None'",
    "tier": "provisional",
    "since": "0.1"
   },

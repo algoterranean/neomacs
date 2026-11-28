@@ -25,6 +25,13 @@ BASE: dict[str, Attrs] = {
 DARK: dict[str, Attrs] = {
     "default": {"fg": "#d4d4d4", "bg": "#1e1e1e"},
     "modeline": {"fg": "#1e1e1e", "bg": "#a8a8a8"},
+    # The modeline as a frontend that draws the workbench shows it: a bar
+    # like the status bar, each thing it says in a face of its own.
+    "modeline-bar": {"fg": "#b4b4b4", "bg": "#333334"},
+    "modeline-name": {"fg": "#e6e6e6", "weight": "bold"},
+    "modeline-dim": {"fg": "#8c8c8c"},
+    "modeline-modified": {"fg": "#cca700"},
+    "modeline-alert": {"fg": "#f0a030", "weight": "bold"},
     "selection": {"bg": "#264f78"},
     "cursor": {"fg": "#1e1e1e", "bg": "#d4d4d4"},
     "gutter": {"fg": "#6e7681"},
@@ -70,6 +77,11 @@ DARK: dict[str, Attrs] = {
 LIGHT: dict[str, Attrs] = {
     "default": {"fg": "#1f2328", "bg": "#ffffff"},
     "modeline": {"fg": "#1f2328", "bg": "#d0d7de"},
+    "modeline-bar": {"fg": "#424a53", "bg": "#dfe3e8"},
+    "modeline-name": {"fg": "#1f2328", "weight": "bold"},
+    "modeline-dim": {"fg": "#6e7781"},
+    "modeline-modified": {"fg": "#9a6700"},
+    "modeline-alert": {"fg": "#bc4c00", "weight": "bold"},
     "selection": {"bg": "#b6d7ff"},
     "cursor": {"fg": "#ffffff", "bg": "#1f2328"},
     "gutter": {"fg": "#8c959f"},
@@ -117,7 +129,7 @@ DEFAULT_THEME = "dark"
 
 # Faces the frontend draws with on its own account, sent as `ui_faces`.
 UI_FACES = (
-    "selection", "cursor", "gutter", "placeholder", "modeline",
+    "selection", "cursor", "gutter", "placeholder", "modeline", "modeline-bar",
     "popup", "popup-selected", "toast", "chrome-border", "divider", "accent", "scrollbar",
     "error", "warning", "added", "metabar", "sidebar", "statusbar",
 )  # fmt: skip

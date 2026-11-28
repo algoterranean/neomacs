@@ -201,6 +201,7 @@ def running_engine(
         ("NEOMACS_CONFIG_DIR", "config"),
         ("NEOMACS_DATA_DIR", "data"),
         ("NEOMACS_CACHE_DIR", "cache"),
+        ("NEOMACS_META_DIR", "meta"),
     ):
         full_env[var] = str(tmp / name)
     if env:

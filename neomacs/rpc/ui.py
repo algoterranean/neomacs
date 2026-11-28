@@ -6,7 +6,7 @@ import asyncio
 from typing import Any
 
 from neomacs import workbench
-from neomacs.errors import NoFrame, RpcError
+from neomacs.errors import RpcError
 from neomacs.rpc.api import CAPABILITIES, PROTOCOL, method
 from neomacs.rpc.protocol import Connection
 from neomacs.window import Frame, Split, Window
@@ -309,7 +309,7 @@ def panel(conn: Connection, panel: int, action: str, arg: Any = None) -> None:
 
 
 @method("ui.tab")
-def tab(conn: Connection, view: int, action: str, index: Any, to: Any = None) -> None:
+async def tab(conn: Connection, view: int, action: str, index: Any, to: Any = None) -> None:
     """The user acted on a tab of a window (WORKSPACE 7): `activate` it,
     `close` it, or `move` it to the place TO.  INDEX is the tab's place in
     the strip the frontend was last sent."""
@@ -317,25 +317,26 @@ def tab(conn: Connection, view: int, action: str, index: Any, to: Any = None) ->
     window = frame.views.get(view)
     if not isinstance(window, Window) or window not in frame.windows():
         raise RpcError(f"no such window: {view}")
-    if not isinstance(index, int) or not 0 <= index < len(window.tabs):
+    tabs = window.tabs
+    if not isinstance(index, int) or not 0 <= index < len(tabs):
         raise RpcError(f"window {view} has no tab {index}")
+    conn.editor.last_frame = frame
     if action == "activate":
         # The keyboard goes to the window: a question left open could not be answered.
         workbench.give_up_questions(frame)
-        window.show(window.tabs[index])
+        window.show(tabs[index])
         frame.focus_view(window)
     elif action == "close":
-        try:
-            frame.close_tab(window, window.tabs[index])
-        except NoFrame:
-            frame.show_message("This is the only tab")
+        # Closing a tab closes the buffer, which is asked about if it has
+        # changes not saved: the command does that, as it does by its key.
+        workbench.give_up_questions(frame)
+        await conn.editor.dispatcher.call(frame, "tabs.close", [tabs[index].name])
     elif action == "move":
-        if not isinstance(to, int) or not 0 <= to < len(window.tabs):
+        if not isinstance(to, int) or not 0 <= to < len(tabs):
             raise RpcError(f"window {view} has no place {to}")
         window.move_tab(index, to)
     else:
         raise RpcError(f"unknown tab action: {action}")
-    conn.editor.last_frame = frame
 
 
 @method("view.split_resized")

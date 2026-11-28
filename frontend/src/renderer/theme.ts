@@ -23,6 +23,8 @@ const SOURCES: [string, string, "fg" | "bg"][] = [
   ["--nm-error", "error", "fg"],
   ["--nm-warning", "warning", "fg"],
   ["--nm-added", "added", "fg"],
+  ["--nm-modeline", "modeline-bar", "bg"],
+  ["--nm-modeline-fg", "modeline-bar", "fg"],
   ["--nm-meta", "metabar", "bg"],
   ["--nm-meta-fg", "metabar", "fg"],
   ["--nm-sidebar", "sidebar", "bg"],

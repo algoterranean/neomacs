@@ -52,8 +52,10 @@ class Project:
         return values
 
 
-def _options(table: Any, where: str, project: Project) -> dict[str, Any]:
-    """The acceptable settings in one `options` table; the rest are noted as skipped."""
+def _options(table: Any, where: str, project: Project, trusted: bool = False) -> dict[str, Any]:
+    """The acceptable settings in one `options` table; the rest are noted as
+    skipped.  A TRUSTED file is the user's own: it may set any option, and
+    one not declared yet (an extension's, not loaded so far) is kept as it is."""
     accepted: dict[str, Any] = {}
     if not isinstance(table, dict):
         project.skipped.append(f"{where} (not a table)")
@@ -62,8 +64,11 @@ def _options(table: Any, where: str, project: Project) -> dict[str, Any]:
         name = options_module.resolve(key)
         option = options_module.options.get(name)
         if option is None:
-            project.skipped.append(f"{where}.{key} (no such option)")
-        elif not option.project:
+            if trusted:
+                accepted[name] = value
+            else:
+                project.skipped.append(f"{where}.{key} (no such option)")
+        elif not option.project and not trusted:
             project.skipped.append(f"{where}.{key} (not an option a project may set)")
         else:
             try:
@@ -73,9 +78,10 @@ def _options(table: Any, where: str, project: Project) -> dict[str, Any]:
     return accepted
 
 
-def read(root: Path) -> Project:
-    """Read the settings file of the project at ROOT."""
-    file = root / DIRECTORY / FILE
+def read(root: Path, *, trusted: bool = False, file: Path | None = None) -> Project:
+    """Read the settings file of the project at ROOT; or FILE, a settings
+    file that is somewhere else."""
+    file = root / DIRECTORY / FILE if file is None else file
     project = Project(root, file)
     try:
         data = tomllib.loads(read_regular(file, MAX_SIZE).decode("utf-8"))
@@ -84,7 +90,7 @@ def read(root: Path) -> Project:
         return project
     for key, value in data.items():
         if key == "options":
-            project.general = _options(value, "options", project)
+            project.general = _options(value, "options", project, trusted)
         elif key == "mode" and isinstance(value, dict):
             for mode, section in cast(dict[str, Any], value).items():
                 if not isinstance(section, dict):
@@ -92,7 +98,7 @@ def read(root: Path) -> Project:
                     continue
                 for inner, table in cast(dict[str, Any], section).items():
                     if inner == "options":
-                        found = _options(table, f"mode.{mode}.options", project)
+                        found = _options(table, f"mode.{mode}.options", project, trusted)
                         project.by_mode[str(mode)] = found
                     else:
                         project.skipped.append(f"mode.{mode}.{inner}")

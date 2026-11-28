@@ -61,7 +61,11 @@ def kill_buffer() -> None:
     """Kill the buffer that has the keyboard.  Its tab goes from every window;
     a window showing it shows the tab beside it, or another buffer; a panel
     tab showing it is closed."""
-    buffer = ed.buffer
+    kill(ed.buffer)
+
+
+def kill(buffer: Any) -> None:
+    """Kill BUFFER, seeing to every window and panel tab that shows it."""
     scratch = ed.buffers.get("*scratch*")
     if buffer is scratch and len(ed.buffers) == 1:
         raise NeomacsError("This is the only buffer")
@@ -120,6 +124,20 @@ def reload_project_settings() -> None:
     projects = ed.projects.reload()
     count = len(projects)
     ed.message(f"Read {count} project settings file{'' if count == 1 else 's'}")
+
+
+@command(name="settings.open")
+def open_settings() -> None:
+    """Visit the application's settings file, `~/.neomacs/settings.toml`.  It
+    is made, with a note of what goes in it, if it is not there.  Saving it
+    applies it."""
+    from neomacs import meta
+
+    file = meta.settings_file()
+    if not file.exists():
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(meta.TEMPLATE)
+    ed.show(ed.buffers.visit(file), focus=True)
 
 
 @command(name="engine.exit")

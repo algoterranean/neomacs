@@ -213,6 +213,7 @@ def _temporary(name: str, text: str, like: str) -> Buffer:
     buffer.undo.clear()
     buffer.saved_tick = buffer.tick
     buffer.read_only = True
+    buffer.locals["unlisted"] = True  # not a tab of anything, nor a row in the sidebar
     return buffer
 
 
@@ -263,7 +264,6 @@ async def diff(path: str = "", staged: bool = False) -> None:
         a, b = parent.children.index(right), parent.children.index(left)
         parent.children[a], parent.children[b] = left, right
     left.show(old)
-    left.tabs[:] = [old]
     shown = diffs.Diff(frame, left, right, title=title, temporary=made)
     frame.diff = shown
     changes = shown.changes()

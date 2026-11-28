@@ -27,6 +27,12 @@ def ui() -> Iterator[HeadlessUI]:
         yield session
 
 
+def pn(workspace: dict[str, Any]) -> str:
+    """A project's name; "meta" for the default one, which is called by its
+    directory, and that is a different one of the test's own each run."""
+    return "meta" if workspace["meta"] else workspace["name"]
+
+
 def texts(items: list[dict[str, Any]]) -> list[str]:
     return [item["text"] for item in items]
 
@@ -41,12 +47,18 @@ def test_a_frontend_that_draws_the_workbench_is_told_what_is_in_it(ui: HeadlessU
         "bottom": False,
     }  # fmt: skip
     assert ui.model.regions["project"]["width"] == 11.0 and "width" not in ui.model.regions["meta"]
-    assert ui.model.workspaces == [
-        {"id": ui.model.workspaces[0]["id"], "name": "No project", "root": None, "current": True,
-         "unsaved": 0, "folders": []}
+    assert len(ui.model.workspaces) == 1
+    meta = ui.model.workspaces[0]
+    # It is called by its directory (`~/.neomacs`, but for the test's own).
+    assert meta["name"] == meta["root"] == value(ui, "str(ed.workspaces.meta.root)")
+    assert (meta["meta"], meta["current"], meta["unsaved"]) == (True, True, 0)
+    assert Path(meta["root"]).name == "meta" and meta["folders"] == []
+    # The editor's own buffers are listed under it.
+    assert [(b["name"], b["active"]) for b in meta["buffers"]] == [
+        ("*scratch*", True), ("*messages*", False),
     ]  # fmt: skip
     left, right = ui.model.status
-    assert texts(left) == ["No project"] and left[0]["command"] == "project.switch"
+    assert texts(left) == [meta["name"]] and left[0]["command"] == "project.switch"
     assert texts(right) == ["Ln 1, Col 1", "Python", "UTF-8", "LF"]
     assert right[0]["command"] == "goto_line"
 
@@ -107,29 +119,29 @@ def test_the_project_list_follows_what_happens(ui: HeadlessUI, tmp_path: Path) -
         (root / "file.txt").write_text("x\n")
     ui.call("project.add", str(alpha))
     ui.call("project.add", str(beta))
-    listed = [(w["name"], w["current"], w["unsaved"]) for w in ui.model.workspaces]
-    assert listed == [("alpha", False, 0), ("beta", True, 0), ("No project", False, 0)]
-    assert ui.model.workspaces[0]["root"] == str(alpha.resolve())
+    listed = [(pn(w), w["current"], w["unsaved"]) for w in ui.model.workspaces]
+    assert listed == [("meta", False, 0), ("alpha", False, 0), ("beta", True, 0)]  # meta is first
+    assert ui.model.workspaces[1]["root"] == str(alpha.resolve())
     assert ui.model.title == "beta - Neomacs"
     # A click in the sidebar is the command, given the project's id.
-    ui.call("project.switch", ui.model.workspaces[0]["id"])
-    assert [w["current"] for w in ui.model.workspaces] == [True, False, False]
+    ui.call("project.switch", ui.model.workspaces[1]["id"])
+    assert [w["current"] for w in ui.model.workspaces] == [False, True, False]
     assert texts(ui.model.status[0])[0] == "alpha"
     ui.open(alpha / "file.txt")
     ui.type("unsaved")
-    assert ui.model.workspaces[0]["unsaved"] == 1
+    assert ui.model.workspaces[1]["unsaved"] == 1
     ui.call("project.switch", "beta")
-    assert [(w["name"], w["unsaved"]) for w in ui.model.workspaces][0] == ("alpha", 1)
+    assert [(w["name"], w["unsaved"]) for w in ui.model.workspaces][1] == ("alpha", 1)
     ui.call("project.switch", "alpha")
     ui.keys("C-x", "C-s")
-    assert ui.model.workspaces[0]["unsaved"] == 0
+    assert ui.model.workspaces[1]["unsaved"] == 0
     # Renamed, moved and removed from the sidebar's menu, by id.
-    ident = ui.model.workspaces[1]["id"]
+    ident = ui.model.workspaces[2]["id"]
     ui.call("project.rename", ident, "second")
     ui.call("project.move", ident, 0)
-    assert [w["name"] for w in ui.model.workspaces] == ["second", "alpha", "No project"]
+    assert [pn(w) for w in ui.model.workspaces] == ["meta", "second", "alpha"]
     ui.call("project.remove", ident)
-    assert [w["name"] for w in ui.model.workspaces] == ["alpha", "No project"]
+    assert [pn(w) for w in ui.model.workspaces] == ["meta", "alpha"]
     ui.call("project.next")
     assert ui.model.title == "Neomacs"
 
@@ -252,3 +264,95 @@ def test_a_click_on_the_bar_gives_up_a_search_in_a_place_of_its_own(tmp_path: Pa
         assert ui.model.minibuffers == {} and value(ui, "_f.focus is _f.window") is True
         ui.type("x")  # the keyboard is the window's again
         assert value(ui, "_f.window.buffer.text.splitlines()[29]") == "xline 30"
+
+
+def test_the_modeline_is_sent_as_items_each_in_a_face_of_its_own(
+    ui: HeadlessUI, tmp_path: Path
+) -> None:
+    """A frontend that draws the workbench sets the modeline out as it does
+    its status bar: it is given a run for each thing said, with no padding."""
+    file = tmp_path / "m.py"
+    file.write_text("x = 1\ny = 2\n")
+    ui.open(file)
+    ui.keys("C-n", "C-f")
+    # Not unless it is asked for: the status bar and the tab say what it would.
+    assert ui.view.modeline is None
+    ui.call("view.toggle_modeline")
+    assert ui.message == "Modelines are shown"
+
+    def items() -> list[tuple[str, str]]:
+        names = value(ui, "{ed.faces.id_for(n): n for n in ('modeline-bar', 'modeline-name', "
+                          "'modeline-dim', 'modeline-modified', 'modeline-alert')}")  # fmt: skip
+        return [(run[1], names[run[2]]) for run in ui.view.modeline or []]
+
+    assert items()[:3] == [
+        ("m.py", "modeline-name"), ("Ln 2, Col 2", "modeline-bar"), ("Python", "modeline-dim"),
+    ]  # fmt: skip
+    assert all(text == text.strip() for text, _ in items())
+    ui.type("z")
+    assert items()[:2] == [("●", "modeline-modified"), ("m.py", "modeline-name")]
+    ui.eval("ed.buffer.read_only = True")
+    ui.keys("C-f")
+    assert ("Read-only", "modeline-dim") in items()
+    ui.call("view.toggle_modeline")
+    assert ui.view.modeline is None  # and the frontend is told it has gone
+    # A frontend that does not draw the workbench has the line it always had.
+    with running_engine() as path, HeadlessUI(path, rows=14, cols=70) as plain:
+        assert plain.modeline.startswith(" - *scratch*   L1 C0 ")
+
+
+def test_each_project_lists_its_open_buffers_and_meta_the_editors_own(
+    ui: HeadlessUI, tmp_path: Path
+) -> None:
+    """The rows under each project in the project sidebar."""
+    alpha, beta = tmp_path / "alpha", tmp_path / "beta"
+    for root in (alpha, beta):
+        root.mkdir()
+        for name in ("b.txt", "A.txt"):
+            (root / name).write_text("x\n")
+    stray = tmp_path / "stray.txt"
+    stray.write_text("x\n")
+
+    def rows() -> dict[str, list[tuple[str, bool, bool]]]:
+        return {
+            pn(w): [
+                (b["name"], b["active"], b["modified"])
+                for b in w["buffers"]
+                if not b["name"].startswith("*")  # the editor's own are looked at below
+            ]
+            for w in ui.model.workspaces
+        }
+
+    ui.open(stray)  # a file in no project
+    assert rows() == {"meta": [("stray.txt", True, False)]}
+    assert ui.model.workspaces[0]["buffers"][-1]["path"] == str(stray.resolve())
+    ui.call("project.add", str(alpha))
+    ui.open(alpha / "b.txt")
+    ui.open(alpha / "A.txt")
+    ui.type("z")
+    # In the order of the windows' tabs, which is the order they were opened
+    # in until one is moved; the one the window shows is marked.
+    assert rows() == {
+        "meta": [("stray.txt", False, False)],
+        "alpha": [("b.txt", False, False), ("A.txt", True, True)],
+    }
+    assert [tab["title"] for tab in ui.view.info["tabs"]] == ["b.txt", "A.txt"]
+    ui.call("tabs.move_left")
+    assert rows()["alpha"] == [("A.txt", True, True), ("b.txt", False, False)]
+    assert [tab["title"] for tab in ui.view.info["tabs"]] == ["A.txt", "b.txt"]
+    ui.call("project.add", str(beta))
+    assert rows()["beta"] == [] and rows()["alpha"][0] == ("A.txt", False, True)
+    # A click on a row: the buffer is shown, in its own project.
+    ui.call("buffers.switch", "b.txt")
+    assert value(ui, "(_f.workspace.name, _f.window.buffer.name)") == ("alpha", "b.txt")
+    assert rows()["alpha"] == [("A.txt", False, True), ("b.txt", True, False)]
+    # meta is always there, and always first, with or without a file in it;
+    # and the editor's own buffers are always under it, whatever the frame shows.
+    ui.eval("ed.buffers.kill(ed.buffers.get('stray.txt'))")
+    assert list(rows()) == ["meta", "alpha", "beta"] and rows()["meta"] == []
+    own = [(b["name"], b["active"]) for b in ui.model.workspaces[0]["buffers"]]
+    assert own == [("*scratch*", False), ("*messages*", False)]
+    ui.call("buffers.switch", "*scratch*")  # shown where the frame is: no project is switched to
+    assert value(ui, "(_f.workspace.name, _f.window.buffer.name)") == ("alpha", "*scratch*")
+    own = [(b["name"], b["active"]) for b in ui.model.workspaces[0]["buffers"]]
+    assert own == [("*scratch*", True), ("*messages*", False)]

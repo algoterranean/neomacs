@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from neomacs import paths
 from neomacs.errors import NeomacsError
 from neomacs.hooks import Hook
 from neomacs.stability import provisional
@@ -47,19 +48,27 @@ class Arrangement:
 class Workspace:
     """A project: a directory, and what is open in it."""
 
-    def __init__(self, name: str, root: Path | None) -> None:
+    def __init__(self, name: str, root: Path | None, *, meta: bool = False) -> None:
         self.id = next(_ids)
         self.name = name
-        self.root = root  # None for "No project"
+        self.root = root
+        # The one project that is always there, first in the list: what
+        # belongs to no other is in it (WORKSPACE 4.5).  It is a project like
+        # any other but for that, and for not being one that can be removed.
+        self.meta = meta
         # Frame id -> how that frame had it laid out when it last showed it.
         self.arrangements: dict[int, Arrangement] = {}
         # The directories open in the file tree, from the root, as a frontend
         # last said (WORKSPACE 5.4).  Kept here so that a session can keep them.
         self.folders: set[str] = set()
+        # Its buffers in the order they are listed: under it in the project
+        # sidebar, and as the tabs of its windows (WORKSPACE 7).  A buffer not
+        # in this yet comes after those that are, in the order it was opened.
+        self.order: list[Buffer] = []
 
     @property
     def removable(self) -> bool:
-        return self.root is not None
+        return not self.meta
 
     def __repr__(self) -> str:
         return f"<Workspace {self.name!r} {self.root}>"
@@ -76,12 +85,21 @@ class Workspaces:
 
     def __init__(self, editor: Editor) -> None:
         self.editor = editor
-        self.none = Workspace("No project", None)
+        # The default project: always there, always first, and called by its
+        # directory, `~/.neomacs`.  (`none` is what it was called when it was
+        # the absence of a project, and is still its name here; `meta` is too.)
+        root = paths.meta_dir()
+        self.none = Workspace(paths.abbreviate(root), root, meta=True)
         self._items: list[Workspace] = []
 
+    @property
+    def meta(self) -> Workspace:
+        """The `meta` project."""
+        return self.none
+
     def __iter__(self):  # noqa: ANN204
-        """The projects the user added, then "No project"."""
-        return iter([*self._items, self.none])
+        """`meta`, then the projects the user added, in their order."""
+        return iter([self.none, *self._items])
 
     def __len__(self) -> int:
         return len(self._items) + 1
@@ -100,7 +118,9 @@ class Workspaces:
     def containing(self, path: Path) -> Workspace | None:
         """The project whose root is the nearest directory above PATH, if any is."""
         best: Workspace | None = None
-        for workspace in self._items:
+        # The default project's directory is a root like the rest: a file in
+        # it is its own even when a directory above it is a project too.
+        for workspace in self:
             root = workspace.root
             if root is None or not (path == root or root in path.parents):
                 continue
@@ -130,6 +150,38 @@ class Workspaces:
         return [b for b in self.editor.buffers if self.of(b) is workspace]
 
     @provisional("0.1")
+    def listed(self, workspace: Workspace) -> list[Buffer]:
+        """WORKSPACE's buffers as they are listed, in order: the rows under
+        it in the project sidebar, and the tabs of its windows, which are the
+        same.  The editor's own buffers (scratch, messages, help), which are
+        no project's, are listed under the default project."""
+        found: list[Buffer] = []
+        for buffer in self.editor.buffers:
+            if buffer.locals.get("unlisted"):
+                continue  # one made for a moment's use, such as a side of a diff
+            owner = self.of(buffer)
+            if owner is workspace or (owner is None and workspace.meta):
+                found.append(buffer)
+        if workspace.order:
+            workspace.order = [b for b in workspace.order if b in found]
+            placed = {id(b): place for place, b in enumerate(workspace.order)}
+            found.sort(
+                key=lambda b: placed.get(id(b), len(placed))
+            )  # stable: the rest stay as opened
+        return found
+
+    @provisional("0.1")
+    def move_listed(self, workspace: Workspace, buffer: Buffer, to: int) -> None:
+        """Move BUFFER to the place TO among WORKSPACE's listed buffers."""
+        order = self.listed(workspace)
+        if buffer not in order or not 0 <= to < len(order):
+            raise IndexError(f"no such place among {workspace.name}'s buffers: {to}")
+        order.remove(buffer)
+        order.insert(to, buffer)
+        workspace.order = order
+        self.editor.update_frames()
+
+    @provisional("0.1")
     def unsaved(self, workspace: Workspace) -> list[Buffer]:
         """WORKSPACE's buffers that have changes not saved, with a file or without."""
         return [b for b in self.buffers(workspace) if b.modified]
@@ -152,8 +204,8 @@ class Workspaces:
         root = Path(path).expanduser().resolve()
         if not root.is_dir():
             raise NeomacsError(f"{root} is not a directory")
-        for existing in self._items:
-            if existing.root == root:
+        for existing in self:  # the default project's directory is a project already
+            if existing.root is not None and existing.root.resolve() == root:
                 return existing
         workspace = Workspace(self._name(name or root.name or str(root)), root)
         self._items.append(workspace)

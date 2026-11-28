@@ -161,13 +161,12 @@ class Session:
         index = {workspace.id: place for place, workspace in enumerate(workspaces)}
         projects: list[dict[str, Any]] = []
         for workspace in workspaces:
-            files = [
-                str(b.file) for b in editor.workspaces.buffers(workspace) if b.file is not None
-            ]
+            files = [str(b.file) for b in editor.workspaces.listed(workspace) if b.file is not None]
             projects.append(
                 {
                     "name": workspace.name,
-                    "root": str(workspace.root) if workspace.root is not None else None,
+                    # None stands for the meta project, whose directory is where this user's is.
+                    "root": str(workspace.root) if not workspace.meta else None,
                     "files": files[-MAX_FILES:],
                     "folders": sorted(workspace.folders),
                 }

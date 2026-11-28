@@ -81,6 +81,9 @@ class OptionStore:
 
     def __init__(self) -> None:
         self.values: dict[str, Any] = {}
+        # Mode name -> option name -> value, for every buffer in that mode:
+        # the `[mode.NAME.options]` tables of the application's settings file.
+        self.mode_values: dict[str, dict[str, Any]] = {}
 
     def get(self, name: str) -> tuple[bool, Any]:
         if name not in self.values:
@@ -107,7 +110,23 @@ def _store() -> OptionStore:
 
 def _mode_default(buffer: Buffer, name: str) -> tuple[bool, Any]:
     mode = getattr(buffer, "mode", None)
+    by_mode = _store().mode_values
     for cls in type(mode).__mro__ if mode is not None else ():
+        # What the user's settings say for this mode comes before what the
+        # mode itself says; a mode before the modes it is made from.
+        if by_mode:
+            mode_name = vars(cls).get("name")
+            if isinstance(mode_name, str) and name in by_mode.get(mode_name, {}):
+                value = by_mode[mode_name][name]
+                option = options.get(name)
+                if option is None:
+                    return True, value
+                # It may have been written before the option was declared: one
+                # the declaration does not accept is passed over, as a global is.
+                try:
+                    return True, option.check(value)
+                except TypeError, ValueError:
+                    pass
         defaults = vars(cls).get("defaults")
         if isinstance(defaults, dict) and name in defaults:
             return True, defaults[name]  # pyright: ignore[reportUnknownVariableType]

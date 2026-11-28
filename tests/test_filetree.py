@@ -97,9 +97,9 @@ def test_only_the_projects_own_directories_can_be_listed(ui: HeadlessUI, project
             listing(ui, workspace, directory)
     with pytest.raises(RemoteError, match="no such project"):
         listing(ui, 9999)
-    none = value(ui, "ed.workspaces.none.id")
-    with pytest.raises(RemoteError, match="no such project"):
-        listing(ui, none)  # it has no directory
+    meta = value(ui, "ed.workspaces.meta.id")
+    # A project with a directory like any other: the application's settings are in it.
+    assert names(listing(ui, meta)) == ["settings.toml"]
 
 
 def test_entries_carry_their_git_state(ui: HeadlessUI, project: Path) -> None:

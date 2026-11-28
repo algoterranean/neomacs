@@ -1,15 +1,17 @@
 """Standard commands: the tabs of a window (WORKSPACE 7).
 
-A window's tabs are the buffers that have been shown in it.  A frontend that
-draws the workbench shows them as a strip above the window; the commands
-work in any frontend.
+A window's tabs are the open buffers of the project it is in, the same as
+are listed under that project in the project sidebar, in the same order.  A
+frontend that draws the workbench shows them as a strip above the window;
+the commands work in any frontend.
 """
 
 from __future__ import annotations
 
 from neomacs.commands import command
 from neomacs.editor import ed
-from neomacs.errors import NeomacsError, NoFrame
+from neomacs.errors import NeomacsError
+from neomacs.std import files
 from neomacs.window import Window
 
 
@@ -34,38 +36,58 @@ def previous_tab() -> None:
 
 
 @command(name="tabs.close")
-def close_tab() -> None:
-    """Close the window's tab.  The buffer stays open.  The tab to the left is
-    shown; a window whose last tab is closed is removed."""
+async def close_tab(name: str = "") -> None:
+    """Close a tab: the window's own, or the one for the buffer called NAME.
+    A project's tabs are its open buffers, so this closes the buffer, in
+    every window; one with changes that are not saved is asked about first."""
     window: Window = ed.window
-    try:
-        window.frame.close_tab(window)
-    except NoFrame:
-        raise NeomacsError("This is the only tab") from None
+    buffer = ed.buffers.get(name) if name else window.buffer
+    if buffer is None:
+        raise NeomacsError(f"No buffer called {name}")
+    if buffer.modified and (buffer.file is not None or len(buffer) > 0):
+        answer = await ed.minibuffer.read(
+            f"{buffer.name} has changes that are not saved. Close it anyway? (y or n) "
+        )
+        if answer.strip().lower() not in ("y", "yes"):
+            ed.message("Nothing was closed")
+            return
+    files.kill(buffer)
 
 
 @command(name="tabs.close_others")
 def close_other_tabs() -> None:
-    """Close every tab of the window but the one it shows.  The buffers stay open."""
+    """Close every tab of the window but the one it shows.  One with changes
+    that are not saved is kept, and so are the editor's own buffers."""
     window: Window = ed.window
-    if len(window.tabs) < 2:
+    others = [b for b in window.tabs if b is not window.buffer]
+    if not others:
         raise NeomacsError("The window has no other tab")
-    window.tabs[:] = [window.buffer]
-    window.frame.schedule_update()
+    kept = 0
+    for buffer in others:
+        if buffer.file is None and buffer.name.startswith("*"):
+            continue  # scratch, messages: not something the user opened
+        if buffer.modified:
+            kept += 1
+            continue
+        files.kill(buffer)
+    if kept:
+        ed.message(f"{kept} with unsaved changes {'was' if kept == 1 else 'were'} kept")
 
 
 def _move(delta: int) -> None:
     window: Window = ed.window
-    here = window.tabs.index(window.buffer)
+    tabs = window.tabs
+    here = tabs.index(window.buffer)
     to = here + delta
-    if not 0 <= to < len(window.tabs):
+    if not 0 <= to < len(tabs):
         raise NeomacsError("The tab is at the end already")
     window.move_tab(here, to)
 
 
 @command(name="tabs.move_left")
 def move_tab_left() -> None:
-    """Move the window's tab one place to the left."""
+    """Move the window's tab one place to the left.  The order is the
+    project's: the project sidebar lists its buffers the same way."""
     _move(-1)
 
 
@@ -73,6 +95,16 @@ def move_tab_left() -> None:
 def move_tab_right() -> None:
     """Move the window's tab one place to the right."""
     _move(1)
+
+
+@command(name="view.toggle_modeline")
+def toggle_modeline() -> None:
+    """Show or hide the modeline along the bottom of each window.  (Only a
+    frontend with a status bar can do without it.)"""
+    shown = not ed.options.get("modeline", False)
+    ed.options.modeline = shown
+    ed.update_frames()
+    ed.message("Modelines are shown" if shown else "Modelines are hidden")
 
 
 @command(name="view.toggle_tabs")

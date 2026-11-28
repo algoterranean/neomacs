@@ -2,13 +2,14 @@
 // It also holds what a sandboxed page may not: the clipboard, native menus and
 // dialogs, and the files behind image resources (FRONTEND 3, 8.4, 9, 10).
 
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net as electronNet, protocol, shell as systemShell, type WebContents } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net as electronNet, protocol, screen, shell as systemShell, type WebContents } from "electron";
 import { existsSync, mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { Control, type Engine, LineSocket, startEngine } from "./engine.ts";
 import { type EngineMenuItem, install as installMenu } from "./menu.ts";
+import { DEFAULT as DEFAULT_BOUNDS, fit as fitBounds, read as readBounds, write as writeBounds } from "./bounds.ts";
 import { runSmoke } from "./smoke.ts";
 
 const SCHEME = "neomacs-app";
@@ -24,6 +25,7 @@ function engineEnvironment(): Record<string, string> {
     NEOMACS_CONFIG_DIR: path.join(root, "config"),
     NEOMACS_DATA_DIR: path.join(root, "data"),
     NEOMACS_CACHE_DIR: path.join(root, "cache"),
+    NEOMACS_META_DIR: path.join(root, "meta"),
   };
 }
 const engineEnv = engineEnvironment();
@@ -133,10 +135,28 @@ function connect(state: WindowState): void {
   contents.send("neomacs:connect", { live: live && state.frame !== null, frame: state.frame, token: state.token });
 }
 
+// The window's size and place are kept from one run to the next.  (Not by the
+// smoke test, which wants the same window every time and leaves nothing behind.)
+const boundsFile = () => path.join(app.getPath("userData"), "window.json");
+
+function keepBounds(window: BrowserWindow): void {
+  if (smoke || window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
+  try {
+    // The size it has when it is not maximized, so that leaving that state finds it.
+    writeBounds(boundsFile(), { ...window.getNormalBounds(), ...(window.isMaximized() ? { maximized: true } : {}) });
+  } catch (error) {
+    console.error("neomacs: the window's size could not be kept:", error);
+  }
+}
+
 function createWindow(file: string | null): WindowState {
+  const kept = smoke ? { ...DEFAULT_BOUNDS } : fitBounds(readBounds(boundsFile()), screen.getAllDisplays().map((d) => d.workArea));
+  // A second window opens at the same size, where the system puts it.
+  const first = windows.size === 0;
   const window = new BrowserWindow({
-    width: 1000,
-    height: 700,
+    width: kept.width,
+    height: kept.height,
+    ...(first && kept.x !== undefined && kept.y !== undefined ? { x: kept.x, y: kept.y } : {}),
     show: !smoke,
     backgroundColor: "#1e1e1e",
     // On macOS the meta bar is the title bar: the window's own is hidden and
@@ -157,6 +177,18 @@ function createWindow(file: string | null): WindowState {
   };
   const id = window.webContents.id;
   windows.set(id, state);
+  if (first && kept.maximized) window.maximize();
+  // Written a moment after the window stops being moved or resized, and as it closes.
+  let boundsTimer: NodeJS.Timeout | null = null;
+  const boundsChanged = () => {
+    if (boundsTimer) clearTimeout(boundsTimer);
+    boundsTimer = setTimeout(() => keepBounds(window), 400);
+  };
+  for (const event of ["resize", "move", "maximize", "unmaximize"] as const) window.on(event as "resize", boundsChanged);
+  window.on("close", () => {
+    if (boundsTimer) clearTimeout(boundsTimer);
+    keepBounds(window);
+  });
   // The page shows only what the engine sends: it never navigates or opens windows.
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event) => event.preventDefault());
@@ -269,6 +301,14 @@ async function launchEngine(): Promise<void> {
   control = new Control(started.socketPath);
   started.process.on("exit", (code, signal) => {
     if (quitting || engine !== started) return;
+    if (code === 0 && signal === null) {
+      // It stopped because it was told to (C-x C-c, or Cmd-Q on macOS): the
+      // user is quitting, and the application goes with it.  Anything else
+      // is the engine dying, which is asked about.
+      quitting = true;
+      app.quit();
+      return;
+    }
     void engineGone(started, code, signal);
   });
 }

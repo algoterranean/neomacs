@@ -677,7 +677,10 @@ def test_files_and_buffers(ui: HeadlessUI, tmp_path: Path) -> None:
     (tmp_path / "notes.txt").write_text("from disk\n")
     (tmp_path / "other.txt").write_text("")
     ui.keys("C-x", "C-f")
-    assert ui.prompt == "Find file: "
+    # A file name starts from the project's directory, which here is meta's:
+    # that is cleared away to give a full path of the test's own.
+    assert (ui.prompt or "").startswith("Find file: ")
+    ui.keys("C-a", "C-k")
     ui.type(f"{tmp_path}/no")
     assert ui.candidates() == [f"{tmp_path}/notes.txt"]
     ui.keys("<tab>", "<return>")
@@ -893,7 +896,7 @@ def test_choosing_a_file_from_the_list(ui: HeadlessUI, tmp_path: Path) -> None:
     (tmp_path / "beta.txt").write_text("second file")
     (tmp_path / "sub").mkdir()
     (tmp_path / "sub" / "inner.txt").write_text("inside")
-    ui.keys("C-x", "C-f")
+    ui.keys("C-x", "C-f", "C-a", "C-k")
     ui.type(f"{tmp_path}/")
     assert ui.candidates() == [f"{tmp_path}/alpha.txt", f"{tmp_path}/beta.txt", f"{tmp_path}/sub/"]
     assert (
@@ -905,7 +908,7 @@ def test_choosing_a_file_from_the_list(ui: HeadlessUI, tmp_path: Path) -> None:
     ui.keys("<return>")
     assert ui.prompt is None and ui.view.info["name"] == "beta.txt" and ui.message == ""
     # Return on a directory goes into it instead of answering.
-    ui.keys("C-x", "C-f")
+    ui.keys("C-x", "C-f", "C-a", "C-k")
     ui.type(f"{tmp_path}/")
     ui.keys("<up>")  # from nothing, up is the last entry
     assert ui.model.popup["selected"] == 2
@@ -915,15 +918,17 @@ def test_choosing_a_file_from_the_list(ui: HeadlessUI, tmp_path: Path) -> None:
     ui.keys("<down>", "<return>")
     assert ui.view.info["name"] == "inner.txt"
     # With nothing highlighted, Return takes what was typed: a new file can be named.
-    ui.keys("C-x", "C-f")
+    ui.keys("C-x", "C-f", "C-a", "C-k")
     ui.type(f"{tmp_path}/al")
     assert ui.candidates() == [f"{tmp_path}/alpha.txt"]
     ui.keys("<return>")
     assert ui.view.info["name"] == "al"
     # Nothing typed, or a directory, is refused in words, not with a traceback.
-    ui.keys("C-x", "C-f", "<return>")
+    ui.keys("C-x", "C-f", "C-a", "C-k", "<return>")
     assert ui.message == "No file name given" and ui.view.info["name"] == "al"
-    ui.keys("C-x", "C-f")
+    ui.keys("C-x", "C-f", "<return>")  # as it starts: the project's directory
+    assert ui.message.endswith(" is a directory") and ui.view.info["name"] == "al"
+    ui.keys("C-x", "C-f", "C-a", "C-k")
     ui.type(str(tmp_path))
     ui.keys("<return>")
     assert ui.message == f"{tmp_path} is a directory"

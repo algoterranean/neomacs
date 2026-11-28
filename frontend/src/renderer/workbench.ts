@@ -39,12 +39,39 @@ export interface WorkbenchHost {
 const SIDEBARS = ["project", "details", "options"] as const;
 type Sidebar = (typeof SIDEBARS)[number];
 
-const TOGGLES: [region: string, label: string, title: string, command: string][] = [
-  ["project", "▌", "Project sidebar", "view.toggle_project_sidebar"],
-  ["details", "▍▏", "Details sidebar", "view.toggle_details_sidebar"],
-  ["bottom", "▁", "Bottom panel", "view.toggle_bottom_panel"],
-  ["options", "▐", "Options sidebar", "view.toggle_options_sidebar"],
+// A toggle's icon is the window in outline with the region it shows and hides
+// marked off: `pane` is that region's rectangle, filled while it is shown, and
+// `lines` are the strokes that mark it off.  All in a 16 by 16 box.
+interface ToggleIcon {
+  pane: [x: number, y: number, width: number, height: number];
+  lines: [x1: number, y1: number, x2: number, y2: number][];
+}
+
+const TOGGLES: [region: string, icon: ToggleIcon, title: string, command: string][] = [
+  // The leftmost column.
+  ["project", { pane: [2, 3, 3.5, 10], lines: [[5.5, 3, 5.5, 13]] }, "Project sidebar", "view.toggle_project_sidebar"],
+  // The column beside it, which is split at half its height.
+  ["details", { pane: [2, 3, 5, 10], lines: [[7, 3, 7, 13], [2, 8, 7, 8]] }, "Details sidebar", "view.toggle_details_sidebar"],
+  ["bottom", { pane: [2, 9.5, 12, 3.5], lines: [[2, 9.5, 14, 9.5]] }, "Bottom panel", "view.toggle_bottom_panel"],
+  ["options", { pane: [9.5, 3, 4.5, 10], lines: [[9.5, 3, 9.5, 13]] }, "Options sidebar", "view.toggle_options_sidebar"],
 ];
+
+const SVG = "http://www.w3.org/2000/svg";
+
+function toggleIcon(icon: ToggleIcon): SVGSVGElement {
+  const make = (tag: string, attrs: Record<string, string | number>) => {
+    const made = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attrs)) made.setAttribute(name, String(value));
+    return made;
+  };
+  const svg = make("svg", { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": "true", class: "nm-toggle-icon" }) as SVGSVGElement;
+  const [x, y, width, height] = icon.pane;
+  // The region, under the outline so that the outline's round corners trim it.
+  svg.append(make("rect", { x, y, width, height, class: "nm-toggle-pane" }));
+  svg.append(make("rect", { x: 2, y: 3, width: 12, height: 10, rx: 2, class: "nm-toggle-frame" }));
+  for (const [x1, y1, x2, y2] of icon.lines) svg.append(make("line", { x1, y1, x2, y2, class: "nm-toggle-line" }));
+  return svg;
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, label?: string): HTMLElementTagNameMap[K] {
   const made = document.createElement(tag);
@@ -85,10 +112,10 @@ export class Workbench {
     this.centre.title = "Run a command";
     this.centre.addEventListener("click", () => host.command("execute_command"));
     const toggles = el("div", "nm-meta-toggles");
-    for (const [region, label, title, command] of TOGGLES) {
+    for (const [region, icon, title, command] of TOGGLES) {
       const button = el("button", "nm-meta-toggle", title);
       button.type = "button";
-      button.textContent = label;
+      button.append(toggleIcon(icon));
       button.title = title;
       button.dataset["region"] = region;
       button.addEventListener("click", () => host.command(command));
@@ -103,7 +130,8 @@ export class Workbench {
     this.projectList = el("div", "nm-project-list");
     this.projectList.setAttribute("role", "listbox");
     this.projectList.setAttribute("aria-label", "Projects");
-    const add = el("button", "nm-project-add", "Add a project");
+    // The button to add one sits in the heading, at its right, as a pane's buttons do.
+    const add = el("button", "nm-pane-tool nm-project-add", "Add a project");
     add.type = "button";
     add.textContent = "+";
     add.title = "Add a project";
@@ -112,7 +140,12 @@ export class Workbench {
         if (path) host.command("project.add", [path]);
       });
     });
-    project.append(this.heading("Projects"), this.projectList, add);
+    const projectHeading = this.heading("Projects");
+    projectHeading.classList.add("nm-pane-heading");
+    const projectTools = el("div", "nm-pane-tools");
+    projectTools.append(add);
+    projectHeading.append(projectTools);
+    project.append(projectHeading, this.projectList);
 
     // The details sidebar is split at half its height: files above, git below.
     const details = el("div", "nm-sidebar nm-details-sidebar", "Details sidebar");
@@ -283,7 +316,10 @@ export class Workbench {
     this.drawn.workspaces = key;
     const current = workspaces.find((w) => w.current);
     this.centre.textContent = current ? current.name : "Neomacs"; // text, never markup
-    const rows = workspaces.map((workspace, index) => {
+    // A project's place among those that can be moved: meta, at the top, is not one of them.
+    const movable = workspaces.filter((w) => !w.meta);
+    const rows = workspaces.map((workspace) => {
+      const index = movable.indexOf(workspace);
       const row = el("div", workspace.current ? "nm-project nm-current" : "nm-project");
       row.setAttribute("role", "option");
       row.setAttribute("aria-selected", workspace.current ? "true" : "false");
@@ -296,7 +332,8 @@ export class Workbench {
       if (workspace.unsaved > 0) mark.title = `${workspace.unsaved} unsaved`;
       row.append(name, mark);
       row.addEventListener("click", () => this.host.command("project.switch", [workspace.id]));
-      if (workspace.root !== null) {
+      if (workspace.meta) row.classList.add("nm-project-meta");
+      if (workspace.root !== null && !workspace.meta) {
         const root = workspace.root;
         row.addEventListener("contextmenu", (event) => {
           event.preventDefault();
@@ -323,7 +360,28 @@ export class Workbench {
           event.preventDefault();
         });
       }
-      return row;
+      // Under it, a row for each of its open buffers: a click shows that buffer.
+      const group = el("div", "nm-project-group");
+      group.setAttribute("role", "group");
+      group.append(row);
+      for (const buffer of workspace.buffers ?? []) {
+        // Its name is styled by its state, as its tab is: not saved, and what git says of its file.
+        const item = el("div", "nm-project-buffer" + (buffer.active ? " nm-active" : "") + (buffer.modified ? " nm-unsaved" : "") + (buffer.git ? ` nm-git-${buffer.git}` : ""));
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", buffer.active ? "true" : "false");
+        item.dataset["buffer"] = buffer.name;
+        item.title = buffer.path ?? buffer.name;
+        const label = el("span", "nm-project-buffer-name nm-buffer-name");
+        label.textContent = buffer.name; // text, never markup
+        const dot = el("span", "nm-project-unsaved");
+        dot.textContent = buffer.modified ? "●" : "";
+        if (buffer.modified) dot.title = "Not saved";
+        item.append(label, dot);
+        // Buffer names are the engine's own and distinct; it shows the buffer in its project.
+        item.addEventListener("click", () => this.host.command("buffers.switch", [buffer.name]));
+        group.append(item);
+      }
+      return group;
     });
     this.projectList.replaceChildren(...rows);
   }
@@ -356,6 +414,12 @@ export class Workbench {
       return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
     };
     const where = (element: HTMLElement) => (element.hidden ? null : rect(element));
+    // How a name is drawn: what a test compares between a row here and its tab.
+    const look = (element: Element | null) => {
+      if (!element) return null;
+      const style = getComputedStyle(element);
+      return { color: style.color, italic: style.fontStyle === "italic", family: style.fontFamily, size: style.fontSize };
+    };
     return {
       meta: where(this.metaBar),
       project: where(this.sidebars.get("project") as HTMLElement),
@@ -369,11 +433,19 @@ export class Workbench {
       gitPanel: this.git.snapshot(),
       centre: this.centre.textContent,
       toggles: Object.fromEntries([...this.toggles].map(([name, button]) => [name, button.classList.contains("nm-on")])),
-      projects: [...this.projectList.children].map((row) => ({
+      projects: [...this.projectList.querySelectorAll(".nm-project")].map((row) => ({
         name: row.querySelector(".nm-project-name")?.textContent ?? "",
+        weight: Number(getComputedStyle(row.querySelector(".nm-project-name") as Element).fontWeight),
         current: row.classList.contains("nm-current"),
         unsaved: (row.querySelector(".nm-project-unsaved")?.textContent ?? "") !== "",
         rect: rect(row),
+        buffers: [...(row.parentElement?.querySelectorAll(".nm-project-buffer") ?? [])].map((item) => ({
+          name: item.querySelector(".nm-project-buffer-name")?.textContent ?? "",
+          look: look(item.querySelector(".nm-buffer-name")),
+          active: item.classList.contains("nm-active"),
+          modified: (item.querySelector(".nm-project-unsaved")?.textContent ?? "") !== "",
+          rect: rect(item),
+        })),
       })),
       statusLeft: [...this.statusLeft.children].map((item) => item.textContent),
       statusRight: [...this.statusRight.children].map((item) => item.textContent),

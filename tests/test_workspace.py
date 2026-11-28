@@ -21,6 +21,9 @@ def ui() -> Iterator[HeadlessUI]:
     # An engine of its own: projects are the editor's, and one test's would be another's.
     with running_engine() as path, HeadlessUI(path, rows=14, cols=70) as session:
         session.eval(f"_f = ed.frames[{session.frame_id}]")
+        # The default project is called by its directory, which here is one
+        # of the test's own with a name too long to write out: "meta" stands for it.
+        session.eval("_pn = lambda w: 'meta' if w.meta else w.name")
         yield session
 
 
@@ -40,23 +43,29 @@ def state(ui: HeadlessUI) -> dict[str, Any]:
     """What the frame shows: the project, and each window's buffer and cursor."""
     return value(
         ui,
-        "{'project': _f.workspace.name, "
+        "{'project': _pn(_f.workspace), "
         "'windows': [(w.buffer.name, w.cursor.pos) for w in _f.windows()], "
         "'focus': _f.focus.buffer.name, 'panels': sorted(_f.panels)}",
     )
 
 
 def names(ui: HeadlessUI) -> list[str]:
-    return value(ui, "[w.name for w in ed.workspaces]")
+    return value(ui, "[_pn(w) for w in ed.workspaces]")
 
 
 # -- the list ---------------------------------------------------------------------------
 
 
 def test_a_fresh_editor_shows_no_project(ui: HeadlessUI) -> None:
-    assert names(ui) == ["No project"]
-    assert state(ui)["project"] == "No project"
-    assert value(ui, "(ed.workspaces.none.root, ed.workspaces.none.removable)") == (None, False)
+    assert names(ui) == ["meta"]
+    assert state(ui)["project"] == "meta"
+    # It is a project with a directory of its own, like any other, but not one
+    # that can be taken away.
+    assert value(ui, "(ed.workspaces.meta is ed.workspaces.none, ed.workspaces.meta.meta)") == (
+        True, True,
+    )  # fmt: skip
+    assert value(ui, "ed.workspaces.meta.removable") is False
+    assert value(ui, "ed.workspaces.meta.root.is_dir()") is True
 
 
 def test_adding_renaming_reordering_and_removing(ui: HeadlessUI, tmp_path: Path) -> None:
@@ -67,17 +76,17 @@ def test_adding_renaming_reordering_and_removing(ui: HeadlessUI, tmp_path: Path)
     add(ui, beta)
     add(ui, other)  # the same directory name: told apart
     add(ui, alpha)  # the same directory: the project it already is
-    assert names(ui) == ["alpha", "beta", "alpha (2)", "No project"]
+    assert names(ui) == ["meta", "alpha", "beta", "alpha (2)"]
     assert state(ui)["project"] == "alpha"
     ui.eval("ed.workspaces.rename(ed.workspaces.get('alpha (2)'), 'gamma')")
     ui.eval("ed.workspaces.move(ed.workspaces.get('gamma'), 0)")
-    assert names(ui) == ["gamma", "alpha", "beta", "No project"]
+    assert names(ui) == ["meta", "gamma", "alpha", "beta"]
     ui.keys("C-c", "p", "n")
     assert state(ui)["project"] == "beta"
     ui.keys("C-c", "p", "n", "C-c", "p", "n")
-    assert state(ui)["project"] == "gamma"  # round, by way of "No project"
+    assert state(ui)["project"] == "gamma"  # round, by way of meta
     ui.keys("C-c", "p", "b")
-    assert state(ui)["project"] == "No project"
+    assert state(ui)["project"] == "meta"
     for bad, complaint in [
         ("ed.workspaces.add('/no/such/directory')", "is not a directory"),
         ("ed.workspaces.rename(ed.workspaces.none, 'x')", "cannot be renamed"),
@@ -120,7 +129,7 @@ def test_adding_a_project_takes_in_the_files_already_open_under_it(
     proj = tree(tmp_path / "proj", "a.txt")
     ui.open(proj / "a.txt")
     assert state(ui) == {
-        "project": "No project", "windows": [("a.txt", 0)], "focus": "a.txt", "panels": [],
+        "project": "meta", "windows": [("a.txt", 0)], "focus": "a.txt", "panels": [],
     }  # fmt: skip
     add(ui, proj)
     assert state(ui)["project"] == "proj" and state(ui)["windows"] == [("a.txt", 0)]
@@ -128,7 +137,7 @@ def test_adding_a_project_takes_in_the_files_already_open_under_it(
     ui.keys("C-c", "p", "n")
     # The window it was in before, in the project it is no longer in, shows something else.
     assert state(ui) == {
-        "project": "No project", "windows": [("*scratch*", 0)], "focus": "*scratch*", "panels": [],
+        "project": "meta", "windows": [("*scratch*", 0)], "focus": "*scratch*", "panels": [],
     }  # fmt: skip
 
 
@@ -165,7 +174,7 @@ def test_each_project_keeps_its_own_windows_cursors_and_panels(
 
     ui.keys("C-c", "p", "p")
     assert ui.prompt == "Switch to project: "
-    assert ui.candidates() == ["alpha", "beta", "No project"]
+    assert ui.candidates() == [value(ui, "ed.workspaces.meta.name"), "alpha", "beta"]
     ui.type("alp")
     ui.keys("<return>")
     assert state(ui) == in_alpha and ui.message == "Project alpha"
@@ -238,9 +247,11 @@ def test_a_file_name_is_asked_for_from_the_projects_directory(
     assert ui.candidates() == [f"{alpha.resolve()}/src/main.py"]
     ui.keys("<down>", "<return>")
     assert state(ui)["focus"] == "main.py"
-    ui.keys("C-c", "p", "n")  # "No project" has no directory of its own
+    ui.keys("C-c", "p", "n")  # meta is a project like any other: from its directory
     ui.keys("C-x", "C-f")
-    assert value(ui, "ed.frame.focus.buffer.text") == ""
+    assert (
+        value(ui, "ed.frame.focus.buffer.text") == value(ui, "str(ed.workspaces.meta.root)") + "/"
+    )
     ui.keys("C-g")
 
 
@@ -249,7 +260,7 @@ def test_a_prompt_does_not_survive_a_switch(ui: HeadlessUI, tmp_path: Path) -> N
     ui.keys("M-x")
     assert ui.prompt == "M-x "
     ui.eval("_f.switch(ed.workspaces.none)")
-    assert ui.prompt is None and state(ui)["project"] == "No project"
+    assert ui.prompt is None and state(ui)["project"] == "meta"
     ui.type("typed")
     assert value(ui, "ed.buffers.get('*scratch*').text").endswith("typed")
 
@@ -284,11 +295,11 @@ def test_a_project_with_unsaved_buffers_cannot_be_removed(ui: HeadlessUI, tmp_pa
     ui.type("alpha")
     ui.keys("<return>")
     assert ui.message == "alpha has unsaved buffers (a.txt); save or kill them first"
-    assert names(ui) == ["alpha", "No project"]
+    assert names(ui) == ["meta", "alpha"]
     ui.keys("C-x", "C-s")
     ui.eval("ed.workspaces.remove(ed.workspaces.get('alpha'))")
-    # The frame showing it shows "No project"; its buffers are closed; its files are there.
-    assert names(ui) == ["No project"] and state(ui)["project"] == "No project"
+    # The frame showing it shows meta; its buffers are closed; its files are there.
+    assert names(ui) == ["meta"] and state(ui)["project"] == "meta"
     assert value(ui, "[b.name for b in ed.buffers if b.file is not None]") == []
     assert (alpha / "a.txt").read_text() == "xa.txt\n" and (alpha / "b.txt").exists()
     assert value(ui, "ed.workspaces.none.arrangements") == {}
@@ -347,7 +358,7 @@ def test_unsaved_text_with_no_file_also_keeps_a_project_from_being_removed(
     with pytest.raises(Exception, match=r"alpha has unsaved buffers \(notes\)"):
         ui.client.eval("ed.workspaces.remove(ed.workspaces.get('alpha'))")
     assert value(ui, "ed.buffers.get('notes').text") == "thoughts not saved anywhere"
-    assert names(ui) == ["alpha", "No project"]
+    assert names(ui) == ["meta", "alpha"]
 
 
 def test_saving_a_buffer_into_another_project_takes_it_and_the_frame_there(
@@ -419,7 +430,7 @@ def test_killing_the_scratch_buffer_does_not_leave_it_in_a_layout_put_away(
     here = state(ui)["windows"][0][0]
     assert here.startswith("*scratch*") and here in value(ui, "[b.name for b in ed.buffers]")
     ui.keys("C-c", "p", "n")
-    assert state(ui)["project"] == "No project"
+    assert state(ui)["project"] == "meta"
     there = state(ui)["windows"][0][0]
     # A buffer that is registered, not the one that was killed.
     assert there in value(ui, "[b.name for b in ed.buffers]")
