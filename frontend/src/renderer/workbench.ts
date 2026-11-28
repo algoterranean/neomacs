@@ -73,6 +73,27 @@ function toggleIcon(icon: ToggleIcon): SVGSVGElement {
   return svg;
 }
 
+/** A gear: a ring with eight teeth. */
+function gearIcon(): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  for (const [name, value] of Object.entries({ viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": "true", class: "nm-toggle-icon nm-gear-icon" })) {
+    svg.setAttribute(name, String(value));
+  }
+  const teeth = document.createElementNS(SVG, "g");
+  for (let turn = 0; turn < 8; turn++) {
+    const tooth = document.createElementNS(SVG, "rect");
+    for (const [name, value] of Object.entries({ x: 7, y: 1.6, width: 2, height: 2.6, rx: 0.5, transform: `rotate(${turn * 45} 8 8)` })) {
+      tooth.setAttribute(name, String(value));
+    }
+    teeth.append(tooth);
+  }
+  teeth.setAttribute("class", "nm-gear-teeth");
+  const ring = document.createElementNS(SVG, "circle");
+  for (const [name, value] of Object.entries({ cx: 8, cy: 8, r: 3.1, class: "nm-gear-ring" })) ring.setAttribute(name, String(value));
+  svg.append(teeth, ring);
+  return svg;
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, label?: string): HTMLElementTagNameMap[K] {
   const made = document.createElement(tag);
   made.className = className;
@@ -85,6 +106,7 @@ export class Workbench {
   private metaBar: HTMLDivElement;
   private centre: HTMLButtonElement;
   private toggles = new Map<string, HTMLButtonElement>();
+  private gear: HTMLButtonElement;
   private body: HTMLDivElement;
   private sidebars = new Map<Sidebar, HTMLDivElement>();
   private resizers = new Map<Sidebar, HTMLDivElement>();
@@ -122,6 +144,15 @@ export class Workbench {
       this.toggles.set(region, button);
       toggles.append(button);
     }
+    // The settings, by the gear every application puts them behind.
+    this.gear = el("button", "nm-meta-settings", "Settings");
+    this.gear.type = "button";
+    this.gear.title = "Settings";
+    this.gear.append(gearIcon());
+    this.gear.addEventListener("click", () => {
+      host.command(this.gear.classList.contains("nm-on") ? "settings.close" : "settings.open");
+    });
+    toggles.append(this.gear);
     this.metaBar.append(el("div", "nm-meta-left"), this.centre, toggles);
 
     // -- the sidebars, each with an edge to drag --
@@ -267,6 +298,8 @@ export class Workbench {
   /** Bring the regions into line with what the engine last said. */
   update(frame: FrameModel): void {
     this.updateRegions(frame.regions);
+    this.gear.classList.toggle("nm-on", frame.settings !== null);
+    this.gear.setAttribute("aria-pressed", String(frame.settings !== null));
     this.updateWorkspaces(frame.workspaces);
     this.updateStatus(frame.statusLeft, frame.statusRight);
     this.updateFiles(frame);

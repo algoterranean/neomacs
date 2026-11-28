@@ -3,6 +3,7 @@
 
 // A text run, or an inline object standing for buffer text (an image, a minibuffer).
 import type { GitInfo } from "./gitpanel.ts";
+import type { SettingsDescription } from "./settings.ts";
 
 export type Run = [offset: number | null, text: string, face: number];
 export type ObjectRun = [offset: number | null, object: Record<string, unknown>];
@@ -178,6 +179,8 @@ export class FrameModel {
   statusRight: StatusItem[] = [];
   /** How many times the engine has said file listings may be stale. */
   filesChanged = 0;
+  /** What the settings view shows, while the engine has it open (doc/SETTINGS.md). */
+  settings: SettingsDescription | null = null;
   /** The current project's repository as git describes it; null when it is in none. */
   git: GitInfo | null = null;
   faces = new Map<number, FaceAttrs>();
@@ -267,6 +270,9 @@ export class FrameModel {
           break;
         case "files_changed":
           this.filesChanged += 1;
+          break;
+        case "settings":
+          this.settings = a[0] as SettingsDescription | null;
           break;
         case "workspaces":
           this.workspaces = a[0] as WorkspaceInfo[];

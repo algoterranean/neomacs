@@ -1,7 +1,7 @@
 # The settings editor
 
-Status: design, written before the code (ALG-9). Section 9 says what was
-built and what was not.
+Status: built (ALG-9), both stages. Section 9 says what was built and what
+was not.
 
 The ticket: let the user browse, search and edit the application's
 settings, in a view like VS Code's, with a control suited to each setting's
@@ -175,4 +175,47 @@ VS Code's:
 
 ## 9. As built
 
-(Filled in as the stages land.)
+Both stages, as designed, with these differences and additions:
+
+- **`settings.open` was there already**, visiting the User file. It now
+  shows the view where a frontend draws one, and what it did is
+  `settings.open_file`. The menu has both.
+- **Enter in a number or text field writes it without leaving the field.**
+  The page asks for that itself; a browser's own `change` comes only when
+  the field is left.
+- **Escape in the search field clears a search first**, and closes the view
+  when there is none.
+- **A chord is the engine's while the view has the keyboard** (`s-,`,
+  `M-x`, `s-b`), but for the five every text field has (select all, copy,
+  cut, paste, undo). While the engine is asking something, every key is
+  the question's.
+- **A setting with no control cannot be set through the protocol either**:
+  `settings.set` refuses a kind the view would not offer.
+- **The description is read from the files' own state**, cached by each
+  file's time and size, so asking for it at every update costs two `stat`s.
+- A gear at the right of the meta bar opens and closes the view.
+
+Verified:
+
+- `tests/test_settings.py` (29): the writer (S5, S6) on its own; what an
+  option says of itself; and the engine through `HeadlessUI`.
+- `frontend/test/settings.test.ts` (5): search, what a tab lists and
+  shows, and what is said of a value set elsewhere.
+- `npm run smoke`, eleven checks under `settings.`, with real keys and
+  clicks: opening by key and by the gear, search, a number, a refused
+  value, a tick box, a list, the project's tab and file, the file a click
+  away, Escape, the themes, labels. Pictures were saved and looked at in
+  the dark and the light theme.
+
+Not done, and not verified:
+
+- **Settings for one mode** (S12) are kept in the file and not shown.
+- **A drop-down's own list** is the system's and was not clicked in the
+  smoke test: its handler was run instead.
+- **A comment at the end of a line that is replaced is lost**
+  (`tab_width = 4  # mine` becomes `tab_width = 3`). Comments on lines of
+  their own are kept.
+- **An extension's options** appear under "Extensions" with whatever they
+  declare; none was tried with the view.
+- **By eye in a visible window**, by a person: not done here.
+- The terminal frontend opens the file; it has no view.

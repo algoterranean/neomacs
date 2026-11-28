@@ -37,6 +37,8 @@ Notes:
 - The large centre region was left unnamed in the schematic. "Main area" here
   is a placeholder, not a canonical name. It is where the window tree of
   `doc/FRONTEND.md` §5.6 goes.
+- The settings view (`doc/SETTINGS.md`) is not a region. It is drawn over
+  the main area while it is open, and the windows are under it.
 - The status bar is not the modeline. A modeline is the per-window strip
   inside the main area (`doc/FRONTEND.md` §5.6); the status bar is one strip
   for the whole frame.

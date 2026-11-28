@@ -1,0 +1,76 @@
+// What the settings view shows, worked out apart from the page (doc/SETTINGS.md 5).
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { display, inScope, notes, search, type SettingEntry, type SettingsScope, shown } from "../src/renderer/settings.ts";
+
+const entry = (name: string, more: Partial<SettingEntry> = {}): SettingEntry => ({
+  name,
+  title: name.split("_").map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" "),
+  group: "Editor",
+  doc: "",
+  kind: "integer",
+  default: 8,
+  project: false,
+  values: {},
+  ...more,
+});
+
+const entries = [
+  entry("tab_width", { doc: "Width of a tab stop, in columns.", project: true, values: { user: 3 } }),
+  entry("wrap", { kind: "boolean", default: true, doc: "Wrap long lines instead of truncating them.", project: true, values: { project: false } }),
+  entry("theme", { kind: "choice", default: "dark", group: "Appearance", doc: "The theme." }),
+  entry("tabs", { kind: "boolean", default: true, group: "Workbench", doc: "Whether each window has a strip of tabs." }),
+];
+const names = (found: SettingEntry[]) => found.map((e) => e.name);
+const scopes: Record<string, SettingsScope> = {
+  user: { label: "User", file: "/home/u/.neomacs/settings.toml", error: null },
+  project: { label: "Project (p)", file: "/p/.neomacs/settings.toml", error: null },
+};
+
+test("a project's tab lists only what a project may set", () => {
+  assert.deepEqual(names(inScope(entries, "user")), ["tab_width", "wrap", "theme", "tabs"]);
+  assert.deepEqual(names(inScope(entries, "project")), ["tab_width", "wrap"]);
+});
+
+test("a search finds every word, in the name, the title, the group or the documentation", () => {
+  assert.deepEqual(names(search(entries, "", "user")), ["tab_width", "wrap", "theme", "tabs"]);
+  assert.deepEqual(names(search(entries, "tab", "user")), ["tab_width", "tabs"]);
+  assert.deepEqual(names(search(entries, "TAB width", "user")), ["tab_width"]);
+  assert.deepEqual(names(search(entries, "tab_width", "user")), ["tab_width"]); // as it is written in the file
+  assert.deepEqual(names(search(entries, "Tab Width", "user")), ["tab_width"]); // and as it is headed
+  assert.deepEqual(names(search(entries, "appearance", "user")), ["theme"]);
+  assert.deepEqual(names(search(entries, "lines truncating", "user")), ["wrap"]);
+  assert.deepEqual(names(search(entries, "tab nothing", "user")), []);
+  assert.deepEqual(names(search(entries, "   ", "user")), ["tab_width", "wrap", "theme", "tabs"]);
+});
+
+test("@modified finds what the tab's own file sets", () => {
+  assert.deepEqual(names(search(entries, "@modified", "user")), ["tab_width"]);
+  assert.deepEqual(names(search(entries, "@modified", "project")), ["wrap"]);
+  assert.deepEqual(names(search(entries, "@modified wrap", "user")), []);
+});
+
+test("a tab shows what its file says, or what the setting has without that", () => {
+  const [tab, wrap, theme] = entries as [SettingEntry, SettingEntry, SettingEntry];
+  assert.equal(shown(tab, "user"), 3);
+  assert.equal(shown(tab, "project"), 3); // not set for the project: the User value is what its files have
+  assert.equal(shown(wrap, "project"), false);
+  assert.equal(shown(wrap, "user"), true); // the project's value is not User's
+  assert.equal(shown(theme, "user"), "dark");
+  // What code set is what a project's files have, over the User file.
+  assert.equal(shown({ ...tab, code: 5 }, "project"), 5);
+  assert.equal(shown({ ...tab, code: 5 }, "user"), 3);
+});
+
+test("what else sets a value is said", () => {
+  const [tab, wrap, theme] = entries as [SettingEntry, SettingEntry, SettingEntry];
+  assert.deepEqual(notes(theme, "user", scopes), []);
+  assert.deepEqual(notes(tab, "project", scopes), ["Also set for User: 3."]);
+  assert.deepEqual(notes(wrap, "user", scopes), ["Also set for this project, whose value comes first for its files."]);
+  assert.deepEqual(notes(wrap, "user", { user: scopes["user"] as SettingsScope }), []); // no project here to say it of
+  assert.deepEqual(notes({ ...tab, code: 5 }, "user", scopes), ["Set by init.py to 5, which is the value in force."]);
+  assert.equal(display("plain"), "plain");
+  assert.equal(display(["a", 1]), '["a",1]');
+});

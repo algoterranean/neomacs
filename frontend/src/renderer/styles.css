@@ -1337,3 +1337,393 @@ body {
 .nm-searchbox[hidden] {
   display: none;
 }
+
+/* -- the settings view (doc/SETTINGS.md 5) ---------------------------------------- */
+
+/* The gear in the meta bar: a button as the toggles beside it are, and not one of them. */
+.nm-meta-settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25em 0.4em;
+  margin-left: 0.4em;
+  opacity: 0.6;
+}
+
+.nm-meta-settings:hover {
+  background: color-mix(in srgb, var(--nm-meta-fg, #cccccc) 16%, transparent) !important;
+}
+
+.nm-meta-settings.nm-on {
+  opacity: 1;
+}
+
+.nm-gear-teeth {
+  fill: currentColor;
+}
+
+.nm-gear-ring {
+  fill: var(--nm-meta, #323233);
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+/* Over the main area: the windows are under it, and come back as they were. */
+.nm-settings {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  background: var(--nm-bg, #1e1e1e);
+  color: var(--nm-fg, #d4d4d4);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.nm-settings[hidden] {
+  display: none;
+}
+
+.nm-settings-head,
+.nm-settings-tabs,
+.nm-settings-notice {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 78em;
+  margin: 0 auto;
+  padding: 0 1.8em;
+}
+
+.nm-settings-head {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding-top: 1.1em;
+}
+
+.nm-settings input,
+.nm-settings select {
+  font: inherit;
+  color: var(--nm-fg, #d4d4d4);
+  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 7%, var(--nm-bg, #1e1e1e));
+  border: 1px solid var(--nm-border, #454545);
+  border-radius: 3px;
+  padding: 0.3em 0.5em;
+  box-sizing: border-box;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.nm-settings input:focus,
+.nm-settings select:focus,
+.nm-settings button:focus-visible {
+  outline: 1px solid var(--nm-accent, #0e639c);
+  outline-offset: -1px;
+}
+
+.nm-settings-search {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.45em 0.6em !important;
+}
+
+.nm-settings-count {
+  flex: none;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.nm-settings-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6em;
+  margin-top: 0.7em;
+  border-bottom: 1px solid var(--nm-border, #454545);
+}
+
+.nm-settings-tab-strip {
+  flex: 1 1 0;
+  display: flex;
+  gap: 1.4em;
+}
+
+.nm-settings button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.nm-settings-tab {
+  padding: 0.45em 0.1em;
+  opacity: 0.7;
+  border-bottom: 2px solid transparent !important;
+  margin-bottom: -1px;
+}
+
+.nm-settings-tab:hover {
+  opacity: 1;
+}
+
+.nm-settings-tab.nm-on {
+  opacity: 1;
+  border-bottom-color: var(--nm-accent, #0e639c) !important;
+}
+
+.nm-settings-link {
+  color: var(--nm-accent, #3794ff) !important;
+  padding: 0.45em 0.2em;
+}
+
+.nm-settings-link:hover {
+  text-decoration: underline;
+}
+
+.nm-settings-close {
+  font-size: 1.35em !important;
+  line-height: 1;
+  padding: 0.2em 0.35em;
+  opacity: 0.7;
+}
+
+.nm-settings-close:hover {
+  opacity: 1;
+}
+
+.nm-settings-notice {
+  margin-top: 0.7em;
+  padding-top: 0.5em;
+  padding-bottom: 0.5em;
+  color: var(--nm-warning, #cca700);
+  overflow-wrap: anywhere;
+}
+
+.nm-settings-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 78em;
+  margin: 0 auto;
+  padding: 0 0.6em 0 1.8em;
+}
+
+.nm-settings-toc {
+  flex: none;
+  width: 15em;
+  overflow-y: auto;
+  padding: 1em 0.8em 1em 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nm-settings-toc-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  text-align: left;
+  padding: 0.3em 0.6em !important;
+  border-radius: 3px;
+  opacity: 0.85;
+}
+
+.nm-settings-toc-item:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 9%, transparent) !important;
+}
+
+.nm-settings-toc-count {
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.nm-settings-list {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 0.4em 1.2em 3em 0.4em;
+}
+
+.nm-settings-group {
+  font-size: 1.5em;
+  font-weight: 600;
+  margin: 0.9em 0 0.3em 0.75em;
+}
+
+.nm-settings-empty {
+  padding: 2em 0.75em;
+  opacity: 0.7;
+}
+
+/* A setting.  The bar at its left says the file of this tab sets it. */
+.nm-setting {
+  position: relative;
+  padding: 0.75em 0.9em 0.85em 0.75em;
+  border-left: 2px solid transparent;
+  border-radius: 0 3px 3px 0;
+}
+
+.nm-setting:hover,
+.nm-setting:focus-within {
+  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 5%, transparent);
+}
+
+.nm-setting.nm-modified {
+  border-left-color: var(--nm-accent, #0e639c);
+}
+
+.nm-setting-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25em;
+  font-weight: 600;
+}
+
+.nm-setting-group {
+  opacity: 0.6;
+  font-weight: 400;
+  white-space: pre;
+}
+
+.nm-setting-reset {
+  margin-left: auto;
+  font-weight: 400 !important;
+  font-size: 0.92em !important;
+  opacity: 0.75;
+  padding: 0 0.3em;
+}
+
+.nm-setting-reset:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.nm-setting-doc {
+  margin: 0.15em 0 0.45em;
+  opacity: 0.85;
+  max-width: 62em;
+}
+
+.nm-setting-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6em;
+  margin-top: 0.3em;
+  cursor: pointer;
+}
+
+.nm-setting-check .nm-setting-doc {
+  margin: 0;
+}
+
+.nm-setting-box {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0.15em 0 0;
+  padding: 0 !important;
+  accent-color: var(--nm-accent, #0e639c);
+  cursor: pointer;
+}
+
+.nm-setting-number {
+  width: 11em;
+}
+
+.nm-setting-text {
+  width: 100%;
+  max-width: 34em;
+}
+
+.nm-setting-select {
+  min-width: 14em;
+  max-width: 34em;
+}
+
+.nm-setting-list {
+  max-width: 34em;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.nm-setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.2em 0.3em 0.2em 0.6em;
+  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 6%, transparent);
+  border-radius: 3px;
+}
+
+.nm-setting-item:hover {
+  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 11%, transparent);
+}
+
+.nm-setting-remove {
+  font-size: 1.15em !important;
+  line-height: 1;
+  padding: 0 0.35em;
+  opacity: 0.6;
+}
+
+.nm-setting-remove:hover {
+  opacity: 1;
+}
+
+.nm-setting-add {
+  display: flex;
+  gap: 0.5em;
+  margin-top: 0.4em;
+}
+
+.nm-setting-add .nm-setting-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.nm-setting-add-button {
+  flex: none;
+  color: #ffffff !important;
+  background: var(--nm-accent, #0e639c) !important;
+  border-radius: 3px;
+  padding: 0.3em 1em;
+}
+
+.nm-setting-other {
+  display: flex;
+  align-items: baseline;
+  gap: 1em;
+}
+
+.nm-setting-value {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 34em;
+}
+
+.nm-setting-note {
+  margin-top: 0.4em;
+  font-size: 0.92em;
+  opacity: 0.7;
+}
+
+.nm-setting-error {
+  margin-top: 0.45em;
+  padding: 0.3em 0.6em;
+  max-width: 34em;
+  box-sizing: border-box;
+  color: var(--nm-fg, #d4d4d4);
+  background: color-mix(in srgb, var(--nm-error, #f14c4c) 18%, transparent);
+  border: 1px solid var(--nm-error, #f14c4c);
+  border-radius: 3px;
+}
