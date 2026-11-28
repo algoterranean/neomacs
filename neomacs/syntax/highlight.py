@@ -76,14 +76,20 @@ class ScannerHighlighter:
         found: list[tuple[int, int, str]] = [(a, b, kind) for a, b, kind in scan.segments]
         if mode is None:
             return found
+        kind: type[Any] = mode.__class__
+        # A string that is something else by where it is.
+        for pattern, face in _rules(kind, "string_rules"):
+            for match in pattern.finditer(text):
+                for index, (a, b, was) in enumerate(found):
+                    if was == "string" and (a, b) == match.span() and isinstance(face, str):
+                        found[index] = (a, b, face)
         # What has a face already, and is not to be given another.
         taken: list[tuple[int, int]] = [(a, b) for a, b, _ in scan.segments]
 
         def free(a: int, b: int) -> bool:
             return a < b and not any(s < b and a < e for s, e in taken)
 
-        kind: type[Any] = mode.__class__
-        for pattern, faces in _rules(kind):
+        for pattern, faces in _rules(kind, "rules"):
             for match in pattern.finditer(text):
                 if isinstance(faces, str):
                     spans = [(*match.span(), faces)]
@@ -156,11 +162,12 @@ def _words(symbol_chars: str, decorator: str) -> re.Pattern[str]:
 
 
 @functools.cache
-def _rules(mode: type[Any]) -> list[tuple[re.Pattern[str], str | dict[int, str]]]:
-    """A mode's rules, compiled once.  One that is not a regular expression
-    is left out: a mode with a mistake in it still shows the rest."""
+def _rules(mode: type[Any], which: str) -> list[tuple[re.Pattern[str], str | dict[int, str]]]:
+    """A mode's rules of one kind (`rules`, `string_rules`), compiled once.
+    One that is not a regular expression is left out: a mode with a mistake
+    in it still shows the rest."""
     compiled: list[tuple[re.Pattern[str], str | dict[int, str]]] = []
-    for source, faces in getattr(mode, "rules", ()):
+    for source, faces in getattr(mode, which, ()):
         with contextlib.suppress(re.error):
             compiled.append((re.compile(source), faces))
     return compiled

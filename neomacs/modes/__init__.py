@@ -92,6 +92,10 @@ class Mode:
     # what one matches is not looked at again: a rule comes before the word
     # lists.  A face may be "comment" or "string" for what the table cannot say.
     rules: ClassVar[tuple[tuple[str, str | dict[int, str]], ...]] = ()
+    # Strings that are something else by where they are: each a regular
+    # expression and a face, for a string the expression matches the whole of
+    # (the key of a JSON object is a string followed by a colon).
+    string_rules: ClassVar[tuple[tuple[str, str], ...]] = ()
     # How the mode is named to the user where its `name` will not do ("C++").
     label: ClassVar[str] = ""
 
@@ -301,4 +305,7 @@ assert ProgMode.keymap is not None
 ProgMode.keymap.bind("<tab>", "indent_line")
 ProgMode.keymap.bind("<return>", "newline_and_indent")
 
-from neomacs.modes import python as python  # noqa: E402, PLC0414  (registers the mode)
+# Importing these registers their modes.
+from neomacs.modes import data as data  # noqa: E402, PLC0414
+from neomacs.modes import python as python  # noqa: E402, PLC0414
+from neomacs.modes import web as web  # noqa: E402, PLC0414
