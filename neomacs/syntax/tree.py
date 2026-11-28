@@ -69,14 +69,38 @@ def language(grammar: str, policy: str = "auto") -> Any:
     if reason is None:
         try:
             binding = importlib.import_module("tree_sitter")
-            module = importlib.import_module(f"tree_sitter_{grammar.replace('-', '_')}")
-            _languages[grammar] = binding.Language(module.language())
+            _languages[grammar] = binding.Language(_language_handle(grammar))
             _failures.pop(grammar, None)
             return _languages[grammar]
         except Exception as exc:  # not installed, or built for another Python
             reason = f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}"
     _failures[grammar] = reason
     return None
+
+
+def _language_handle(grammar: str) -> Any:
+    """What the binding makes a language of: from a library this editor
+    built for GRAMMAR, if it has (doc/GRAMMARS.md), and otherwise from the
+    grammar's own Python package."""
+    from neomacs.syntax import grammars
+
+    name = grammar.replace("-", "_")
+    pin = grammars.pins().get(name)
+    if pin is not None:
+        address = grammars.pointer(pin)
+        if address is not None:
+            return grammars.capsule(address)
+    return importlib.import_module(f"tree_sitter_{name}").language()
+
+
+def forget(grammar: str) -> None:
+    """What was found out about GRAMMAR is to be found out again: it has
+    been built, or taken away."""
+    for name in (grammar, grammar.replace("_", "-")):
+        _languages.pop(name, None)
+        _failures.pop(name, None)
+        for key in [key for key in _queries if key[0] == name]:
+            del _queries[key]
 
 
 def failure(grammar: str) -> str:

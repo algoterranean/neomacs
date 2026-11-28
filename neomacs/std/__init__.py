@@ -13,6 +13,7 @@ from neomacs.std import (
     files,
     filetree,
     git,
+    grammars,
     help,  # noqa: A004
     killring,
     mouse,
@@ -38,6 +39,7 @@ __all__ = [
     "files",
     "filetree",
     "git",
+    "grammars",
     "search",
     "structure",
     "help",

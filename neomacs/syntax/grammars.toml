@@ -1,0 +1,75 @@
+# The grammars this editor can build for itself (doc/GRAMMARS.md).
+#
+# Each is the source of a tree-sitter grammar at one tagged release of its
+# own repository, named by the address of that release's archive and the
+# SHA-256 of the archive.  Nothing is built from an archive whose checksum is
+# not the one here: what is compiled is what was looked at when it was pinned.
+#
+# `source` is the directory in the archive that holds `parser.c`; `symbol` is
+# the function the library exports, when it is not `tree_sitter_<name>`.
+
+[json]
+url = "https://github.com/tree-sitter/tree-sitter-json/archive/refs/tags/v0.24.8.tar.gz"
+sha256 = "acf6e8362457e819ed8b613f2ad9a0e1b621a77556c296f3abea58f7880a9213"
+version = "0.24.8"
+source = "tree-sitter-json-0.24.8/src"
+
+[toml]
+url = "https://github.com/tree-sitter-grammars/tree-sitter-toml/archive/refs/tags/v0.7.0.tar.gz"
+sha256 = "7d52a7d4884f307aabc872867c69084d94456d8afcdc63b0a73031a8b29036dc"
+version = "0.7.0"
+source = "tree-sitter-toml-0.7.0/src"
+
+[yaml]
+url = "https://github.com/tree-sitter-grammars/tree-sitter-yaml/archive/refs/tags/v0.7.2.tar.gz"
+sha256 = "aeaff5731bb8b66c7054c8aed33cd5edea5f4cd2ac71654f3f6c2ba2073d8fac"
+version = "0.7.2"
+source = "tree-sitter-yaml-0.7.2/src"
+
+[css]
+url = "https://github.com/tree-sitter/tree-sitter-css/archive/refs/tags/v0.25.0.tar.gz"
+sha256 = "03965344d8c0435dc54fb45b281578420bb7db8b99df4d34e7e74105a274cb79"
+version = "0.25.0"
+source = "tree-sitter-css-0.25.0/src"
+
+[html]
+url = "https://github.com/tree-sitter/tree-sitter-html/archive/refs/tags/v0.23.2.tar.gz"
+sha256 = "21fa4f2d4dcb890ef12d09f4979a0007814f67f1c7294a9b17b0108a09e45ef7"
+version = "0.23.2"
+source = "tree-sitter-html-0.23.2/src"
+
+[python]
+url = "https://github.com/tree-sitter/tree-sitter-python/archive/refs/tags/v0.25.0.tar.gz"
+sha256 = "4609a3665a620e117acf795ff01b9e965880f81745f287a16336f4ca86cf270c"
+version = "0.25.0"
+source = "tree-sitter-python-0.25.0/src"
+
+[rust]
+url = "https://github.com/tree-sitter/tree-sitter-rust/archive/refs/tags/v0.24.2.tar.gz"
+sha256 = "061e90a539a55a6aa65dceb0ad6425c50ab1a6e3e6d4ba430e2795ed4550f10e"
+version = "0.24.2"
+source = "tree-sitter-rust-0.24.2/src"
+
+[typescript]
+url = "https://github.com/tree-sitter/tree-sitter-typescript/archive/refs/tags/v0.23.2.tar.gz"
+sha256 = "2c4ce711ae8d1218a3b2f899189298159d672870b5b34dff5d937bed2f3e8983"
+version = "0.23.2"
+source = "tree-sitter-typescript-0.23.2/typescript/src"
+
+[tsx]
+url = "https://github.com/tree-sitter/tree-sitter-typescript/archive/refs/tags/v0.23.2.tar.gz"
+sha256 = "2c4ce711ae8d1218a3b2f899189298159d672870b5b34dff5d937bed2f3e8983"
+version = "0.23.2"
+source = "tree-sitter-typescript-0.23.2/tsx/src"
+
+[markdown]
+url = "https://github.com/tree-sitter-grammars/tree-sitter-markdown/archive/refs/tags/v0.5.4.tar.gz"
+sha256 = "481ce2c1cce7b1130bc8455c186052bd0fa461f1ff488666994c6a3da7fca2ac"
+version = "0.5.4"
+source = "tree-sitter-markdown-0.5.4/tree-sitter-markdown/src"
+
+[markdown_inline]
+url = "https://github.com/tree-sitter-grammars/tree-sitter-markdown/archive/refs/tags/v0.5.4.tar.gz"
+sha256 = "481ce2c1cce7b1130bc8455c186052bd0fa461f1ff488666994c6a3da7fca2ac"
+version = "0.5.4"
+source = "tree-sitter-markdown-0.5.4/tree-sitter-markdown-inline/src"
