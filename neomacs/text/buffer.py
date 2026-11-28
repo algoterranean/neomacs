@@ -507,13 +507,14 @@ class Buffer:
     @provisional("0.1")
     def save(self, path: Path | None = None) -> None:
         """Write the buffer to PATH, or to its file."""
+        if self.media is not None:
+            # Its text is a note about the file, not the file's contents.
+            # (Before anything is changed: it goes on visiting what it visits.)
+            raise ReadOnly(f"{self.name} is shown, not edited: there is nothing to save")
         if path is not None:
             self.file = Path(path)
         if self.file is None:
             raise ValueError(f"buffer {self.name} has no file")
-        if self.media is not None:
-            # Its text is a note about the file, not the file's contents.
-            raise ReadOnly(f"{self.name} is shown, not edited: there is nothing to save")
         before_save.run(self, buffer=self)
         text = self.store.snapshot()
         if self.newline != "\n":

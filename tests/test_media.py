@@ -214,3 +214,35 @@ def test_a_session_brings_one_back(tmp_path: Path) -> None:
         assert value(second, "[(b.name, b.media.kind) for b in ed.buffers if b.media]") == [
             ("dot.png", "image")
         ]
+
+
+def test_a_renamed_file_is_shown_under_its_new_name(ui: HeadlessUI, tmp_path: Path) -> None:
+    picture = tmp_path / "dot.png"
+    picture.write_bytes(PNG)
+    ui.open(picture)
+    ui.idle()
+    before = ui.view.info["media"]
+    moved = tmp_path / "spot.png"
+    picture.rename(moved)
+    ui.eval(f"ed.buffer.file = __import__('pathlib').Path({str(moved)!r}); ed.update_frames()")
+    ui.idle()
+    after = ui.view.info["media"]
+    assert (
+        after["name"] == "spot.png"
+        and after["size"] == len(PNG)
+        and after["resource"] != before["resource"]
+    )
+    assert ui.model.resources[after["resource"]][1]["path"] == str(moved.resolve())
+    assert value(ui, "str(ed.buffer.media.path)") == str(moved)
+
+
+def test_a_refused_save_as_leaves_it_visiting_what_it_visits(
+    ui: HeadlessUI, tmp_path: Path
+) -> None:
+    picture = tmp_path / "dot.png"
+    picture.write_bytes(PNG)
+    ui.open(picture)
+    with pytest.raises(RemoteError, match="shown, not edited"):
+        ui.client.eval(f"ed.buffer.save({str(tmp_path / 'other.txt')!r})")
+    assert value(ui, "str(ed.buffer.file)") == str(picture.resolve())
+    assert not (tmp_path / "other.txt").exists()

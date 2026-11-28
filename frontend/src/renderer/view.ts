@@ -222,6 +222,9 @@ export class ViewElement {
 
   destroy(): void {
     if (this.model.observer === this.heights) this.model.observer = null;
+    // A sound that was playing in it stops with it.
+    this.media?.dispose();
+    this.media = null;
     this.root.remove();
   }
 

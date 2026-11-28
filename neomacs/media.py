@@ -12,6 +12,7 @@ from __future__ import annotations
 import mimetypes
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 # The kinds, and for each the endings of the names of its files with the
 # type each is served as.  These are what the browser in the Electron
@@ -65,6 +66,24 @@ def of(path: Path) -> Media | None:
     except OSError:
         return None
     return Media(found[0], path, found[1])
+
+
+def current(buffer: Any) -> Media | None:
+    """What BUFFER shows, at the file it visits now: a buffer whose file was
+    renamed shows the file under its new name."""
+    shown: Media | None = buffer.media
+    file: Path | None = buffer.file
+    if shown is None or file is None or shown.path == file:
+        return shown
+    found = kind_of(file)
+    # Renamed to a name that says nothing of what it is, it is still what it was.
+    moved = (
+        Media(found[0], file, found[1])
+        if found is not None
+        else Media(shown.kind, file, shown.mime)
+    )
+    buffer.media = moved
+    return moved
 
 
 def size_of(path: Path) -> int | None:

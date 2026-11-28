@@ -231,12 +231,13 @@ class View:
             "max_width": self.buffer.locals.get("max_width"),
             "tab_width": int(options.tab_width),
         }
-        shown = self.buffer.media
-        if shown is not None:
+        if self.buffer.media is not None:
             # A file to be drawn in place of the text (doc/MEDIA.md).  The
             # frame is told where it is before it is told to show it.
             from neomacs import media
 
+            shown = media.current(self.buffer)
+            assert shown is not None
             resource = self.frame.editor.resources.file(shown.path, shown.kind, shown.mime)
             self.frame.use_resource(resource)
             info["media"] = {

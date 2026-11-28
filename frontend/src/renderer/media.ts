@@ -123,13 +123,19 @@ export class MediaView {
   /** The viewer is no longer wanted: let go of what it was playing. */
   dispose(): void {
     this.observer?.disconnect();
+    this.release();
+    this.root.remove();
+  }
+
+  /** Let go of what is shown: a player stops, and stops fetching. */
+  private release(): void {
     const shown = this.shown;
+    this.shown = null;
     if (shown instanceof HTMLMediaElement) {
       shown.pause();
       shown.removeAttribute("src");
       shown.load();
-    }
-    this.root.remove();
+    } else if (shown instanceof HTMLImageElement || shown instanceof HTMLIFrameElement) shown.removeAttribute("src");
   }
 
   act(action: MediaAction): void {
@@ -163,12 +169,10 @@ export class MediaView {
   }
 
   private build(info: MediaInfo, url: string | null): void {
-    const previous = this.shown;
-    if (previous instanceof HTMLMediaElement) previous.pause();
+    this.release();
     this.stage.replaceChildren();
     this.tools.replaceChildren();
     this.zoomLabel = null;
-    this.shown = null;
     this.root.dataset["kind"] = info.kind;
     this.root.setAttribute("role", "group");
     this.root.setAttribute("aria-label", `${KIND_NAMES[info.kind] ?? info.kind}: ${info.name}`);
@@ -183,11 +187,15 @@ export class MediaView {
       const image = el("img", "nm-media-image");
       image.alt = info.name;
       image.draggable = false;
+      // (Only while it is the one shown: one replaced meanwhile says nothing of what replaced it.)
       image.addEventListener("load", () => {
+        if (this.shown !== image) return;
         this.layout();
         this.describe();
       });
-      image.addEventListener("error", () => failed("it is not an image the browser can read."));
+      image.addEventListener("error", () => {
+        if (this.shown === image) failed("it is not an image the browser can read.");
+      });
       image.src = url;
       this.shown = image;
       this.stage.append(image);
@@ -197,8 +205,12 @@ export class MediaView {
       player.controls = true;
       player.preload = "metadata";
       player.setAttribute("aria-label", info.name);
-      player.addEventListener("loadedmetadata", () => this.describe());
-      player.addEventListener("error", () => failed(player.error?.message || "the browser cannot play what is in it."));
+      player.addEventListener("loadedmetadata", () => {
+        if (this.shown === player) this.describe();
+      });
+      player.addEventListener("error", () => {
+        if (this.shown === player) failed(player.error?.message || "the browser cannot play what is in it.");
+      });
       player.src = url;
       this.shown = player;
       if (info.kind === "audio") {
@@ -239,9 +251,7 @@ export class MediaView {
 
   private fail(message: string): void {
     this.problem = message;
-    const previous = this.shown;
-    if (previous instanceof HTMLMediaElement) previous.pause();
-    this.shown = null;
+    this.release();
     this.tools.replaceChildren();
     this.zoomLabel = null;
     const said = el("div", "nm-media-problem", message);
