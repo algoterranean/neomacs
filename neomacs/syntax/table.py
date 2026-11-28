@@ -16,7 +16,14 @@ class Syntax:
     quotes: tuple[str, ...] = ('"', "'")  # string delimiters, longest first
     escape: str | None = "\\"
     line_comment: str | None = None  # e.g. "#"
+    # Further openers of a comment that runs to the end of its line, for a
+    # language with more than one (PHP has "//" and "#").  `line_comment` is
+    # the one a command that comments lines out writes.
+    more_line_comments: tuple[str, ...] = ()
     block_comment: tuple[str, str] | None = None  # e.g. ("/*", "*/")
+    # One-character quotes whose strings may run past the end of a line (the
+    # backtick of a JavaScript template).  Longer delimiters always may.
+    multiline_quotes: tuple[str, ...] = ()
     comment_padding: str = " "
     auto_pairs: tuple[tuple[str, str], ...] | None = None  # default: brackets and quotes
 
@@ -29,6 +36,12 @@ class Syntax:
     def is_symbol(self, ch: str) -> bool:
         """True if CH can be part of an identifier."""
         return ch.isalnum() or ch in self.word_chars or ch in self.symbol_chars
+
+    @property
+    def line_comments(self) -> tuple[str, ...]:
+        """Every opener of a comment that runs to the end of its line."""
+        first = (self.line_comment,) if self.line_comment else ()
+        return (*first, *self.more_line_comments)
 
     @property
     def pairs(self) -> tuple[tuple[str, str], ...]:

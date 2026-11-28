@@ -71,8 +71,29 @@ class Mode:
     highlight: ClassVar[bool] = False
     keywords: ClassVar[frozenset[str]] = frozenset()
     constants: ClassVar[frozenset[str]] = frozenset()
+    # Names of types the language has built in, and of functions it has.
+    types: ClassVar[frozenset[str]] = frozenset()
+    builtins: ClassVar[frozenset[str]] = frozenset()
     # Keywords that introduce a name, and the face that name gets.
     definers: ClassVar[dict[str, str]] = {}
+    # Whether the word lists above match whatever the case (SQL's `select`).
+    ignore_case: ClassVar[bool] = False
+    # What a name is taken to be from how it is written, where the language
+    # has the convention: one followed by "(" is a function, one that starts
+    # with a capital is a type, one all in capitals is a constant.
+    calls: ClassVar[bool] = False
+    capital_types: ClassVar[bool] = False
+    capital_constants: ClassVar[bool] = False
+    # A character that begins a decorator or annotation at the start of a line.
+    decorator: ClassVar[str] = ""
+    # Further things to give faces, each a regular expression and either a
+    # face for all it matches or a face for each of its groups (by number).
+    # They are tried, in order, on what is not a string or a comment, and
+    # what one matches is not looked at again: a rule comes before the word
+    # lists.  A face may be "comment" or "string" for what the table cannot say.
+    rules: ClassVar[tuple[tuple[str, str | dict[int, str]], ...]] = ()
+    # How the mode is named to the user where its `name` will not do ("C++").
+    label: ClassVar[str] = ""
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
@@ -115,6 +136,11 @@ class Mode:
     @classmethod
     def title(cls) -> str:
         return cls.name or cls.__name__
+
+    @classmethod
+    def display(cls) -> str:
+        """The mode's name as a status bar shows it: "Python", "C++"."""
+        return cls.label or cls.title().capitalize()
 
     def __repr__(self) -> str:
         return f"<{type(self).__name__}>"
@@ -225,6 +251,27 @@ class TextMode(FundamentalMode):
     patterns = ["*.txt", "*.text", "README", "LICENSE", "COPYING"]
     syntax = Syntax(word_chars="_'’", quotes=(), brackets=(("(", ")"), ("[", "]"), ("{", "}")))
     defaults = {"wrap": True}
+
+
+@provisional("0.1")
+class MarkupMode(TextMode):
+    """The parent of modes for prose with marks in it (Markdown, LaTeX) and
+    for files of lines that are not a program (a diff, a CSV file): what the
+    mode's table and rules pick out is shown, and nothing is done to the
+    text as it is typed."""
+
+    highlight = True
+    patterns: ClassVar[list[str]] = []
+
+    def enable(self, buffer: Buffer) -> None:
+        from neomacs.syntax.highlight import install
+
+        install(buffer)
+
+    def disable(self, buffer: Buffer) -> None:
+        from neomacs.syntax.highlight import uninstall
+
+        uninstall(buffer)
 
 
 @provisional("0.1")

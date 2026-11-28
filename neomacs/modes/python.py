@@ -25,6 +25,7 @@ class PythonMode(ProgMode):
     keywords = frozenset(keyword.kwlist) - {"None", "True", "False"} | {"match", "case", "type"}
     constants = frozenset({"None", "True", "False", "Ellipsis", "NotImplemented", "self", "cls"})
     definers = {"def": "function", "class": "type"}
+    decorator = "@"
 
     @classmethod
     def indent_for(cls, buffer: Buffer, line: int) -> int | None:

@@ -8,6 +8,8 @@ text and the scanner's state at its start are the same.
 
 from __future__ import annotations
 
+import contextlib
+import functools
 import re
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
@@ -19,7 +21,6 @@ if TYPE_CHECKING:
     from neomacs.text.buffer import Buffer
 
 Decoration = tuple[int, int, str, int]
-_WORD = re.compile(r"[^\W\d]\w*|\d[\w.]*|@")
 PRIORITY = -10  # below spans, so a search match or a selection shows over it
 CACHE_LINES = 4096
 TREE_PRIORITY = -1000
@@ -73,38 +74,96 @@ class ScannerHighlighter:
         mode: Any = buffer.mode
         scan = buffer.syntax.scanner.line(line)  # the scanner has it already, or keeps it
         found: list[tuple[int, int, str]] = [(a, b, kind) for a, b, kind in scan.segments]
-        keywords: frozenset[str] = getattr(mode, "keywords", frozenset[str]())
-        constants: frozenset[str] = getattr(mode, "constants", frozenset[str]())
-        definers: dict[str, str] = getattr(mode, "definers", {})
-        if not (keywords or constants):
+        if mode is None:
             return found
-        covered = scan.segments
+        # What has a face already, and is not to be given another.
+        taken: list[tuple[int, int]] = [(a, b) for a, b, _ in scan.segments]
+
+        def free(a: int, b: int) -> bool:
+            return a < b and not any(s < b and a < e for s, e in taken)
+
+        kind: type[Any] = mode.__class__
+        for pattern, faces in _rules(kind):
+            for match in pattern.finditer(text):
+                if isinstance(faces, str):
+                    spans = [(*match.span(), faces)]
+                else:
+                    spans = [(*match.span(group), face) for group, face in faces.items()]
+                # All of what it matched, or none: half a rule is not the rule.
+                if all(free(a, b) for a, b, _ in spans if a >= 0):
+                    for a, b, face in spans:
+                        if 0 <= a < b:
+                            found.append((a, b, face))
+                            taken.append((a, b))
+        keywords: frozenset[str] = mode.keywords
+        constants: frozenset[str] = mode.constants
+        types: frozenset[str] = mode.types
+        builtins: frozenset[str] = mode.builtins
+        definers: dict[str, str] = mode.definers
+        fold: bool = mode.ignore_case
+        decorator: str = mode.decorator
         expect: str | None = None  # the face for the next name, after `def` or `class`
-        for match in _WORD.finditer(text):
+        for match in _words(buffer.syntax.table.symbol_chars, decorator).finditer(text):
             a, b = match.span()
-            if any(s <= a < e for s, e, _ in covered):
+            if not free(a, b):
                 continue
             word = match.group()
-            if word == "@":
+            if decorator and word == decorator:
                 if not text[:a].strip():  # a decorator: the whole dotted name
                     end = a + 1
                     while end < len(text) and (text[end].isalnum() or text[end] in "._"):
                         end += 1
                     found.append((a, end, "decorator"))
-                continue
-            if expect is not None and not word[0].isdigit():
-                found.append((a, b, expect))
-                expect = None
+                    taken.append((a, end))
                 continue
             if word[0].isdigit():
                 found.append((a, b, "number"))
-            elif word in keywords:
+                continue
+            if expect is not None:
+                found.append((a, b, expect))
+                expect = None
+                continue
+            key = word.lower() if fold else word
+            if key in keywords:
                 found.append((a, b, "keyword"))
-                expect = definers.get(word)
-            elif word in constants:
+                expect = definers.get(key)
+            elif key in constants:
                 found.append((a, b, "constant"))
+            elif key in types:
+                found.append((a, b, "type"))
+            elif key in builtins:
+                found.append((a, b, "function"))
+            elif mode.calls and text.startswith("(", b):
+                found.append((a, b, "function"))
+            elif mode.capital_constants and len(word) > 1 and word.isupper():
+                found.append((a, b, "constant"))
+            elif mode.capital_types and word[0].isupper() and not word.isupper():
+                found.append((a, b, "type"))
         found.sort()
         return found
+
+
+@functools.cache
+def _words(symbol_chars: str, decorator: str) -> re.Pattern[str]:
+    """Matches each name and number of a line, and a decorator's mark.  A
+    name may have the table's symbol characters in it after its first
+    character (the "-" of a Lisp name, or of a CSS property)."""
+    more = re.escape(symbol_chars)
+    mark = f"|{re.escape(decorator)}" if decorator else ""
+    # A number is tried first where a name could start with a digit's
+    # neighbour: "-1" is a number, not a name, though "-" is a symbol character.
+    return re.compile(rf"\d[\w.]*|[^\W\d][\w{more}]*{mark}")
+
+
+@functools.cache
+def _rules(mode: type[Any]) -> list[tuple[re.Pattern[str], str | dict[int, str]]]:
+    """A mode's rules, compiled once.  One that is not a regular expression
+    is left out: a mode with a mistake in it still shows the rest."""
+    compiled: list[tuple[re.Pattern[str], str | dict[int, str]]] = []
+    for source, faces in getattr(mode, "rules", ()):
+        with contextlib.suppress(re.error):
+            compiled.append((re.compile(source), faces))
+    return compiled
 
 
 def install(buffer: Buffer) -> None:

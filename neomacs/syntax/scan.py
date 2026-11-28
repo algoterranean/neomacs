@@ -39,10 +39,12 @@ def _code_pattern(table: Syntax) -> re.Pattern[str] | None:
     two could start at one place the earlier alternative wins, so a comment
     opener is preferred to a quote and a longer quote to a shorter one."""
     parts: list[str] = []
-    if table.line_comment:
-        parts.append(table.line_comment)
+    # A block comment's opener before a line comment's that it begins with
+    # (Lua's "--[[" and "--"), and the longer of two line comments first.
     if table.block_comment:
         parts.append(table.block_comment[0])
+    parts.extend(sorted(table.line_comments, key=len, reverse=True))
+    parts.sort(key=len, reverse=True)
     parts.extend(sorted(table.quotes, key=len, reverse=True))
     parts.extend(ch for pair in table.brackets for ch in pair)
     return re.compile("|".join(re.escape(part) for part in parts)) if parts else None
@@ -62,6 +64,7 @@ def scan_line(text: str, state: State, table: Syntax) -> LineScan:
     brackets: list[tuple[int, str]] = []
     code = _code_pattern(table)
     quotes = set(table.quotes)
+    line_comments = table.line_comments
     block_open = table.block_comment[0] if table.block_comment else None
     i, n = 0, len(text)
     kind, closer = state
@@ -92,11 +95,11 @@ def scan_line(text: str, state: State, table: Syntax) -> LineScan:
                 break
             token = found.group()
             at = found.start()
-            if token == table.line_comment:
-                segments.append((at, n, "comment"))
-                return LineScan(segments, brackets, CODE)
             if token == block_open and table.block_comment is not None:
                 kind, closer, seg_start = "comment", table.block_comment[1], at
+            elif token in line_comments:
+                segments.append((at, n, "comment"))
+                return LineScan(segments, brackets, CODE)
             elif token in quotes:
                 kind, closer, seg_start = "string", token, at
             else:
@@ -105,7 +108,7 @@ def scan_line(text: str, state: State, table: Syntax) -> LineScan:
     if kind != "code":
         segments.append((seg_start, n, kind))
         # A string with a one-character delimiter does not run past its line.
-        if kind == "string" and len(closer) == 1:
+        if kind == "string" and len(closer) == 1 and closer not in table.multiline_quotes:
             return LineScan(segments, brackets, CODE)
     return LineScan(segments, brackets, (kind, closer))
 
