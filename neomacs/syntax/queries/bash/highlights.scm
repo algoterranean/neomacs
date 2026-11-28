@@ -1,0 +1,27 @@
+; Highlighting for shell scripts (the Bash grammar), written for Neomacs.
+; Capture names are the editor's fixed vocabulary; each is also a face name.
+; A later pattern wins over an earlier one for the same text.
+
+(comment) @comment
+
+[(string) (raw_string) (ansi_c_string) (translated_string)] @string
+(heredoc_body) @string
+(heredoc_start) @string
+(heredoc_end) @string
+
+(number) @number
+
+[
+  "case" "do" "done" "elif" "else" "esac" "fi" "for" "function" "if" "in"
+  "select" "then" "until" "while"
+] @keyword
+
+(command_name) @function
+(function_definition name: (word) @function)
+
+(variable_assignment name: (variable_name) @type)
+
+; A variable being used, in or out of a string.
+(simple_expansion) @constant
+(expansion) @constant
+(command_substitution) @embedded

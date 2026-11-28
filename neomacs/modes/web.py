@@ -23,6 +23,7 @@ class JavaScriptMode(ProgMode):
     patterns = ["*.js", "*.mjs", "*.cjs", "*.jsx"]
     interpreters = ["node", "nodejs", "deno", "bun"]
     defaults = {"tab_width": 2}
+    grammar = "javascript"
     syntax = replace(C_LIKE, quotes=('"', "'", "`"), multiline_quotes=("`",), word_chars="_$")
     keywords = _JS_KEYWORDS
     constants = _JS_CONSTANTS
@@ -39,6 +40,7 @@ class TypeScriptMode(JavaScriptMode):
     label = "TypeScript"
     patterns = ["*.ts", "*.tsx", "*.mts", "*.cts"]
     interpreters = ["ts-node", "tsx"]
+    grammar = None  # JavaScript's grammar does not read TypeScript; its own does not load yet
     keywords = _JS_KEYWORDS | words(
         "abstract as asserts declare enum implements interface is keyof module namespace",
         "override private protected public readonly satisfies type unique infer",

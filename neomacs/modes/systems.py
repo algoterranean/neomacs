@@ -33,6 +33,7 @@ class CMode(ProgMode):
     name = "c"
     label = "C"
     patterns = ["*.c", "*.h"]
+    grammar = "c"
     syntax = C_LIKE
     keywords = _C_KEYWORDS
     types = _C_TYPES
@@ -48,6 +49,7 @@ class CppMode(CMode):
 
     name = "cpp"
     label = "C++"
+    grammar = None  # C's grammar does not read C++
     patterns = [
         "*.cpp",
         "*.cc",
@@ -82,6 +84,7 @@ class ObjCMode(CMode):
 
     name = "objc"
     label = "Objective-C"
+    grammar = None  # nor Objective-C
     patterns = ["*.m", "*.mm"]
     keywords = _C_KEYWORDS | words("self super in out inout bycopy byref oneway")
     types = _C_TYPES | words("id Class SEL IMP BOOL NSInteger NSUInteger CGFloat instancetype")
@@ -142,6 +145,7 @@ class GoMode(ProgMode):
 
     name = "go"
     label = "Go"
+    grammar = "go"
     patterns = ["*.go", "go.mod", "go.work"]
     defaults = {"indent_with_tabs": True, "tab_width": 4}
     # Between backticks a backslash is a backslash.

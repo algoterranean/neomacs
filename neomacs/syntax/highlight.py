@@ -29,6 +29,11 @@ TREE_PRIORITY = -1000
 TREE_FACES = frozenset(
     {"comment", "string", "number", "constant", "keyword", "function", "type", "decorator"}
 )
+# Captures that are shown in a face of another name.  `@embedded` is code
+# inside something else (what is computed in a template string): it is put
+# back in the default face, over the string's, and what is in it is
+# highlighted by the patterns that follow.
+TREE_ALIASES: dict[str, str] = {"embedded": "default"}
 
 
 class ScannerHighlighter:
@@ -53,9 +58,14 @@ class ScannerHighlighter:
             # the query wins where two apply.
             self.from_tree += 1
             return [
-                (max(a, start), min(b, end), name, TREE_PRIORITY + pattern)
+                (
+                    max(a, start),
+                    min(b, end),
+                    TREE_ALIASES.get(name) or name,
+                    TREE_PRIORITY + pattern,
+                )
                 for a, b, name, pattern in tree.captures("highlights", start, end)
-                if name in TREE_FACES
+                if name in TREE_FACES or name in TREE_ALIASES
             ]
         line = buffer.line_of(start)
         text = buffer.store.slice(start, end)

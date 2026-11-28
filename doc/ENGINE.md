@@ -924,7 +924,12 @@ What follows from that:
   not decided here.
 - **The four that load are set up** (`grammar` on the mode and a
   `highlights.scm`): JavaScript, shell scripts (the Bash grammar), Go and C.
-  With no tree they are highlighted from their tables as before.
+  With no tree they are highlighted from their tables as before. A mode
+  that extends one of them and is another language (TypeScript, C++,
+  Objective-C) names no grammar. From a tree they know what the table
+  cannot: a regular expression from a division, the text of a
+  here-document, and, by the capture `@embedded`, that what is computed
+  inside a template string is code again.
 - **The rest wait** on one of: their packages being fixed, free-threaded
   wheels being published, or this editor building grammars itself from
   their sources. The last is a design of its own (where the sources come
