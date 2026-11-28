@@ -14,6 +14,33 @@ if TYPE_CHECKING:
     from neomacs.text.buffer import Buffer
 
 
+# What a node of a parse tree says of the text in it, by the names grammars
+# give their nodes.  Code inside a string (what is computed in a template, a
+# command in a shell's string) is code again.
+_CODE_NODES = frozenset(
+    {"interpolation", "template_substitution", "command_substitution", "process_substitution"}
+)
+_STRING_NODES = frozenset(
+    {"string", "regex", "heredoc_body", "char_literal", "rune_literal", "system_lib_string"}
+)
+
+
+def _kind_of(node_type: str) -> str | None:
+    """ "comment", "string" or "code" if a node of this type settles what is
+    inside it; None if its parent is to be asked."""
+    if node_type == "comment" or node_type.endswith("_comment"):
+        return "comment"
+    if node_type in _CODE_NODES:
+        return "code"
+    if (
+        node_type in _STRING_NODES
+        or node_type.startswith("string_")
+        or node_type.endswith(("_string", "string_literal"))
+    ):
+        return "string"
+    return None
+
+
 @provisional("0.1")
 class BufferSyntax:
     def __init__(self, buffer: Buffer) -> None:
@@ -132,12 +159,9 @@ class BufferSyntax:
         if tree is not None and pos < len(self.buffer):
             node = tree.node_at(pos)
             while node is not None:
-                if node.type == "comment":
-                    return "comment"
-                if node.type == "string" or node.type.startswith("string_"):
-                    return "string"
-                if node.type == "interpolation":
-                    return "code"
+                kind = _kind_of(node.type)
+                if kind is not None:
+                    return kind
                 node = node.parent
             return "code"
         return self.scanner.kind_at(pos)

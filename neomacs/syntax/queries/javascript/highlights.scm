@@ -8,6 +8,10 @@
 [(string) (template_string)] @string
 (regex) @string
 
+; What is computed inside a template is code again, not string: it is put
+; back in the default face, and what is in it has its own faces over that.
+(template_substitution) @embedded
+
 (number) @number
 
 [(true) (false) (null) (undefined) (this) (super)] @constant
@@ -35,6 +39,3 @@
 (new_expression constructor: (identifier) @type)
 
 (decorator) @decorator
-
-; What is computed inside a template is code again, not string.
-(template_substitution) @embedded

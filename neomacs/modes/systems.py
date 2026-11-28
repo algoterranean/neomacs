@@ -146,14 +146,13 @@ class GoMode(ProgMode):
     name = "go"
     label = "Go"
     grammar = "go"
-    patterns = ["*.go", "go.mod", "go.work"]
+    patterns = ["*.go"]
     defaults = {"indent_with_tabs": True, "tab_width": 4}
     # Between backticks a backslash is a backslash.
     syntax = replace(C_LIKE, quotes=('"', "'", "`"), multiline_quotes=("`",), raw_quotes=("`",))
     keywords = words(
         "break case chan const continue default defer else fallthrough for func go goto if",
         "import interface map package range return select struct switch type var",
-        "module require replace exclude",
     )
     types = words(
         "bool byte rune string error any int int8 int16 int32 int64 uint uint8 uint16 uint32",
@@ -165,6 +164,23 @@ class GoMode(ProgMode):
     )
     definers = {"func": "function", "type": "type", "package": "type"}
     calls = True
+
+
+class GoModMode(GoMode):
+    """Major mode for `go.mod` and `go.work`, which are not Go: a few words
+    of their own, and no grammar of Go's."""
+
+    name = "go-mod"
+    label = "Go Module"
+    patterns = ["go.mod", "go.work"]
+    grammar = None
+    keywords = words("module go toolchain require replace exclude retract use godebug")
+    types = frozenset()
+    builtins = frozenset()
+    constants = frozenset()
+    definers = {}
+    calls = False
+    numbers = False  # the digits of a version are not numbers
 
 
 class ZigMode(ProgMode):

@@ -9,6 +9,10 @@
 (heredoc_start) @string
 (heredoc_end) @string
 
+; A command inside a string is code again: it is put back in the default
+; face, and what is in it has its own faces over that.
+(command_substitution) @embedded
+
 (number) @number
 
 [
@@ -24,4 +28,3 @@
 ; A variable being used, in or out of a string.
 (simple_expansion) @constant
 (expansion) @constant
-(command_substitution) @embedded

@@ -34,6 +34,11 @@ TREE_FACES = frozenset(
 # back in the default face, over the string's, and what is in it is
 # highlighted by the patterns that follow.
 TREE_ALIASES: dict[str, str] = {"embedded": "default"}
+# Each level of embedding is this far above the one it is in, which is more
+# than a query has patterns; and there are no more levels than keep every
+# capture under the table's own priority and a span's.
+TREE_LEVEL_STEP = 200
+TREE_LEVELS = 4
 
 
 class ScannerHighlighter:
@@ -57,16 +62,7 @@ class ScannerHighlighter:
             # A parse tree knows more than the table does; a later pattern of
             # the query wins where two apply.
             self.from_tree += 1
-            return [
-                (
-                    max(a, start),
-                    min(b, end),
-                    TREE_ALIASES.get(name) or name,
-                    TREE_PRIORITY + pattern,
-                )
-                for a, b, name, pattern in tree.captures("highlights", start, end)
-                if name in TREE_FACES or name in TREE_ALIASES
-            ]
+            return _from_tree(tree.captures("highlights", start, end), start, end)
         line = buffer.line_of(start)
         text = buffer.store.slice(start, end)
         scanner = buffer.syntax.scanner
@@ -179,6 +175,30 @@ class ScannerHighlighter:
                 found.append((a, b, "type"))
         found.sort()
         return found
+
+
+def _from_tree(captures: list[tuple[int, int, str, int]], start: int, end: int) -> list[Decoration]:
+    """Decorations for the captures of a highlights query within [START, END).
+
+    A later pattern of the query wins where two apply.  Code inside
+    something else (`@embedded`: what is computed in a template string) is a
+    level of its own: it is put back in the default face over whatever it is
+    inside, and what is in it wins over that in its turn, whichever pattern
+    captured it.  So a string in a template's `${...}` is a string again.
+    """
+    inside = [(a, b) for a, b, name, _ in captures if name in TREE_ALIASES]
+    found: list[Decoration] = []
+    for a, b, name, pattern in captures:
+        embedded = name in TREE_ALIASES
+        if not embedded and name not in TREE_FACES:
+            continue
+        # How many embeddings it is in; an embedding counts itself, and sits
+        # just under what is in it.
+        level = sum(1 for s, e in inside if s <= a and b <= e and ((s, e) != (a, b) or embedded))
+        level = min(level, TREE_LEVELS)
+        priority = TREE_PRIORITY + level * TREE_LEVEL_STEP + (0 if embedded else 1 + pattern)
+        found.append((max(a, start), min(b, end), TREE_ALIASES.get(name) or name, priority))
+    return found
 
 
 @functools.cache

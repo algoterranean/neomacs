@@ -277,7 +277,7 @@ def test_rust_go_and_zig() -> None:
     assert (mode_of("a.rs"), mode_of("a.go"), mode_of("go.mod"), mode_of("a.zig")) == (
         "rust",
         "go",
-        "go",
+        "go-mod",
         "zig",
     )
 
