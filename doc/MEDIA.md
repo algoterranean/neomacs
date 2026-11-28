@@ -1,7 +1,7 @@
 # Files that are looked at, not edited
 
-Status: design, written before the code (ALG-10). Section 8 says what was
-built and what was not.
+Status: built (ALG-10), both stages. Section 8 says what was built and what
+was not.
 
 The ticket: open and view images (PNG, JPEG, SVG and the rest), PDFs, audio
 and video in the GUI.
@@ -100,4 +100,54 @@ and video in the GUI.
 
 ## 8. As built
 
-(Filled in as the stages land.)
+Both stages, as designed, with these additions:
+
+- **The type a file is served as is the engine's**, from the ending of its
+  name, and the answer says not to guess otherwise (`nosniff`): a page of
+  HTML called `x.pdf` is offered to the PDF viewer as a PDF and is not run
+  as a page.
+- **The PDF viewer needs the browser's plug-ins on** (`plugins: true` in the
+  window's preferences). The page's policy lets a frame come from the
+  resource scheme only.
+- **A press on the viewer is left to it** (a player's slider is dragged by
+  the browser), the window it is in is given the keyboard, and when the
+  button comes up the browser's focus goes back to the text, so that what
+  is typed next is the editor's.
+- **A step larger or smaller stops at 100%** on the way by.
+- **A very small film is drawn large enough for its controls to be used.**
+- **A resource that is not an image is not sent as bytes** to a frontend
+  that cannot read the engine's files: such a frontend does without.
+
+Verified:
+
+- `tests/test_media.py` (8): which files; that a file is not read (a film
+  of two gigabytes that are not there); what the frame is told and the
+  version changing when the file is written again; that it cannot be
+  changed or saved, and the file is as it was; each kind's mode and keys;
+  an SVG as an image and as text and back; a file that is not there yet;
+  a session bringing one back.
+- `frontend/test/media.test.ts` (4): ranges, fitting, steps of size, and
+  how sizes and lengths are said.
+- `npm run smoke`, nine checks under `media.`, with files the test makes: a
+  PNG at its own size; one larger than the window fitted, and resized by
+  key and by button; an SVG, and its text when asked; a WAV played and
+  paused by the space bar; a WebM film whose size and length are read and
+  which is moved about in; a part of a file answered with 206, a range
+  past its end with 416, an undefined resource with 404; a PDF given to
+  the browser's viewer; a file that is not what its name says; the viewer
+  going with its buffer. Pictures were saved and looked at for each kind:
+  the PDF's page is drawn by the browser's viewer.
+
+Not done, and not verified:
+
+- **Inside a PDF the keyboard is the PDF viewer's** (M8): a click in it
+  takes the keys until a click elsewhere. Menu shortcuts still work.
+- **Which codecs play is the browser's.** A `.mov` or `.mkv` with something
+  Chromium does not decode says it cannot be shown. Only WAV and VP8 in
+  WebM were played here.
+- **The terminal frontend** shows the note about the file and nothing else.
+- **No animation controls** for a GIF, no rotation, no page keys for a PDF
+  from the editor's side.
+- **By a person in a visible window, with sound**: not done here. Nothing
+  was listened to.
+- Linux and Windows were not tried by hand; CI runs the smoke test on Linux.

@@ -17,6 +17,7 @@ function mods(event: MouseEvent): string {
 }
 
 export class Mouse {
+  private root: HTMLElement;
   private rpc: Rpc;
   private host: MouseHost;
   private dragging: { view: ViewElement; button: number; mods: string } | null = null;
@@ -26,6 +27,7 @@ export class Mouse {
   drops = 0;
 
   constructor(root: HTMLElement, rpc: Rpc, host: MouseHost) {
+    this.root = root;
     this.rpc = rpc;
     this.host = host;
     root.addEventListener("mousedown", (event) => this.down(event));
@@ -57,6 +59,17 @@ export class Mouse {
   private down(event: MouseEvent): void {
     const view = event.target instanceof Element ? this.host.viewOf(event.target) : null;
     if (!view) return; // a tab, a divider, the palette: not text
+    if (event.target instanceof Element && event.target.closest(".nm-media")) {
+      // A file that is looked at: the press is its player's or its buttons',
+      // and is left to them.  The window it is in is the one to have the keys.
+      this.sent += 1;
+      this.rpc.notify("input.mouse", 1, "press", 1, "", view.model.id, "text", 1, 0);
+      this.rpc.notify("input.mouse", 1, "release", 1, "", view.model.id, "text", 1, 0);
+      // The button or the player that was pressed is not left with the
+      // browser's focus: what is typed next is the editor's.
+      window.addEventListener("mouseup", () => this.root.focus({ preventScroll: true }), { once: true });
+      return;
+    }
     event.preventDefault();
     const button = event.button + 1; // 1 left, 2 middle, 3 right
     const modifiers = mods(event);
