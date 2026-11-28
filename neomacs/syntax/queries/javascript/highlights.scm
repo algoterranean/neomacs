@@ -39,3 +39,9 @@
 (new_expression constructor: (identifier) @type)
 
 (decorator) @decorator
+
+; Elements, as HTML's are shown.
+(jsx_opening_element name: (identifier) @keyword)
+(jsx_closing_element name: (identifier) @keyword)
+(jsx_self_closing_element name: (identifier) @keyword)
+(jsx_attribute (property_identifier) @type)

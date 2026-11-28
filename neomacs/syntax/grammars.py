@@ -74,8 +74,10 @@ def pins(manifest: Path = MANIFEST) -> dict[str, Pin]:
 
 
 def directory() -> Path:
-    """Where built grammars are kept."""
-    return paths.data_dir() / "grammars"
+    """Where built grammars are kept: `$NEOMACS_GRAMMARS_DIR`, or `grammars`
+    in the data directory."""
+    named = os.environ.get("NEOMACS_GRAMMARS_DIR")
+    return Path(named) if named else paths.data_dir() / "grammars"
 
 
 def _suffix() -> str:
@@ -295,7 +297,7 @@ def capsule(address: int) -> Any:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`python -m neomacs.syntax.grammars list|install NAME...|remove NAME...`"""
+    """`neomacs grammars list|install NAME...|remove NAME...`"""
     arguments = sys.argv[1:] if argv is None else argv
     action, names = (arguments[0] if arguments else "list"), arguments[1:]
     if action == "list":
@@ -317,7 +319,3 @@ def main(argv: list[str] | None = None) -> int:
             print(exc, file=sys.stderr)
             status = 1
     return status
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

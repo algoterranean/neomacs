@@ -101,6 +101,7 @@ class RustMode(ProgMode):
     """Major mode for Rust."""
 
     name = "rust"
+    grammar = "rust"
     label = "Rust"
     patterns = ["*.rs"]
     # A quote alone is a lifetime (`'a`) more often than a character: only

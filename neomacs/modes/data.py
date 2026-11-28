@@ -13,6 +13,7 @@ class JsonMode(ProgMode):
     """Major mode for JSON, and JSON with comments."""
 
     name = "json"
+    grammar = "json"
     label = "JSON"
     patterns = [
         "*.json", "*.jsonc", "*.json5", "*.jsonl", "*.ndjson", "*.geojson", "*.webmanifest",
@@ -28,6 +29,7 @@ class YamlMode(ProgMode):
     """Major mode for YAML."""
 
     name = "yaml"
+    grammar = "yaml"
     label = "YAML"
     patterns = ["*.yml", "*.yaml", ".clang-format", ".clang-tidy", "*.cff"]
     defaults = {"tab_width": 2}
@@ -47,6 +49,7 @@ class TomlMode(ProgMode):
     """Major mode for TOML."""
 
     name = "toml"
+    grammar = "toml"
     label = "TOML"
     patterns = ["*.toml", "Pipfile", "Cargo.lock", "poetry.lock", "uv.lock", "pdm.lock"]
     syntax = replace(

@@ -888,6 +888,12 @@ and, where a file may have a `#!` line, by its interpreter:
 | `docs.py` | Markdown, reStructuredText, LaTeX, Org |
 | `tools.py` | Makefile, CMake, Dockerfile, SQL, GraphQL, git's ignore and attribute lists, diffs and patches |
 
+**Which languages have a parse tree** (ALG-6). From their Python packages:
+Python, JavaScript, shell, Go, C. From grammars the editor builds for itself
+when asked (`doc/GRAMMARS.md`): JSON, TOML, YAML, CSS, HTML, Rust,
+TypeScript, TSX, and Python again. Each only where the parser is loaded;
+every one of them is highlighted from its table otherwise.
+
 **Tree-sitter on this Python, as found on 2026-11-28** (ALG-6; free-threaded
 CPython 3.15.2, macOS arm64, `tree-sitter` 0.27.0, the latest):
 

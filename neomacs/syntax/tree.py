@@ -90,7 +90,13 @@ def _language_handle(grammar: str) -> Any:
         address = grammars.pointer(pin)
         if address is not None:
             return grammars.capsule(address)
-    return importlib.import_module(f"tree_sitter_{name}").language()
+    try:
+        return importlib.import_module(f"tree_sitter_{name}").language()
+    except ImportError:
+        if pin is None:
+            raise
+        # Say what would help, which is not the name of a module.
+        raise LookupError(f"its grammar is not built: M-x grammars.install {name}") from None
 
 
 def forget(grammar: str) -> None:

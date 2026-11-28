@@ -1,8 +1,8 @@
 # Grammars the editor builds for itself
 
-Status: the builder is written and tested with an archive of the tests' own.
-**No pinned grammar has been built with it yet**, and no highlight queries
-are written for them: see section 8.
+Status: built. Every grammar pinned has been built with it and parses;
+eight languages are highlighted from grammars built this way, and Python can
+be. Markdown is pinned and built but not used yet: see section 8.
 
 Decided by the user, 2026-11-28 (ALG-6): rather than wait for tree-sitter
 grammars' Python packages to work on a free-threaded Python, or do without,
@@ -56,18 +56,37 @@ reviewed. Nothing checks what the C does.
 
 - In the editor: `grammars.install` (asks for a name, then shows the
   address and asks again), `grammars.remove`, `grammars.list`.
-- From a shell: `python -m neomacs.syntax.grammars list`,
-  `... install NAME`, `... remove NAME`.
+- From a shell: `neomacs grammars list`, `neomacs grammars install NAME...`,
+  `neomacs grammars remove NAME...`. Asking by name at a shell is the asking;
+  it does not ask again.
+- `NEOMACS_GRAMMARS_DIR` names another place to keep them than `grammars`
+  in the data directory.
 
 A grammar is used only where the parser is loaded (section 2), a mode names
-it (`grammar = "json"`), and there is a `highlights.scm` for it.
+it (`grammar = "json"`), and there is a `highlights.scm` for it. A buffer
+whose mode names a grammar that is not built says so once, with the command
+that builds it, and is highlighted from its table.
 
-## 6. What is pinned
+## 6. What is pinned, and what uses it
 
-`neomacs/syntax/grammars.toml`: JSON, TOML, YAML, CSS, HTML, Python, Rust,
-TypeScript and TSX, Markdown and its inline grammar. Each at its latest
-tagged release on 2026-11-28, with the checksum of the archive fetched that
-day.
+`neomacs/syntax/grammars.toml`, each at its latest tagged release on
+2026-11-28, with the checksum of the archive fetched that day. All are
+ABI 14 or 15, which the binding (15, back to 13) takes.
+
+| Grammar | Version | Mode | Highlights |
+|---|---|---|---|
+| `json` | 0.24.8 | `json` | yes |
+| `toml` | 0.7.0 | `toml` | yes |
+| `yaml` | 0.7.2 | `yaml` | yes |
+| `css` | 0.25.0 | `css` (not `scss`: it does not read SCSS, Sass or Less) | yes |
+| `html` | 0.23.2 | `html` | yes; a script or a style sheet inside is plain |
+| `rust` | 0.24.2 | `rust` | yes |
+| `typescript` | 0.23.2 | `typescript` | yes |
+| `tsx` | 0.23.2 | `tsx`, a mode new with this for `*.tsx` | yes |
+| `python` | 0.25.0 | `python` | yes (the query that was there) |
+| `markdown`, `markdown_inline` | 0.5.4 | none yet | no |
+
+JavaScript, Bash, Go and C are not pinned: their Python packages load.
 
 ## 7. Verification
 
@@ -78,17 +97,25 @@ day.
   symbolic link); building, the record, and the address the library gives;
   a library not loaded when its pin or its bytes have changed; what cannot
   be built saying why; a failed compile leaving nothing behind.
+- By hand, 2026-11-28, macOS arm64, Apple clang: all eleven built by
+  `install_pin` from their archives, loaded under `PYTHON_GIL=0` with the
+  lock staying off, and a sample of each parsed without error. `neomacs
+  grammars install json toml` fetched, checked and built both over the
+  network.
+- `tests/test_tree_languages.py`: nine tests, one for each language above,
+  through the editor's own highlighter against the grammar built. **They
+  are skipped where the grammar is not built, which is everywhere but a
+  machine it was built on: CI does not run them.**
 
 ## 8. Not done
 
-- **No pinned grammar has been built.** The archives were fetched and their
-  checksums recorded; compiling and loading them was not done. So it is not
-  known that each compiles with G5's flags, loads, and is of an ABI the
-  binding takes.
-- **No mode names these grammars, and no `highlights.scm` is written for
-  them.** A query can only be checked against its grammar loaded, so they
-  wait on the above.
-- **Fetching is not tested** (the tests give the archive), nor the commands
-  in the editor beyond their being defined.
-- **One language inside another** (code in a Markdown fence) needs more than
-  a grammar: the parse-tree layer has one tree to a buffer.
+- **Markdown.** It is two grammars, one for blocks and one run inside each
+  paragraph, and code in a fence is a third. The parse-tree layer has one
+  tree to a buffer, so Markdown stays on its table until that layer can hold
+  a tree inside a tree. The same would colour a script inside HTML.
+- **CI builds no grammar**, so nothing there checks that a pinned grammar
+  still compiles, or that a query still fits it.
+- **Linux and other compilers** have not been tried. Windows is refused.
+- **The commands in the editor** are defined and not exercised by a test;
+  the shell command was run by hand.
+- **The other fifty-odd languages** have no grammar pinned.

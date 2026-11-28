@@ -21,13 +21,26 @@ _CODE_NODES = frozenset(
     {"interpolation", "template_substitution", "command_substitution", "process_substitution"}
 )
 _STRING_NODES = frozenset(
-    {"string", "regex", "heredoc_body", "char_literal", "rune_literal", "system_lib_string"}
+    {
+        "string",
+        "regex",
+        "heredoc_body",
+        "char_literal",
+        "rune_literal",
+        "system_lib_string",
+        "double_quote_scalar",
+        "single_quote_scalar",
+        "block_scalar",
+        "quoted_attribute_value",
+    }
 )
 
 
 def _kind_of(node_type: str) -> str | None:
     """ "comment", "string" or "code" if a node of this type settles what is
     inside it; None if its parent is to be asked."""
+    if node_type == "string_scalar":  # YAML's plain text, which is not in quotes
+        return None
     if node_type == "comment" or node_type.endswith("_comment"):
         return "comment"
     if node_type in _CODE_NODES:
@@ -159,7 +172,9 @@ class BufferSyntax:
         if tree is not None and pos < len(self.buffer):
             node = tree.node_at(pos)
             while node is not None:
-                kind = _kind_of(node.type)
+                # A token that is only spelled like a kind of node (the type
+                # `string` in TypeScript) says nothing: named nodes do.
+                kind = _kind_of(node.type) if node.is_named else None
                 if kind is not None:
                     return kind
                 node = node.parent

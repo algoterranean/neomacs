@@ -57,7 +57,8 @@ def test_typescript() -> None:
     assert lines[2] == [("@Component", "decorator")]
     assert ("abstract", "keyword") in lines[3] and ("implements", "keyword") in lines[3]
     assert lines[4][:2] == [("enum", "keyword"), ("Colour", "type")]
-    assert mode_of("a.ts") == mode_of("b.tsx") == "typescript"
+    assert (mode_of("a.ts"), mode_of("b.tsx")) == ("typescript", "tsx")
+    assert faces("tsx", code) == lines  # the same to the table
     assert modes.lookup("typescript").display() == "TypeScript"
 
 

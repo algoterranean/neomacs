@@ -59,11 +59,13 @@ print(json.dumps({"tree": tree is not None, "from_tree": highlighter.from_tree, 
 
 @cache
 def loads(grammar: str) -> bool:
-    """Whether the parser and GRAMMAR can be loaded in a process started for it."""
+    """Whether the parser and GRAMMAR can be loaded in a process started for
+    it: from a library the editor built (in `$NEOMACS_GRAMMARS_DIR`, or the
+    data directory), or from the grammar's Python package."""
     probe = (
-        "import tree_sitter, importlib\n"
-        f"module = importlib.import_module('tree_sitter_{grammar}')\n"
-        "tree_sitter.Parser(tree_sitter.Language(module.language()))\n"
+        "import tree_sitter\n"
+        "from neomacs.syntax import tree\n"
+        f"tree_sitter.Parser(tree_sitter.Language(tree._language_handle({grammar!r})))\n"
     )
     done = subprocess.run(
         [sys.executable, "-c", probe], env={**os.environ, "PYTHON_GIL": "0"},
@@ -255,7 +257,7 @@ def test_a_language_that_extends_one_with_a_grammar_does_not_borrow_it() -> None
 
     named = {name: modes.lookup(name).grammar for name in ("javascript", "shell", "go", "c")}
     assert named == {"javascript": "javascript", "shell": "bash", "go": "go", "c": "c"}
-    for name in ("typescript", "cpp", "objc", "go-mod"):
+    for name in ("cpp", "objc", "go-mod", "scss"):
         assert modes.lookup(name).grammar is None, name
     # `go.mod` is not Go: it keeps its own words, whether or not Go has a tree.
     from langkit import faces, mode_of
@@ -274,3 +276,153 @@ def test_a_language_that_extends_one_with_a_grammar_does_not_borrow_it() -> None
     for mode in modes.modes.values():
         if mode.grammar:
             assert (QUERIES / mode.grammar / "highlights.scm").is_file(), mode.grammar
+
+
+# -- grammars the editor builds for itself (doc/GRAMMARS.md) ----------------------------------
+#
+# These are skipped unless the grammar has been built: `grammars.install`, or
+# `python -m neomacs.syntax.grammars install NAME`, with `NEOMACS_GRAMMARS_DIR`
+# naming where if it is not the data directory.
+
+
+def test_json_from_a_parse_tree() -> None:
+    result = run("json", "json", '{"name": "x\\ny", "n": [1.5, true, null]} // c\n')
+    assert [tuple(run) for run in result["lines"][0]] == [
+        ('"name"', "type"), ('"x', "string"), ("\\n", "constant"), ('y"', "string"), ('"n"', "type"),
+        ("1.5", "number"), ("true", "constant"), ("null", "constant"), ("// c", "comment"),
+    ]  # fmt: skip
+    assert result["kinds"][0] == "c" + "s" * 6 + "cc" + "s" * 6 + "cc" + "sss" + "c" * 21 + "mmmm"
+
+
+def test_toml_from_a_parse_tree() -> None:
+    lines = tree_faces(
+        "toml",
+        "toml",
+        '[tool.ruff] # c\nname = "x # y"\n[[bin]]\nwhen = 2026-11-28T10:00:00Z\na.b = true\n',
+    )
+    assert lines[:5] == [
+        [("tool.ruff", "keyword"), ("# c", "comment")],
+        [("name", "type"), ('"x # y"', "string")],
+        [("bin", "keyword")],
+        [("when", "type"), ("2026-11-28T10:00:00Z", "number")],  # one date, not three numbers
+        [("a.b", "type"), ("true", "constant")],
+    ]
+
+
+def test_yaml_from_a_parse_tree() -> None:
+    text = "---\nname: neo # c\non: [push, 3]\njobs:\n  - run: &d ubuntu\n    \"q k\": 'v # w'\n    again: *d\n"
+    result = run("yaml", "yaml", text)
+    assert [[tuple(run) for run in line] for line in result["lines"][:7]] == [
+        [("---", "keyword")],
+        [("name", "type"), ("# c", "comment")],
+        [("on", "type"), ("3", "number")],
+        [("jobs", "type")],
+        [("run", "type"), ("&d", "decorator")],
+        [('"q k"', "type"), ("'v # w'", "string")],
+        [("again", "type"), ("*d", "decorator")],
+    ]
+    # Plain text is not a string to a command; text in quotes is.
+    assert result["kinds"][1] == "c" * 10 + "mmm"
+    assert result["kinds"][5] == "cccc" + "sssss" + "cc" + "s" * 7
+
+
+def test_css_from_a_parse_tree() -> None:
+    lines = tree_faces(
+        "css", "css",
+        '@media (min-width: 40em) {\n  .card > a:hover, #main { /* c */\n    color: #ff00aa !important;\n'
+        '    background: url("x.png") none;\n  }\n}\n',
+    )  # fmt: skip
+    assert lines[:4] == [
+        [("@media", "keyword"), ("40em", "number")],
+        [
+            (".card", "function"),
+            ("a", "keyword"),
+            ("hover", "decorator"),
+            ("#main", "function"),
+            ("/* c */", "comment"),
+        ],
+        [("color", "type"), ("#ff00aa", "number"), ("!important", "keyword")],
+        [("background", "type"), ("url", "function"), ('"x.png"', "string"), ("none", "constant")],
+    ]
+
+
+def test_html_from_a_parse_tree() -> None:
+    result = run(
+        "html",
+        "html",
+        '<!DOCTYPE html>\n<a href="x.html" class=\'big\' hidden>Don\'t &amp; "do"</a>\n<!-- c -->\n',
+    )
+    lines = [[tuple(run) for run in line] for line in result["lines"]]
+    assert lines[0] == [("<!DOCTYPE html>", "decorator")]
+    # What the table cannot know: a quote in the text of an element opens nothing.
+    assert lines[1] == [
+        ("a", "keyword"), ("href", "type"), ('"x.html"', "string"), ("class", "type"), ("'big'", "string"),
+        ("hidden", "type"), ("&amp;", "constant"), ("a", "keyword"),
+    ]  # fmt: skip
+    assert lines[2] == [("<!-- c -->", "comment")]
+    assert set(result["kinds"][1][result["kinds"][1].index("sc", 20) + 1 :]) == {"c"}
+
+
+def test_rust_from_a_parse_tree() -> None:
+    lines = tree_faces(
+        "rust", "rust",
+        "#[derive(Debug)]\npub fn area<'a>(s: &'a Shape) -> f64 { println!(\"{}\", 'x'); s.len() } // c\n"
+        'let r = r#"a "q" b"#; /* x /* y */ z */\n',
+    )  # fmt: skip
+    assert lines[0] == [("#[derive(Debug)]", "decorator")]
+    # A lifetime and a character, told apart; a macro; a method.
+    assert lines[1] == [
+        ("pub", "keyword"), ("fn", "keyword"), ("area", "function"), ("'a", "decorator"), ("'a", "decorator"),
+        ("Shape", "type"), ("f64", "type"), ("println!", "function"), ('"{}"', "string"), ("'x'", "string"),
+        ("len", "function"), ("// c", "comment"),
+    ]  # fmt: skip
+    # A raw string with quotes in it, and a comment inside a comment.
+    assert lines[2] == [
+        ("let", "keyword"),
+        ('r#"a "q" b"#', "string"),
+        ("/* x /* y */ z */", "comment"),
+    ]
+
+
+def test_typescript_from_a_parse_tree() -> None:
+    result = run(
+        "typescript", "typescript",
+        "interface Shape { readonly sides: number; name?: string }\n"
+        "abstract class Base<T> implements Shape { go(): void { f(`a ${g(1)}`); } }\n"
+        "const h = (x: number) => <any>x / 2;\n",
+    )  # fmt: skip
+    lines = [[tuple(run) for run in line] for line in result["lines"]]
+    assert lines[0] == [
+        ("interface", "keyword"), ("Shape", "type"), ("readonly", "keyword"), ("number", "type"), ("string", "type"),
+    ]  # fmt: skip
+    assert lines[1] == [
+        ("abstract", "keyword"), ("class", "keyword"), ("Base", "type"), ("T", "type"), ("implements", "keyword"),
+        ("Shape", "type"), ("go", "function"), ("void", "type"), ("f", "function"), ("`a ", "string"),
+        ("g", "function"), ("1", "number"), ("`", "string"),
+    ]  # fmt: skip
+    # A cast, and a division after it: no element, no regex.
+    assert lines[2] == [
+        ("const", "keyword"),
+        ("h", "function"),
+        ("number", "type"),
+        ("any", "type"),
+        ("2", "number"),
+    ]
+    assert set(result["kinds"][0]) == {"c"}  # the type called `string` is not a string
+
+
+def test_tsx_from_a_parse_tree() -> None:
+    lines = tree_faces(
+        "tsx", "tsx", 'const App = (p: Props) => <div className="a">{p.n} <Item id={1} /></div>;\n'
+    )
+    assert lines[0] == [
+        ("const", "keyword"), ("App", "function"), ("Props", "type"), ("div", "keyword"), ("className", "type"),
+        ('"a"', "string"), ("Item", "keyword"), ("id", "type"), ("1", "number"), ("div", "keyword"),
+    ]  # fmt: skip
+
+
+def test_python_from_a_grammar_built_here() -> None:
+    lines = tree_faces("python", "python", 'def f(x):\n    return f"a {x + 1}"  # c\n')
+    assert lines[1] == [
+        ("return", "keyword"), ('f"a ', "string"), ("1", "number"), ('"', "string"), ("# c", "comment"),
+    ]  # fmt: skip
