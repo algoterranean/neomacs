@@ -29,7 +29,8 @@ Option(
     int,
     2_000_000,
     "Characters of a process's output kept in its buffer; older output is dropped.",
-    validate=lambda n: n >= 1000,
+    minimum=1000,
+    group="Processes",
 )
 
 

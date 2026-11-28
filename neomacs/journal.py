@@ -37,20 +37,28 @@ FORMAT = 1
 LOCK = "lock"
 _ID = "_journal_id"
 
-Option("journal", bool, True, "Keep unsaved text on disk in case the engine dies.")
+Option(
+    "journal",
+    bool,
+    True,
+    "Keep unsaved text on disk in case the engine dies.",
+    group="Files and session",
+)
 Option(
     "journal_delay",
     float,
     1.0,
     "Seconds after a change before the buffer's text is written to the journal.",
-    validate=lambda n: n >= 0,
+    minimum=0,
+    group="Files and session",
 )
 Option(
     "journal_limit",
     int,
     50_000_000,
     "Buffers longer than this many characters are not kept in the journal.",
-    validate=lambda n: n > 0,
+    minimum=1,
+    group="Files and session",
 )
 
 

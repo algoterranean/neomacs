@@ -28,6 +28,8 @@ Option(
     "free-threaded Python, auto does not load it if doing so would turn the "
     "global interpreter lock back on.",
     validate=lambda v: v in ("auto", "always", "never"),
+    choices=("auto", "always", "never"),
+    group="Syntax",
 )
 
 QUERIES = Path(__file__).with_name("queries")

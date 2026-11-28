@@ -15,7 +15,9 @@ if TYPE_CHECKING:
 
 CLIPBOARD_TIMEOUT = 0.5
 
-Option("kill_ring_size", int, 60, "How many kills and copies are kept.", validate=lambda n: n >= 1)
+Option(
+    "kill_ring_size", int, 60, "How many kills and copies are kept.", minimum=1, group="Clipboard"
+)
 Option(
     "kill_ring_entry_limit",
     int,
@@ -23,6 +25,7 @@ Option(
     "Text from the system clipboard longer than this many characters is pasted "
     "when asked for and not kept in the kill ring.",
     validate=lambda n: n >= 1,
+    group="Clipboard",
 )
 
 

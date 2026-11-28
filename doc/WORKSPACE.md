@@ -172,7 +172,9 @@ Decided by the user, 2026-11-28.
 - **Nothing about the project makes those settings global.** The file is
   the application's settings because of where it is; it comes to hand
   because that place is the meta project's directory, where the file tree
-  shows it. `settings.open` visits it, making it if need be.
+  shows it. `settings.open_file` visits it, making it if need be;
+  `settings.open` shows the settings editor over it and a project's
+  (`doc/SETTINGS.md`).
 - **Order.** The file is read before the user's code, so `init.py` has
   the last word over it. A project's own `.neomacs/settings.toml` still
   comes first for that project's buffers, over both.

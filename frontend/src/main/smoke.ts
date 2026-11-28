@@ -1679,6 +1679,224 @@ export async function runSmoke(
       check("workbench.hidden_again", back[0] === 0 && back[1] === 0 && back[2] === 1000 && (await bench()).projects.length === 1, back);
     }
 
+    // -- the settings view: browse, search and set, for User or the project (doc/SETTINGS.md) --
+    {
+      interface Row { name: string; modified: boolean; value: string | boolean | null; error: string | null; notes: string[]; reset: boolean }
+      interface Settings { open: boolean; rect: number[]; main: number[]; focus: string; search: string; count: string; tabs: string[]; on: string; groups: string[]; rows: Row[]; notice: string | null; gear: boolean }
+      const view = () => js<Settings>(`(() => {
+        const root = document.querySelector('.nm-settings');
+        const box = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
+        const active = document.activeElement;
+        const value = (row) => {
+          const c = row.querySelector('.nm-setting-box, .nm-setting-number, .nm-setting-select, .nm-setting-doc ~ .nm-setting-text');
+          if (c) return c.type === 'checkbox' ? c.checked : c.value;
+          const items = row.querySelectorAll('.nm-setting-item-text');
+          return row.querySelector('.nm-setting-list') ? JSON.stringify([...items].map((i) => i.textContent)) : null;
+        };
+        return {
+          open: !root.hidden, rect: box(root), main: box(document.querySelector('.nm-main')),
+          focus: active === document.getElementById('root') ? 'root' : (active && active.className) || '',
+          search: root.querySelector('.nm-settings-search').value, count: root.querySelector('.nm-settings-count').textContent,
+          tabs: [...root.querySelectorAll('.nm-settings-tab')].map((t) => t.textContent),
+          on: (root.querySelector('.nm-settings-tab.nm-on') || {}).textContent || '',
+          groups: [...root.querySelectorAll('.nm-settings-toc-name')].map((g) => g.textContent),
+          rows: [...root.querySelectorAll('.nm-setting')].map((row) => ({
+            name: row.dataset.name, modified: row.classList.contains('nm-modified'), value: value(row),
+            error: (row.querySelector('.nm-setting-error') || {}).textContent || null,
+            notes: [...row.querySelectorAll('.nm-setting-note')].map((n) => n.textContent),
+            reset: row.querySelector('.nm-setting-reset') !== null,
+          })),
+          notice: root.querySelector('.nm-settings-notice').hidden ? null : root.querySelector('.nm-settings-notice').textContent,
+          gear: document.querySelector('.nm-meta-settings').classList.contains('nm-on'),
+        };
+      })()`);
+      const row = async (name: string) => (await view()).rows.find((r) => r.name === name) as Row;
+      // Where a control of a setting is, scrolled to if it is out of sight.
+      const at = (name: string, selector: string) =>
+        js<[number, number]>(`(() => { const e = document.querySelector('.nm-setting[data-name="${name}"] ${selector}'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+      const centreOf = (selector: string) =>
+        js<[number, number]>(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+      // Keys for a control of the page's own: the engine is not sent them, so `press`, which counts what it is sent, is not used.
+      const native = async (text: string) => {
+        for (const ch of text) {
+          contents.sendInputEvent({ type: "keyDown", keyCode: ch === " " ? "Space" : ch });
+          contents.sendInputEvent({ type: "char", keyCode: ch });
+          contents.sendInputEvent({ type: "keyUp", keyCode: ch === " " ? "Space" : ch });
+        }
+        await frames(4);
+      };
+      const nativeKey = async (keyCode: string) => {
+        contents.sendInputEvent({ type: "keyDown", keyCode });
+        contents.sendInputEvent({ type: "keyUp", keyCode });
+        await frames(4);
+        await settle();
+      };
+      // Put a number in a setting's field as a person does: select what is there, type, press Enter.
+      const enter = async (name: string, text: string) => {
+        const [x, y] = await at(name, ".nm-setting-number");
+        await mouseAt(x, y);
+        await js<void>(`document.activeElement.select()`);
+        await native(text);
+        await nativeKey("Enter");
+      };
+
+      await control.eval(
+        `import tempfile, pathlib, neomacs.paths\n_sd = (pathlib.Path(tempfile.mkdtemp()) / 'sproj').resolve()\n_sd.mkdir()\n(_sd / 'note.txt').write_text('a note\\n')\n` +
+          `_sf = ed.frames[${frame}]\n_sp = ed.workspaces.add(_sd)\n_sf.switch(_sp)\n_sn = ed.buffers.visit(_sd / 'note.txt')\n_sf.window.show(_sn)\n` +
+          `_su = neomacs.paths.settings_file()\n_sbefore = (_su.read_text() if _su.exists() else None, dict(ed.option_store.values))\n` +
+          `_sf.regions['meta']['shown'] = True\ned.update_frames()`,
+      );
+      await settle();
+      const closedAtFirst = await view();
+      const keysBefore = (await ui()).input.keys;
+      press(",", ["meta"]);
+      await settle();
+      let s = await view();
+      await shot("20-settings");
+      check(
+        "settings.a_key_opens_it_over_the_main_area_with_the_search_ready",
+        !closedAtFirst.open && s.open && s.gear && JSON.stringify(s.rect) === JSON.stringify(s.main) && s.focus === "nm-settings-search" &&
+          JSON.stringify(s.tabs) === '["User","Project (sproj)"]' && s.on === "User" &&
+          s.groups[0] === "Editor" && s.groups.includes("Appearance") && s.rows.length > 20 && s.count === `${s.rows.length} settings` && s.notice === null,
+        { closedAtFirst: closedAtFirst.open, open: s.open, gear: s.gear, rect: s.rect, main: s.main, focus: s.focus, tabs: s.tabs, groups: s.groups, count: s.count },
+      );
+      const labelled = await js<string[]>(
+        `[...document.querySelectorAll('.nm-settings input, .nm-settings select, .nm-settings button')].filter((e) => !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.textContent.trim() || (e.closest('label') && e.closest('label').textContent.trim()))).map((e) => e.className)`,
+      );
+      check("settings.every_control_is_labelled", labelled.length === 0 && (await js<string | null>("document.querySelector('.nm-settings').getAttribute('aria-label')")) === "Settings", labelled);
+
+      // Typing is the search field's: the engine is not sent it.
+      await native("tab wid");
+      s = await view();
+      const textUntouched = (await pyText("_sn.text")) === "'a note\\n'" && (await ui()).input.keys === keysBefore + 1;
+      check(
+        "settings.search_narrows_and_the_keys_are_the_fields",
+        s.search === "tab wid" && JSON.stringify(s.rows.map((r) => r.name)) === '["tab_width"]' && /^1 of \d+ found$/.test(s.count) && textUntouched,
+        { search: s.search, rows: s.rows.map((r) => r.name), count: s.count, textUntouched },
+      );
+
+      // A number: what is typed is written to the User file and is in force.
+      await enter("tab_width", "3");
+      const userFile = await pyText("_su.read_text()");
+      const inForce = await pyText("(ed.options.tab_width, _sn.options.tab_width)");
+      let tab = await row("tab_width");
+      check(
+        "settings.a_number_is_written_and_in_force",
+        userFile.includes("tab_width = 3") && inForce === "(3, 3)" && tab.value === "3" && tab.modified && tab.reset && tab.error === null,
+        { userFile, inForce, tab },
+      );
+      // One the engine will not have is said under it, and what is in force is shown again.
+      await enter("tab_width", "0");
+      tab = await row("tab_width");
+      check(
+        "settings.a_refused_value_is_said_and_not_written",
+        tab.error !== null && tab.error.includes("at least 1") && tab.value === "3" && (await pyText("_su.read_text()")) === userFile,
+        tab,
+      );
+      await shot("21-settings-refused");
+
+      // Escape in the search field clears it, and the view stays.
+      await mouseAt(...(await centreOf(".nm-settings-search")));
+      await nativeKey("Escape");
+      s = await view();
+      check("settings.escape_clears_a_search_first", s.open && s.search === "" && s.rows.length > 20 && s.count === `${s.rows.length} settings`, { open: s.open, search: s.search, count: s.count });
+
+      // A tick box.
+      await mouseAt(...(await at("wrap", ".nm-setting-box")));
+      const wrapNow = await pyText("ed.options.wrap");
+      const wrapRow = await row("wrap");
+      check("settings.a_tick_box_is_written", wrapNow === "False" && wrapRow.value === false && wrapRow.modified && (await pyText("_su.read_text()")).includes("wrap = false"), { wrapNow, wrapRow });
+
+      // A drop-down.  (Its handler is what is tried: the list a system draws for one is not the page's to click.)
+      const choices = await js<string[]>(`[...document.querySelectorAll('.nm-setting[data-name="line_numbers"] option')].map((o) => o.textContent)`);
+      await js<void>(`(() => { const e = document.querySelector('.nm-setting[data-name="line_numbers"] select'); e.value = JSON.stringify('relative'); e.dispatchEvent(new Event('change')); })()`);
+      await settle();
+      const numbers = await pyText("ed.options.line_numbers");
+      check("settings.a_choice_is_a_drop_down", JSON.stringify(choices) === '["off","absolute","relative"]' && numbers === "'relative'" && (await row("line_numbers")).value === '"relative"', { choices, numbers });
+
+      // A list: an item added by typing it, one removed by its button, and the whole reset.
+      await mouseAt(...(await at("gutter_columns", ".nm-setting-add .nm-setting-text")));
+      await native("marks");
+      await nativeKey("Enter");
+      const added = await pyText("ed.options.gutter_columns");
+      await mouseAt(...(await at("gutter_columns", ".nm-setting-remove")));
+      const removed = await pyText("ed.options.gutter_columns");
+      await mouseAt(...(await at("gutter_columns", ".nm-setting-reset")));
+      const gutter = await row("gutter_columns");
+      const resetTo = await pyText("(ed.options.gutter_columns, 'gutter_columns' in _su.read_text())");
+      check(
+        "settings.a_list_is_added_to_removed_from_and_reset",
+        added === "['numbers', 'marks']" && removed === "['marks']" && resetTo === "(['numbers'], False)" && gutter.value === '["numbers"]' && !gutter.modified && !gutter.reset,
+        { added, removed, resetTo, gutter },
+      );
+      const other = await js<string>(`document.querySelector('.nm-setting[data-name="placement"] .nm-setting-edit').textContent`);
+      check("settings.what_has_no_control_is_sent_to_the_file", other === "Edit in settings.toml", other);
+
+      // The project's tab: only what a project may set; a value there is that project's, in its own file.
+      await mouseAt(...(await centreOf('.nm-settings-tab[data-scope="project"]')));
+      s = await view();
+      // The tab that was clicked was drawn again: the keyboard is still the view's, and a key is not the text's underneath.
+      const keysAtTab = (await ui()).input.keys;
+      await native("z");
+      const tabKept = s.focus.includes("nm-settings-tab") && (await ui()).input.keys === keysAtTab && (await pyText("_sn.text")) === "'a note\\n'";
+      check("settings.a_click_on_a_tab_leaves_the_keyboard_with_the_view", tabKept, { focus: s.focus, text: await pyText("_sn.text") });
+      const inherited = await row("tab_width");
+      await enter("tab_width", "2");
+      const projectFile = await pyText("(_sd / '.neomacs' / 'settings.toml').read_text()");
+      const widths = await pyText("(ed.options.tab_width, _sn.options.tab_width)");
+      tab = await row("tab_width");
+      await shot("22-settings-project");
+      check(
+        "settings.a_project_has_a_tab_and_a_file_of_its_own",
+        s.on === "Project (sproj)" && s.rows.length === 8 && s.rows.every((r) => !["theme", "tabs"].includes(r.name)) &&
+          inherited.value === "3" && !inherited.modified && projectFile === "'[options]\\ntab_width = 2\\n'" && widths === "(3, 2)" &&
+          tab.value === "2" && tab.modified && tab.notes.some((n) => n.includes("Also set for User: 3")),
+        { on: s.on, rows: s.rows.map((r) => r.name), inherited, projectFile, widths, tab },
+      );
+
+      // The file itself is a click away, and takes the view's place.
+      await mouseAt(...(await centreOf(".nm-settings-open-file")));
+      const shownFile = await pyText(`(str(${win}.buffer.file) == str(_sd / '.neomacs' / 'settings.toml'), _sf.settings_open)`);
+      s = await view();
+      check("settings.the_file_is_a_click_away", shownFile === "(True, False)" && !s.open && s.focus === "root", { shownFile, open: s.open, focus: s.focus });
+
+      // The gear opens it too; in the light theme it is light; Escape closes it and the keyboard is the text's again.
+      await mouseAt(...(await centreOf(".nm-meta-settings")));
+      const byGear = await view();
+      const look = () => js<string[]>(`[getComputedStyle(document.querySelector('.nm-settings')).backgroundColor, getComputedStyle(document.querySelector('.nm-settings')).color]`);
+      const dark = await look();
+      await control.eval("ed.faces.load_theme('light'); ed.update_frames()");
+      await settle();
+      const light = await look();
+      await shot("23-settings-light");
+      await control.eval("ed.faces.load_theme('dark'); ed.update_frames()");
+      await settle();
+      await nativeKey("Escape");
+      s = await view();
+      await control.eval(`${win}.show(_sn)\n${win}.cursor.pos = 0`);
+      await settle();
+      type("x");
+      await settle();
+      const typed = await pyText("_sn.text");
+      check(
+        "settings.the_gear_opens_it_escape_closes_it_and_it_follows_the_theme",
+        byGear.open && byGear.focus === "nm-settings-search" && !s.open && !s.gear && s.focus === "root" && typed === "'xa note\\n'" &&
+          dark[0] === "rgb(30, 30, 30)" && light[0] !== dark[0] && light[1] !== dark[1],
+        { byGear: byGear.open, open: s.open, focus: s.focus, typed, dark, light },
+      );
+
+      // Put everything back as the checks before and after expect it.
+      await control.eval(
+        `import neomacs.meta, shutil\n_sn.saved_tick = _sn.tick\n` +
+          `[setattr(_b, 'saved_tick', _b.tick) for _b in ed.workspaces.buffers(_sp)]\n_sf.switch(ed.workspaces.none)\ned.workspaces.remove(_sp)\n` +
+          `(_su.write_text(_sbefore[0]) if _sbefore[0] is not None else _su.unlink(missing_ok=True))\nneomacs.meta.load(ed)\n` +
+          `ed.option_store.values.clear(); ed.option_store.values.update(_sbefore[1])\nshutil.rmtree(_sd.parent, ignore_errors=True)\n` +
+          `_sf.regions['meta']['shown'] = False\ned.update_frames()`,
+      );
+      await settle();
+      check("settings.put_back", (await pyText("(ed.options.tab_width, ed.options.wrap, ed.options.line_numbers, len(ed.workspaces.all()) if hasattr(ed.workspaces, 'all') else 1)")).startsWith("(8, True, 'absolute'"), await pyText("(ed.options.tab_width, ed.options.wrap, ed.options.line_numbers)"));
+    }
+
     // -- editor tabs: a strip above each window (WORKSPACE 7) --
     {
       const mid = (r: number[]) => [(r[0] ?? 0) + (r[2] ?? 0) / 2, (r[1] ?? 0) + (r[3] ?? 0) / 2] as [number, number];

@@ -116,7 +116,7 @@ def test_a_theme_can_be_defined_and_goes_with_whoever_defined_it(ui: HeadlessUI)
 
 
 def test_a_theme_that_does_not_exist_is_refused(ui: HeadlessUI) -> None:
-    with pytest.raises(RemoteError, match="not a valid value for option theme"):
+    with pytest.raises(RemoteError, match="option theme must be one of: dark, light"):
         ui.client.eval("ed.options.theme = 'no-such-theme'")
     assert value(ui.client, "ed.faces.theme") == "dark"
     ui.keys("M-x")

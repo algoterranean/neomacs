@@ -14,6 +14,7 @@ import { FrameModel, type RedrawEvent, type Run, type ViewModel } from "./model.
 import { Mouse } from "./mouse.ts";
 import { type Json, RemoteError, Rpc } from "./protocol.ts";
 import { ViewElement } from "./view.ts";
+import { SettingsView } from "./settings.ts";
 
 const PROTOCOL = 1;
 const SEARCH_PLACE = "search";
@@ -126,6 +127,16 @@ const workbench = new Workbench(root, chrome.main, chrome.strip, {
   listFiles: (workspace, directory) => rpc.call("files.list", workspace, directory) as unknown as Promise<FileEntry[]>,
   ownTitleBar: host.platform === "darwin",
 });
+
+// The settings view, over the main area while the engine has it open (doc/SETTINGS.md 5).
+const settingsView = new SettingsView({
+  set: (scope, name, value) => rpc.call("settings.set", scope, name, value as Json),
+  unset: (scope, name) => rpc.call("settings.unset", scope, name),
+  command: (name, args = []) => rpc.notify("engine.call", name, args),
+  refocus: () => root.focus({ preventScroll: true }),
+  prompting: () => frame.minibuffers.size > 0,
+});
+chrome.main.append(settingsView.root);
 
 ViewElement.onUserScroll = () => {
   perf.scrolled = true;
@@ -314,6 +325,7 @@ function render(): void {
   }
   chrome.setKeys(frame.keys);
   workbench.update(frame);
+  settingsView.update(frame.settings);
   input.cursorMoved();
   if (document.title !== frame.title && frame.title) document.title = frame.title;
   // Have the style and layout work done now, so that it is counted here and
@@ -423,6 +435,8 @@ rpc.onNotification("ui.focus", (what) => {
 // While the file tree has the keyboard, bare keys are its own.
 // While the commit message is being typed, keys are that box's, as they are any text field's.
 input.intercept = (event) => {
+  const settingsKey = settingsView.key(event);
+  if (settingsKey !== false) return settingsKey;
   if (workbench.git.typing) return workbench.git.key(event) ? true : "native";
   return workbench.files.key(event);
 };

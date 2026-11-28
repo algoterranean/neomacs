@@ -14,12 +14,29 @@ from neomacs.options import Option
 from neomacs.selection import Selection
 from neomacs.text.buffer import Buffer
 
-Option("auto_indent", bool, False, "Indent a new line to suit the one before it.")
 Option(
-    "auto_pair", bool, True, "In source code, typing an opening bracket or quote adds its partner."
+    "auto_indent",
+    bool,
+    False,
+    "Indent a new line to suit the one before it.",
+    project=True,
+    group="Editor",
 )
 Option(
-    "show_matching_bracket", bool, True, "Highlight the bracket that matches the one at the cursor."
+    "auto_pair",
+    bool,
+    True,
+    "In source code, typing an opening bracket or quote adds its partner.",
+    project=True,
+    group="Editor",
+)
+Option(
+    "show_matching_bracket",
+    bool,
+    True,
+    "Highlight the bracket that matches the one at the cursor.",
+    project=True,
+    group="Editor",
 )
 
 MATCH_LAYER = "bracket-match"
