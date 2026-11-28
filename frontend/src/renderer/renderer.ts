@@ -142,6 +142,13 @@ ViewElement.onUserScroll = () => {
   perf.scrolled = true;
 };
 ViewElement.host = {
+  mediaUrl: (id, version) => {
+    const resource = frame.resources.get(id);
+    if (!resource || typeof resource.source["path"] !== "string" || attachedFrame === null) return null;
+    // Through the main process, which serves only what the engine defined for
+    // this frame (FRONTEND 9).  The version makes a file written again another address.
+    return `neomacs-resource://frame-${attachedFrame}/${id}?v=${encodeURIComponent(version)}`;
+  },
   resourceUrl: (id) => {
     const resource = frame.resources.get(id);
     if (!resource || resource.kind !== "image") return null;

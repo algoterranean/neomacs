@@ -5,6 +5,7 @@ import { Geometry } from "./geometry.ts";
 import { HeightIndex } from "./heights.ts";
 import type { FrameModel, Line, Run, ViewModel } from "./model.ts";
 import { cpLength } from "./positions.ts";
+import { MediaView } from "./media.ts";
 
 export type Viewport = [first: number, last: number, pageLines: number];
 
@@ -12,6 +13,8 @@ export type Viewport = [first: number, last: number, pageLines: number];
 export interface ViewHost {
   /** The URL an image resource is loaded from, or null if it is not defined. */
   resourceUrl(id: number): string | null;
+  /** Where a file that is looked at is fetched from, at this version of it; null if it is not defined. */
+  mediaUrl(id: number, version: string): string | null;
   /** The element of a minibuffer embedded in the text, created if need be. */
   inlineRoot(view: number): HTMLElement | null;
   /** Something drawn has changed size by itself (an image arrived): lay out again. */
@@ -219,6 +222,9 @@ export class ViewElement {
 
   destroy(): void {
     if (this.model.observer === this.heights) this.model.observer = null;
+    // A sound that was playing in it stops with it.
+    this.media?.dispose();
+    this.media = null;
     this.root.remove();
   }
 
@@ -364,6 +370,33 @@ export class ViewElement {
     this.root.classList.toggle("nm-capped", max !== "");
   }
 
+  /** The viewer of a file that is looked at, over the text, while the engine says this view shows one (doc/MEDIA.md). */
+  media: MediaView | null = null;
+
+  private syncMedia(): void {
+    const info = this.model.info.media;
+    if (!info) {
+      this.model.pendingMediaActions = [];
+      if (this.media) {
+        this.media.dispose();
+        this.media = null;
+        this.root.classList.remove("nm-has-media");
+      }
+      return;
+    }
+    if (!this.media) {
+      this.media = new MediaView();
+      this.root.classList.add("nm-has-media");
+      this.root.append(this.media.root);
+    }
+    this.media.update(info, ViewElement.host?.mediaUrl(info.resource, info.version) ?? null);
+    // Over the text and not over the modeline, where there is one.
+    const below = this.modelineEl.isConnected && !this.modelineEl.hidden ? this.modelineEl.offsetHeight : 0;
+    this.media.root.style.bottom = `${below}px`;
+    for (const action of this.model.pendingMediaActions) this.media.act(action);
+    this.model.pendingMediaActions = [];
+  }
+
   /** Bring the DOM into line with the model.  Called once per frame at most. */
   render(): void {
     const model = this.model;
@@ -374,6 +407,7 @@ export class ViewElement {
     // What this view is, for someone who cannot see where it is.
     const label = this.mini ? "Input" : `Buffer ${info.name ?? ""}`;
     if (this.root.getAttribute("aria-label") !== label) this.root.setAttribute("aria-label", label);
+    this.syncMedia();
     this.root.setAttribute("aria-current", this.focused ? "true" : "false");
     this.linesEl.style.tabSize = String(Math.max(1, info.tab_width));
     this.applyPresentation();

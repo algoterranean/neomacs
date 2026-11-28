@@ -4,6 +4,7 @@
 // A text run, or an inline object standing for buffer text (an image, a minibuffer).
 import type { GitInfo } from "./gitpanel.ts";
 import type { SettingsDescription } from "./settings.ts";
+import type { MediaAction, MediaInfo } from "./media.ts";
 
 export type Run = [offset: number | null, text: string, face: number];
 export type ObjectRun = [offset: number | null, object: Record<string, unknown>];
@@ -23,6 +24,8 @@ export interface ViewInfo {
   max_width?: number | null;
   /** A window's tabs (WORKSPACE 7): absent when the engine has none to draw. */
   tabs?: TabInfo[];
+  /** A file drawn in place of the text (doc/MEDIA.md): absent for a view of text. */
+  media?: MediaInfo;
 }
 
 export interface TabInfo {
@@ -60,6 +63,8 @@ export class ViewModel {
   topLine = 1;
   topOffset = 0;
   pendingReveal: [line: number, offset: number, align: string] | null = null;
+  /** Things the engine asked be done to this view's viewer of a file, not yet done. */
+  pendingMediaActions: MediaAction[] = [];
   observer: LineObserver | null = null;
 
   constructor(id: number) {
@@ -345,6 +350,9 @@ export class FrameModel {
           break;
         case "reveal":
           this.view(a[0] as number).pendingReveal = [a[1] as number, a[2] as number, a[3] as string];
+          break;
+        case "media_action":
+          this.view(a[0] as number).pendingMediaActions.push(a[1] as MediaAction);
           break;
         case "resource_define":
           this.resources.set(a[0] as number, { kind: a[1] as string, source: a[2] as Record<string, unknown> });

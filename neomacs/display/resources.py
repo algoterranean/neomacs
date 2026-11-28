@@ -46,6 +46,21 @@ class Resources:
             self._by_path[source["path"]] = number
         return number
 
+    @provisional("0.1")
+    def file(self, path: Path | str, kind: str, mime: str) -> int:
+        """Register a file of a KIND a frontend can show whole ("image",
+        "pdf", "audio", "video": doc/MEDIA.md), and return its id.  The same
+        file registered again gives the same id."""
+        resolved = str(Path(path).expanduser().resolve())
+        found = self._by_path.get(resolved)
+        if found is not None and self._items[found][0] == kind:
+            return found
+        number = self._next
+        self._next += 1
+        self._items[number] = (kind, {"path": resolved, "mime": mime})
+        self._by_path[resolved] = number
+        return number
+
     def describe(self, number: int, *, local: bool = True) -> tuple[str, dict[str, Any]] | None:
         """(kind, source) as sent to a frontend.  One that cannot read the
         engine's files is sent the bytes instead of the path."""
@@ -54,6 +69,8 @@ class Resources:
             return None
         kind, source = item
         if "path" in source and not local:
+            if kind != "image":
+                return None  # a film is not sent as text; such a frontend does without
             path = Path(source["path"])
             mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
             try:

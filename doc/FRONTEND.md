@@ -373,11 +373,17 @@ through keymaps like everything else.
   and the renderer refers to it as `neomacs-resource://<frame>/<id>`. The main
   process serves only ids the engine has defined, so the page cannot read
   arbitrary files. `{"data": …}` resources become blob URLs.
+  A resource may also be a file that is looked at whole (`kind` `pdf`,
+  `audio` or `video`, or an `image`, each with its `mime`: `doc/MEDIA.md`).
+  It is served as the type the engine gave it, with the browser told not to
+  guess another, and a request for a range of it is answered with that part.
 - **Sandbox.** `sandbox: true`, `contextIsolation: true`,
   `nodeIntegration: false`, no `webview`, navigation and new windows denied.
+  `plugins: true`, which is what lets the browser's own PDF viewer be used.
 - **Content security policy.** No inline or remote script, no remote
-  connections; images only from the resource scheme and blobs; styles from
-  the bundled sheet and the generated face sheet.
+  connections; images only from the resource scheme and blobs; audio, video
+  and frames only from the resource scheme; styles from the bundled sheet
+  and the generated face sheet.
 - **Text is text.** Runs, labels, titles, popup items and messages are set
   with `textContent`. Nothing received from the engine is parsed as HTML.
 

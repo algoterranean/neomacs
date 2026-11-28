@@ -89,6 +89,8 @@ class FrameModel:
     def __init__(self) -> None:
         self.faces: dict[int, dict[str, Any]] = {}
         self.resources: dict[int, tuple[str, dict[str, Any]]] = {}
+        # What the viewers of files that are looked at were told to do: (view, action).
+        self.media_actions: list[tuple[int, str]] = []
         self.ui_faces: dict[str, int] = {}
         self.layout: dict[str, Any] | None = None
         self.views: dict[int, ViewModel] = {}
@@ -230,6 +232,8 @@ class FrameModel:
                 view = self.view(args[0])
                 view.modeline = args[1]
                 view.modeline_right = args[2] if len(args) > 2 else []
+            elif name == "media_action":
+                self.media_actions.append((args[0], args[1]))
             elif name == "reveal":
                 self.view(args[0]).pending_reveal = (args[1], args[2], args[3])
             elif name == "minibuffer_show":

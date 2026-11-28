@@ -97,6 +97,8 @@ class View:
         self._sent_selections: Any = None
         self._sent_modeline: Any = None
         self._reveal: tuple[int, int, str] | None = (1, 0, "top")
+        # Things to have done to the viewer of a file that is looked at (doc/MEDIA.md).
+        self._media_actions: list[str] = []
         buffer.add_listener(self._on_change)
         frame.views[self.id] = self
 
@@ -220,7 +222,7 @@ class View:
                                    "mode": options.line_numbers})  # fmt: skip
             else:
                 gutter.append({"id": column, "kind": "marks", "side": "left", "width": 1})
-        return {
+        info: dict[str, Any] = {
             "name": self.buffer.name,
             "line_count": self.buffer.line_count,
             "wrap": bool(options.wrap),
@@ -229,6 +231,24 @@ class View:
             "max_width": self.buffer.locals.get("max_width"),
             "tab_width": int(options.tab_width),
         }
+        if self.buffer.media is not None:
+            # A file to be drawn in place of the text (doc/MEDIA.md).  The
+            # frame is told where it is before it is told to show it.
+            from neomacs import media
+
+            shown = media.current(self.buffer)
+            assert shown is not None
+            resource = self.frame.editor.resources.file(shown.path, shown.kind, shown.mime)
+            self.frame.use_resource(resource)
+            info["media"] = {
+                "kind": shown.kind,
+                "resource": resource,
+                "mime": shown.mime,
+                "name": shown.path.name,
+                "size": media.size_of(shown.path),
+                "version": media.version_of(shown.path),
+            }
+        return info
 
     def selection_ranges(self) -> list[list[int]]:
         buf = self.buffer
@@ -322,6 +342,9 @@ class View:
             line, offset, align = self._reveal
             events.append(["reveal", self.id, min(line, count), offset, align])
             self._reveal = None
+        for action in self._media_actions:
+            events.append(["media_action", self.id, action])
+        self._media_actions = []
 
     def _send_change(self, events: list[Any], first: int, old: int, new: int, now: int) -> None:
         """OLD lines at FIRST, in the frontend's numbering, became NEW lines, which

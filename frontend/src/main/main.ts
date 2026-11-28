@@ -3,13 +3,16 @@
 // dialogs, and the files behind image resources (FRONTEND 3, 8.4, 9, 10).
 
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net as electronNet, protocol, screen, shell as systemShell, type WebContents } from "electron";
-import { existsSync, mkdtempSync } from "node:fs";
+import { createReadStream, existsSync, mkdtempSync } from "node:fs";
+import { stat } from "node:fs/promises";
+import { Readable } from "node:stream";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { Control, type Engine, LineSocket, startEngine } from "./engine.ts";
 import { type EngineMenuItem, install as installMenu } from "./menu.ts";
 import { DEFAULT as DEFAULT_BOUNDS, fit as fitBounds, read as readBounds, write as writeBounds } from "./bounds.ts";
+import { byteRange } from "./range.ts";
 import { runSmoke } from "./smoke.ts";
 
 const SCHEME = "neomacs-app";
@@ -39,7 +42,7 @@ export interface WindowState {
   attachedWaiters: (() => void)[];
   // Files the engine has defined as resources for this window, by id.  Only
   // these are served to the page (FRONTEND 9).
-  resources: Map<number, string>;
+  resources: Map<number, { path: string; mime: string | null }>;
   menu: EngineMenuItem[];
 }
 
@@ -92,6 +95,34 @@ function stateOf(contents: WebContents): WindowState | undefined {
 }
 
 /**
+ * A file the engine defined, or the part of it that was asked for.  A film
+ * is moved about in by asking for parts, and is not read whole to be played.
+ */
+async function serveFile(file: string, mime: string | null, range: string | null): Promise<Response> {
+  let size: number;
+  try {
+    const found = await stat(file);
+    if (!found.isFile()) return new Response("not found", { status: 404 });
+    size = found.size;
+  } catch {
+    return new Response("not found", { status: 404 });
+  }
+  const headers: Record<string, string> = { "accept-ranges": "bytes", "x-content-type-options": "nosniff", "cache-control": "no-store" };
+  if (mime !== null) headers["content-type"] = mime;
+  const body = (options?: { start: number; end: number }) => Readable.toWeb(createReadStream(file, options)) as unknown as ReadableStream;
+  if (range === null) {
+    return new Response(size === 0 ? null : body(), { status: 200, headers: { ...headers, "content-length": String(size) } });
+  }
+  const part = byteRange(range, size);
+  if (part === null) return new Response(null, { status: 416, headers: { ...headers, "content-range": `bytes */${size}` } });
+  const [first, last] = part;
+  return new Response(body({ start: first, end: last }), {
+    status: 206,
+    headers: { ...headers, "content-length": String(last - first + 1), "content-range": `bytes ${first}-${last}/${size}` },
+  });
+}
+
+/**
  * Lines go to the page unparsed, with one exception: a resource definition
  * names a file, and which files the page may load is decided here, from what
  * the engine said, never from anything the page says.
@@ -108,8 +139,12 @@ function noteResources(state: WindowState, line: string): void {
   for (const event of message.params[0] as unknown[][]) {
     if (event[0] === "reset") state.resources.clear();
     else if (event[0] === "resource_define") {
-      const source = event[3] as { path?: unknown } | undefined;
-      if (typeof event[1] === "number" && typeof source?.path === "string") state.resources.set(event[1], source.path);
+      const source = event[3] as { path?: unknown; mime?: unknown } | undefined;
+      if (typeof event[1] === "number" && typeof source?.path === "string") {
+        // The type is the engine's to say: what a file is shown as is not left to what is in it.
+        const mime = typeof source.mime === "string" && /^[a-z]+\/[a-z0-9.+-]+$/i.test(source.mime) ? source.mime : null;
+        state.resources.set(event[1], { path: source.path, mime });
+      }
     }
   }
 }
@@ -168,6 +203,8 @@ function createWindow(file: string | null): WindowState {
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: false,
+      // The browser's own PDF viewer, for a PDF that is looked at (doc/MEDIA.md).
+      plugins: true,
       offscreen: smoke,
       backgroundThrottling: !smoke,
     },
@@ -379,7 +416,9 @@ async function main(): Promise<void> {
     const state = [...windows.values()].find((w) => w.frame === frame);
     const file = Number.isInteger(id) ? state?.resources.get(id) : undefined;
     if (!file) return new Response("not found", { status: 404 });
-    return electronNet.fetch(pathToFileURL(file).toString());
+    // An image a line shows, of no stated type, asked for whole: as it always was.
+    if (file.mime === null && !request.headers.has("range")) return electronNet.fetch(pathToFileURL(file.path).toString());
+    return serveFile(file.path, file.mime, request.headers.get("range"));
   });
 
   try {

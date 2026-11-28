@@ -313,6 +313,7 @@ ProgMode.keymap.bind("<return>", "newline_and_indent")
 from neomacs.modes import data as data  # noqa: E402, PLC0414
 from neomacs.modes import docs as docs  # noqa: E402, PLC0414
 from neomacs.modes import functional as functional  # noqa: E402, PLC0414
+from neomacs.modes import media as media  # noqa: E402, PLC0414
 from neomacs.modes import python as python  # noqa: E402, PLC0414
 from neomacs.modes import scripting as scripting  # noqa: E402, PLC0414
 from neomacs.modes import shells as shells  # noqa: E402, PLC0414

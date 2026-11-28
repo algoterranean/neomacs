@@ -1,9 +1,9 @@
 // A scripted run of the real app against a real engine: the checks for F0, F1 and Gate A
 // (doc/IMPLEMENTATION.md).  Prints one line, `SMOKE-RESULT {json}`, and exits 0 or 1.
 
-import { type BrowserWindow, clipboard } from "electron";
+import { type BrowserWindow, clipboard, net as electronNet } from "electron";
 import type { Shell } from "./main.ts";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -1895,6 +1895,211 @@ export async function runSmoke(
       );
       await settle();
       check("settings.put_back", (await pyText("(ed.options.tab_width, ed.options.wrap, ed.options.line_numbers, len(ed.workspaces.all()) if hasattr(ed.workspaces, 'all') else 1)")).startsWith("(8, True, 'absolute'"), await pyText("(ed.options.tab_width, ed.options.wrap, ed.options.line_numbers)"));
+    }
+
+    // -- files that are looked at: an image, a drawing, a sound, a film, a PDF (doc/MEDIA.md) --
+    {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "neomacs-smoke-media-"));
+      const file = (name: string) => path.join(dir, name);
+      writeFileSync(file("pic.png"), makePng(40, [20, 160, 220]));
+      writeFileSync(file("big.png"), makePng(1600, [200, 60, 60]));
+      writeFileSync(file("fake.png"), "this is not a picture\n");
+      writeFileSync(file("shape.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="120" height="80" fill="#2a9d8f"/><circle cx="60" cy="40" r="25" fill="#e9c46a"/></svg>\n');
+      // A second of a tone: 8000 samples a second, 16 bits, one channel.
+      const samples = Buffer.alloc(8000 * 2);
+      for (let i = 0; i < 8000; i++) samples.writeInt16LE(Math.round(9000 * Math.sin((2 * Math.PI * 440 * i) / 8000)), i * 2);
+      const wav = Buffer.alloc(44);
+      wav.write("RIFF", 0, "ascii");
+      wav.writeUInt32LE(36 + samples.length, 4);
+      wav.write("WAVEfmt ", 8, "ascii");
+      wav.writeUInt32LE(16, 16);
+      wav.writeUInt16LE(1, 20);
+      wav.writeUInt16LE(1, 22);
+      wav.writeUInt32LE(8000, 24);
+      wav.writeUInt32LE(16000, 28);
+      wav.writeUInt16LE(2, 32);
+      wav.writeUInt16LE(16, 34);
+      wav.write("data", 36, "ascii");
+      wav.writeUInt32LE(samples.length, 40);
+      writeFileSync(file("tone.wav"), Buffer.concat([wav, samples]));
+      // Two seconds of a test card, 48 by 32, VP8: made once with ffmpeg and kept here.
+      writeFileSync(file("clip.webm"), Buffer.from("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", "base64"));
+      // A page that says one thing, written out by hand with its table of where things are.
+      const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        "<< /Length 53 >>\nstream\nBT /F1 24 Tf 40 100 Td (A page of a PDF) Tj ET\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      ];
+      let pdf = "%PDF-1.4\n";
+      const offsets: number[] = [];
+      objects.forEach((body, index) => {
+        offsets.push(pdf.length);
+        pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+      });
+      const xref = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n` + offsets.map((at) => `${String(at).padStart(10, "0")} 00000 n \n`).join("");
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+      writeFileSync(file("page.pdf"), pdf, "latin1");
+
+      interface Media {
+        present: boolean; kind: string | null; label: string | null; rect: number[]; view: number[]; facts: string; zoom: string | null; zoomLabel: string | null;
+        image: { natural: number[]; drawn: number[]; complete: boolean } | null;
+        player: { ready: number; duration: number; paused: boolean; time: number; size: number[]; controls: boolean } | null;
+        frame: string | null; problem: string | null; tools: string[]; scrollable: boolean; activeIsRoot: boolean;
+      }
+      const media = () => js<Media>(`(() => {
+        const root = document.querySelector('.nm-media');
+        const box = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
+        const none = { present: false, kind: null, label: null, rect: [], view: [], facts: '', zoom: null, zoomLabel: null, image: null, player: null, frame: null, problem: null, tools: [], scrollable: false, activeIsRoot: document.activeElement === document.getElementById('root') };
+        if (!root) return none;
+        const img = root.querySelector('img'); const player = root.querySelector('audio, video'); const frame = root.querySelector('iframe');
+        const stage = root.querySelector('.nm-media-stage'); const problem = root.querySelector('.nm-media-problem'); const zoom = root.querySelector('.nm-media-zoom');
+        return { ...none, present: true, kind: root.dataset.kind, label: root.getAttribute('aria-label'), rect: box(root), view: box(root.parentElement.querySelector('.nm-scroller')),
+          facts: root.querySelector('.nm-media-facts').textContent, zoom: root.dataset.zoom || null, zoomLabel: zoom ? zoom.textContent : null,
+          image: img ? { natural: [img.naturalWidth, img.naturalHeight], drawn: [Math.round(img.getBoundingClientRect().width), Math.round(img.getBoundingClientRect().height)], complete: img.complete } : null,
+          player: player ? { ready: player.readyState, duration: player.duration, paused: player.paused, time: player.currentTime, size: [player.videoWidth || 0, player.videoHeight || 0], controls: player.controls } : null,
+          frame: frame ? frame.getAttribute('src') : null, problem: problem ? problem.textContent : null,
+          tools: [...root.querySelectorAll('.nm-media-tool')].map((b) => b.textContent),
+          scrollable: stage.scrollWidth > stage.clientWidth + 1 || stage.scrollHeight > stage.clientHeight + 1 };
+      })()`);
+      // Wait until what is shown has been fetched and read, or is known not to be readable.
+      const loaded = async () => {
+        for (let i = 0; i < 200; i++) {
+          const m = await media();
+          if (m.problem !== null || (m.image?.complete && (m.image.natural[0] ?? 0) > 0) || (m.player && m.player.ready >= 1) || m.frame !== null) return m;
+          await frames(3);
+        }
+        return media();
+      };
+      const open = async (name: string) => {
+        await control.eval(`${win}.show(ed.buffers.visit(${JSON.stringify(file(name))}))`);
+        await settle();
+        return loaded();
+      };
+      await control.eval(`_mprev = ${win}.buffer`);
+
+      // An image: drawn over the view, at its own size when it fits, with what it is said along the bottom.
+      let m = await open("pic.png");
+      await shot("24-media-image");
+      const noteUnder = await pyText(`${win}.buffer.text.splitlines()[:2]`);
+      check(
+        "media.an_image_is_drawn_in_place_of_the_text",
+        m.present && m.kind === "image" && m.label === "Image: pic.png" && JSON.stringify(m.image?.natural) === "[40,40]" && JSON.stringify(m.image?.drawn) === "[40,40]" &&
+          m.rect[0] === m.view[0] && m.rect[1] === m.view[1] && m.rect[2] === m.view[2] && (m.rect[3] ?? 0) >= (m.view[3] ?? 1) - 1 &&
+          /^pic\.png {2}· {2}40 × 40 {2}· {2}\d+ bytes {2}· {2}Image$/.test(m.facts) && m.zoomLabel === "100%" && !m.scrollable &&
+          JSON.stringify(m.tools) === '["−","+","Fit","1:1"]' && noteUnder.startsWith("['pic.png', 'Image (image/png), "),
+        { ...m, noteUnder },
+      );
+
+      // One larger than the window is fitted to it; keys and buttons give it other sizes.
+      m = await open("big.png");
+      const fitted = m;
+      press("1");
+      await settle();
+      const actual = await media();
+      press("0");
+      await settle();
+      const fitAgain = await media();
+      press("=");
+      await settle();
+      const larger = await media();
+      press("-");
+      press("-");
+      await settle();
+      const smaller = await media();
+      const oneToOne = await js<[number, number]>(`(() => { const r = document.querySelector('.nm-media-tool[data-action="zoom_actual"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+      await mouseAt(...oneToOne);
+      const byButton = await media();
+      await shot("25-media-image-actual-size");
+      check(
+        "media.an_image_is_fitted_and_resized_by_key_and_button",
+        fitted.zoom === "fit" && (fitted.image?.drawn[0] ?? 0) < 1000 && (fitted.image?.drawn[0] ?? 0) > 200 && !fitted.scrollable && fitted.image?.drawn[0] === fitted.image?.drawn[1] &&
+          actual.zoom === "1" && JSON.stringify(actual.image?.drawn) === "[1600,1600]" && actual.scrollable && actual.zoomLabel === "100%" &&
+          fitAgain.zoom === "fit" && fitAgain.image?.drawn[0] === fitted.image?.drawn[0] &&
+          (larger.image?.drawn[0] ?? 0) > (fitted.image?.drawn[0] ?? 0) && (smaller.image?.drawn[0] ?? 0) < (fitted.image?.drawn[0] ?? 0) &&
+          JSON.stringify(byButton.image?.drawn) === "[1600,1600]" && byButton.activeIsRoot,
+        { fitted: fitted.image, actual: actual.image, fitAgain: fitAgain.image, larger: larger.image, smaller: smaller.image, byButton: byButton.image, zooms: [fitted.zoom, actual.zoom, larger.zoom, smaller.zoom], focus: byButton.activeIsRoot },
+      );
+
+      // A drawing is an image; asked for as text, it is its text, and the viewer goes.
+      m = await open("shape.svg");
+      await shot("26-media-svg");
+      const drawing = m;
+      press("c", ["control"]);
+      press("c", ["control"]);
+      await settle();
+      const asText = await media();
+      const svgText = await pyText(`(${win}.buffer.mode.name, ${win}.buffer.text[:4])`);
+      check(
+        "media.a_drawing_is_an_image_and_its_text_when_asked",
+        drawing.kind === "image" && JSON.stringify(drawing.image?.natural) === "[120,80]" && !asText.present && svgText === "('xml', '<svg')",
+        { drawing: drawing.image, asText: asText.present, svgText },
+      );
+
+      // A sound: the browser's player, played and paused by the space bar.
+      m = await open("tone.wav");
+      await shot("27-media-audio");
+      const sound = m;
+      press("Space");
+      await settle();
+      await frames(10);
+      const playing = await media();
+      press("Space");
+      await settle();
+      const paused = await media();
+      check(
+        "media.a_sound_has_a_player_and_space_plays_and_pauses",
+        sound.kind === "audio" && sound.player !== null && sound.player.controls && Math.abs(sound.player.duration - 1) < 0.05 && sound.player.paused &&
+          sound.facts.includes("0:01") && sound.facts.endsWith("Audio") && playing.player?.paused === false && paused.player?.paused === true,
+        { sound: sound.player, facts: sound.facts, playing: playing.player, paused: paused.player },
+      );
+
+      // A film: its size and length are known, and it can be moved about in, which is by asking for parts of the file.
+      m = await open("clip.webm");
+      const film = m;
+      const sought = await js<number>(`new Promise((resolve) => { const v = document.querySelector('.nm-media video'); v.addEventListener('seeked', () => resolve(v.currentTime), { once: true }); v.currentTime = 1.4; setTimeout(() => resolve(-1), 5000); })`);
+      await shot("28-media-video");
+      check(
+        "media.a_film_is_played_from_its_file_and_can_be_moved_about_in",
+        film.kind === "video" && JSON.stringify(film.player?.size) === "[48,32]" && Math.abs((film.player?.duration ?? 0) - 2) < 0.25 && film.facts.includes("48 × 32") && Math.abs(sought - 1.4) < 0.25,
+        { film: film.player, facts: film.facts, sought },
+      );
+      // The main process answers for a part of a file, and for nothing the engine did not define.
+      const filmId = Number(await pyText(`ed.resources.file(${JSON.stringify(file("clip.webm"))}, 'video', 'video/webm')`));
+      const part = await electronNet.fetch(`neomacs-resource://frame-${frame}/${filmId}`, { headers: { Range: "bytes=4-11" } });
+      const partBytes = Buffer.from(await part.arrayBuffer());
+      const whole = await electronNet.fetch(`neomacs-resource://frame-${frame}/${filmId}`);
+      const wholeLength = (await whole.arrayBuffer()).byteLength;
+      const beyond = await electronNet.fetch(`neomacs-resource://frame-${frame}/${filmId}`, { headers: { Range: "bytes=999999-" } });
+      const undefinedOne = await electronNet.fetch(`neomacs-resource://frame-${frame}/987654`);
+      const onDisk = readFileSync(file("clip.webm"));
+      check(
+        "media.a_part_of_a_file_is_served_and_only_of_a_defined_one",
+        part.status === 206 && part.headers.get("content-range") === `bytes 4-11/${onDisk.length}` && partBytes.equals(onDisk.subarray(4, 12)) &&
+          whole.status === 200 && wholeLength === onDisk.length && whole.headers.get("content-type") === "video/webm" && whole.headers.get("x-content-type-options") === "nosniff" &&
+          beyond.status === 416 && undefinedOne.status === 404,
+        { part: [part.status, part.headers.get("content-range"), partBytes.length], whole: [whole.status, wholeLength, whole.headers.get("content-type")], beyond: beyond.status, undefinedOne: undefinedOne.status },
+      );
+
+      // A PDF: the browser's own viewer, in a frame from the resource scheme.
+      m = await open("page.pdf");
+      await frames(60);
+      await shot("29-media-pdf");
+      check("media.a_pdf_is_given_to_the_browsers_viewer", m.kind === "pdf" && m.frame !== null && m.frame.startsWith(`neomacs-resource://frame-${frame}/`) && m.facts.endsWith("PDF"), { frame: m.frame, facts: m.facts });
+
+      // What is not what its name says is said to be unshowable.
+      m = await open("fake.png");
+      check("media.what_cannot_be_shown_says_so", m.problem !== null && m.problem.startsWith("This file cannot be shown") && m.image === null && m.tools.length === 0, m);
+
+      // A file of text after it: the viewer goes, and the keys are the text's.
+      await control.eval(
+        `${win}.show(_mprev)\nfor _b in list(ed.buffers):\n    if _b.file is not None and str(_b.file).startswith(${JSON.stringify(dir)}): ed.buffers.kill(_b)\ned.update_frames()`,
+      );
+      await settle();
+      const gone = await media();
+      check("media.the_viewer_goes_with_its_buffer", !gone.present && (await js<number>("document.querySelectorAll('.nm-has-media').length")) === 0, gone.present);
     }
 
     // -- editor tabs: a strip above each window (WORKSPACE 7) --

@@ -205,6 +205,13 @@
    "since": "0.1"
   },
   {
+   "name": "neomacs.display.resources.Resources.file",
+   "kind": "method",
+   "signature": "(self, path: 'Path | str', kind: 'str', mime: 'str') -> 'int'",
+   "tier": "provisional",
+   "since": "0.1"
+  },
+  {
    "name": "neomacs.display.resources.Resources.image",
    "kind": "method",
    "signature": "(self, path: 'Path | str | None' = None, *, data: 'bytes | None' = None, mime: 'str | None' = None) -> 'int'",
@@ -1782,7 +1789,7 @@
   {
    "name": "neomacs.text.buffer.BufferList.visit",
    "kind": "method",
-   "signature": "(self, path: 'Path | str') -> 'Buffer'",
+   "signature": "(self, path: 'Path | str', *, as_text: 'bool' = False) -> 'Buffer'",
    "tier": "provisional",
    "since": "0.1"
   },
