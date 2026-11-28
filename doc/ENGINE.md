@@ -888,6 +888,61 @@ and, where a file may have a `#!` line, by its interpreter:
 | `docs.py` | Markdown, reStructuredText, LaTeX, Org |
 | `tools.py` | Makefile, CMake, Dockerfile, SQL, GraphQL, git's ignore and attribute lists, diffs and patches |
 
+**Which languages have a parse tree** (ALG-6). From their Python packages:
+Python, JavaScript, shell, Go, C. From grammars the editor builds for itself
+when asked (`doc/GRAMMARS.md`): JSON, TOML, YAML, CSS, HTML, Rust,
+TypeScript, TSX, Markdown, and Python again. Markdown's fences and
+HTML's scripts and style sheets are highlighted as the languages they hold
+(`doc/GRAMMARS.md`, section 9). Each only where the parser is loaded;
+every one of them is highlighted from its table otherwise.
+
+**Tree-sitter on this Python, as found on 2026-11-28** (ALG-6; free-threaded
+CPython 3.15.2, macOS arm64, `tree-sitter` 0.27.0, the latest):
+
+- **The binding still turns the GIL on.** It has wheels for CPython 3.11 to
+  3.15 and none for a free-threaded build; it builds from source, and
+  importing it enables the lock for the whole process (`RuntimeWarning: The
+  global interpreter lock (GIL) has been enabled to load module
+  'tree_sitter._binding'`). With `PYTHON_GIL=0` it loads and parses with the
+  lock off, at the user's risk: the module has not declared itself safe.
+- **Most grammar packages do not load as published.** Of twelve tried from
+  PyPI, each built from source since none has a free-threaded wheel:
+
+  | Grammar | Version | Result |
+  |---|---|---|
+  | JavaScript, Bash, Go, C | 0.25.0, 0.25.1, 0.25.0, 0.24.2 | Build, import and parse. |
+  | Python, CSS, Markdown, YAML | 0.25.0, 0.25.0, 0.5.4, 0.7.2 | Build, and fail to import: the source package leaves out the grammar's external scanner, so a symbol is missing when the module is loaded. |
+  | TypeScript, JSON, TOML, Rust, HTML | (latest) | Do not build: they are compiled against the limited API (`Py_LIMITED_API=0x03090000`), which the free-threaded headers reject. |
+
+- **A grammar can be loaded without its package.** `parser.c` (and
+  `scanner.c` where there is one) compiled into a shared library with the
+  system's C compiler, loaded with `ctypes`, gives a pointer that
+  `tree_sitter.Language` takes (as an `int`, which it says is deprecated; a
+  capsule is the other way in). Tried with C. It needs the grammar's own
+  sources complete, which a source package from PyPI often is not (JSON's has
+  no `tree_sitter/parser.h`, and another grammar's does not fit), so the
+  sources would have to come from each grammar's repository.
+
+What follows from that:
+
+- **When it is on is unchanged:** the option `tree_sitter` is `auto`, which
+  loads the binding only where that does not turn the lock on (the lock is on
+  already, or the session was started with `PYTHON_GIL=0`), `always`, or
+  `never`. Whether to give up the free-threaded engine for a parse tree is
+  not decided here.
+- **The four that load are set up** (`grammar` on the mode and a
+  `highlights.scm`): JavaScript, shell scripts (the Bash grammar), Go and C.
+  With no tree they are highlighted from their tables as before. A mode
+  that extends one of them and is another language (TypeScript, C++,
+  Objective-C) names no grammar. From a tree they know what the table
+  cannot: a regular expression from a division, the text of a
+  here-document, and, by the capture `@embedded`, that what is computed
+  inside a template string is code again.
+- **The rest wait** on one of: their packages being fixed, free-threaded
+  wheels being published, or this editor building grammars itself from
+  their sources. The last is a design of its own (where the sources come
+  from, pinned to what, and a C compiler on the user's machine).
+
 **What this highlighting is not.** It works a line at a time from a table,
 word lists and rules, with no grammar. So it does not know a regular
 expression literal from a division, a here-document, a string within a
@@ -2230,7 +2285,7 @@ above.
 | Interrupt cannot break a blocking C call | A runaway regex freezes the engine | Timeouts on searches started by commands; long work goes to `in_thread`. |
 | One process holds all state | A crash loses unsaved work | Recovery journal in stage 7. |
 | The socket evaluates arbitrary code | Local privilege issue | stdio or a 0600 Unix socket only; no TCP without an explicit flag and a token. |
-| `tree-sitter` does not support the free-threaded build | No parse tree, or the GIL is re-enabled when it loads | It is optional (D21); the scanner covers every standard command. Rechecked on 2026-11-27 with free-threaded 3.15.2 on macOS arm64: `tree-sitter` 0.27.0 still has no prebuilt wheel, builds from source, and still re-enables the GIL on import. `tree-sitter-python` 0.25.0 still fails to import as published: its source package leaves out `src/scanner.c`; built with that file added, it loads and parses. So by default the engine does not load the binding on a free-threaded Python (the option `tree_sitter`, 5.9), and a session started with `PYTHON_GIL=0` does. Recheck when either package publishes a free-threaded wheel. |
+| `tree-sitter` does not support the free-threaded build | No parse tree, or the GIL is re-enabled when it loads | It is optional (D21); the scanner covers every standard command. Rechecked on 2026-11-27 with free-threaded 3.15.2 on macOS arm64: `tree-sitter` 0.27.0 still has no prebuilt wheel, builds from source, and still re-enables the GIL on import. `tree-sitter-python` 0.25.0 still fails to import as published: its source package leaves out `src/scanner.c`; built with that file added, it loads and parses. So by default the engine does not load the binding on a free-threaded Python (the option `tree_sitter`, 5.9), and a session started with `PYTHON_GIL=0` does. Recheck when either package publishes a free-threaded wheel. Rechecked on 2026-11-28 with eleven more grammars (5.9, "Tree-sitter on this Python"): the binding is unchanged, and four grammars of twelve load as published. |
 | The scanner and the tree disagree | A command behaves differently depending on whether a grammar is installed | The agreement tests in section 14; the table is the single source for delimiters in both layers. |
 | A required dependency lacks a free-threaded build | The GIL is silently re-enabled, or the package will not install | Startup check in CI. Today there are no required dependencies with C extensions. |
 | Free threading exposes races the GIL used to hide | Corruption if a worker thread touches editor state | D1 plus the owner-thread assertion in every mutator, enabled in tests. |

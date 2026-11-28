@@ -57,7 +57,8 @@ def test_typescript() -> None:
     assert lines[2] == [("@Component", "decorator")]
     assert ("abstract", "keyword") in lines[3] and ("implements", "keyword") in lines[3]
     assert lines[4][:2] == [("enum", "keyword"), ("Colour", "type")]
-    assert mode_of("a.ts") == mode_of("b.tsx") == "typescript"
+    assert (mode_of("a.ts"), mode_of("b.tsx")) == ("typescript", "tsx")
+    assert faces("tsx", code) == lines  # the same to the table
     assert modes.lookup("typescript").display() == "TypeScript"
 
 
@@ -277,7 +278,7 @@ def test_rust_go_and_zig() -> None:
     assert (mode_of("a.rs"), mode_of("a.go"), mode_of("go.mod"), mode_of("a.zig")) == (
         "rust",
         "go",
-        "go",
+        "go-mod",
         "zig",
     )
 

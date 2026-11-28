@@ -6,6 +6,9 @@
 
 (string) @string
 
+; What is computed inside an f-string is code again, not string.
+(interpolation) @embedded
+
 (integer) @number
 (float) @number
 

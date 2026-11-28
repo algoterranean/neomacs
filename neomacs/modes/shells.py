@@ -24,6 +24,7 @@ class ShellMode(ProgMode):
     ]  # fmt: skip
     interpreters = ["sh", "bash", "zsh", "ksh", "dash", "ash", "mksh"]
     defaults = {"tab_width": 2}
+    grammar = "bash"  # which reads the other shells' scripts well enough
     # A `#` is a comment only where a word could begin: not in `$#` or `a#b`.
     syntax = replace(
         HASH,

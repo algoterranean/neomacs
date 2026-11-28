@@ -23,6 +23,7 @@ class JavaScriptMode(ProgMode):
     patterns = ["*.js", "*.mjs", "*.cjs", "*.jsx"]
     interpreters = ["node", "nodejs", "deno", "bun"]
     defaults = {"tab_width": 2}
+    grammar = "javascript"
     syntax = replace(C_LIKE, quotes=('"', "'", "`"), multiline_quotes=("`",), word_chars="_$")
     keywords = _JS_KEYWORDS
     constants = _JS_CONSTANTS
@@ -37,8 +38,9 @@ class TypeScriptMode(JavaScriptMode):
 
     name = "typescript"
     label = "TypeScript"
-    patterns = ["*.ts", "*.tsx", "*.mts", "*.cts"]
+    patterns = ["*.ts", "*.mts", "*.cts"]
     interpreters = ["ts-node", "tsx"]
+    grammar = "typescript"
     keywords = _JS_KEYWORDS | words(
         "abstract as asserts declare enum implements interface is keyof module namespace",
         "override private protected public readonly satisfies type unique infer",
@@ -48,6 +50,17 @@ class TypeScriptMode(JavaScriptMode):
         "function": "function", "class": "type", "interface": "type", "type": "type",
         "enum": "type", "namespace": "type",
     }  # fmt: skip
+
+
+class TsxMode(TypeScriptMode):
+    """Major mode for TypeScript with JSX, which is TypeScript to the table
+    and a grammar of its own to a parser: `<T>x` is a cast in one and the
+    start of an element in the other."""
+
+    name = "tsx"
+    label = "TSX"
+    patterns = ["*.tsx"]
+    grammar = "tsx"
 
 
 class SgmlMode(MarkupMode):
@@ -79,6 +92,7 @@ class HtmlMode(SgmlMode):
     """Major mode for HTML, and for templates that are mostly HTML."""
 
     name = "html"
+    grammar = "html"
     label = "HTML"
     interactive = True
     patterns = ["*.html", "*.htm", "*.xhtml", "*.vue", "*.svelte"]
@@ -100,6 +114,7 @@ class CssMode(ProgMode):
     """Major mode for CSS."""
 
     name = "css"
+    grammar = "css"
     label = "CSS"
     patterns = ["*.css"]
     defaults = {"tab_width": 2}
@@ -123,6 +138,7 @@ class ScssMode(CssMode):
     """Major mode for SCSS, Sass and Less."""
 
     name = "scss"
+    grammar = None  # CSS's grammar does not read these
     label = "SCSS"
     patterns = ["*.scss", "*.sass", "*.less"]
     syntax = replace(CssMode.syntax, line_comment="//")

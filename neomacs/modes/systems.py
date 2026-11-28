@@ -33,6 +33,7 @@ class CMode(ProgMode):
     name = "c"
     label = "C"
     patterns = ["*.c", "*.h"]
+    grammar = "c"
     syntax = C_LIKE
     keywords = _C_KEYWORDS
     types = _C_TYPES
@@ -48,6 +49,7 @@ class CppMode(CMode):
 
     name = "cpp"
     label = "C++"
+    grammar = None  # C's grammar does not read C++
     patterns = [
         "*.cpp",
         "*.cc",
@@ -82,6 +84,7 @@ class ObjCMode(CMode):
 
     name = "objc"
     label = "Objective-C"
+    grammar = None  # nor Objective-C
     patterns = ["*.m", "*.mm"]
     keywords = _C_KEYWORDS | words("self super in out inout bycopy byref oneway")
     types = _C_TYPES | words("id Class SEL IMP BOOL NSInteger NSUInteger CGFloat instancetype")
@@ -98,6 +101,7 @@ class RustMode(ProgMode):
     """Major mode for Rust."""
 
     name = "rust"
+    grammar = "rust"
     label = "Rust"
     patterns = ["*.rs"]
     # A quote alone is a lifetime (`'a`) more often than a character: only
@@ -142,14 +146,14 @@ class GoMode(ProgMode):
 
     name = "go"
     label = "Go"
-    patterns = ["*.go", "go.mod", "go.work"]
+    grammar = "go"
+    patterns = ["*.go"]
     defaults = {"indent_with_tabs": True, "tab_width": 4}
     # Between backticks a backslash is a backslash.
     syntax = replace(C_LIKE, quotes=('"', "'", "`"), multiline_quotes=("`",), raw_quotes=("`",))
     keywords = words(
         "break case chan const continue default defer else fallthrough for func go goto if",
         "import interface map package range return select struct switch type var",
-        "module require replace exclude",
     )
     types = words(
         "bool byte rune string error any int int8 int16 int32 int64 uint uint8 uint16 uint32",
@@ -161,6 +165,23 @@ class GoMode(ProgMode):
     )
     definers = {"func": "function", "type": "type", "package": "type"}
     calls = True
+
+
+class GoModMode(GoMode):
+    """Major mode for `go.mod` and `go.work`, which are not Go: a few words
+    of their own, and no grammar of Go's."""
+
+    name = "go-mod"
+    label = "Go Module"
+    patterns = ["go.mod", "go.work"]
+    grammar = None
+    keywords = words("module go toolchain require replace exclude retract use godebug")
+    types = frozenset()
+    builtins = frozenset()
+    constants = frozenset()
+    definers = {}
+    calls = False
+    numbers = False  # the digits of a version are not numbers
 
 
 class ZigMode(ProgMode):
