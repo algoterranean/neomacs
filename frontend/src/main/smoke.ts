@@ -1459,7 +1459,8 @@ export async function runSmoke(
           check(
             "files.each_row_has_an_icon_for_what_it_is",
             wrong.length === 0 && placed && shut?.shape === "folder" && by("icons")?.shape === "folder-open" && said(".gitignore") === "git" && said("alpha.txt") === "text" &&
-              by("main.py")?.colour !== by("lib.rs")?.colour && by("main.py")?.colour === "rgb(77, 157, 224)",
+              // (The colour is the theme's blue: doc/THEMES.md 5.4.)
+              by("main.py")?.colour !== by("lib.rs")?.colour && by("main.py")?.colour === "rgb(86, 156, 214)",
             { wrong, placed, shut: shut?.shape, open: by("icons")?.shape, py: by("main.py"), plain: by("mystery") },
           );
           // Put the tree back as the checks that follow expect it.
@@ -1663,7 +1664,9 @@ export async function runSmoke(
             styled.rows["story.txt"]?.color === "rgb(204, 167, 0)" && styled.rows["zeta.txt"]?.color === "rgb(115, 201, 145)" && styled.rows["zeta.txt"]?.italic === false &&
             styled.rows[".gitignore"]?.color !== styled.rows["story.txt"]?.color && styled.rows[".gitignore"]?.color !== styled.rows["zeta.txt"]?.color &&
             edited.rows["zeta.txt"]?.italic === true && edited.rows["zeta.txt"]?.color === "rgb(115, 201, 145)" &&
-            ["story.txt", ".gitignore", "zeta.txt"].every((n) => same(edited.rows[n], edited.tabs[n])),
+            ["story.txt", "zeta.txt"].every((n) => same(edited.rows[n], edited.tabs[n])) &&
+            // One git has nothing to say of is in the face of where it is: the sidebar's, or its tab's (THEMES 5.4).
+            same({ ...(edited.rows[".gitignore"] as Look), color: "" }, { ...(edited.tabs[".gitignore"] as Look), color: "" }),
           { weight: styled.weight, styled: styled.rows, edited },
         );
         await control.eval(`_zb = ed.buffers.get('zeta.txt')\n_zb.replace(0, 1, '')\n_zb.saved_tick = _zb.tick\ned.options.tabs = False\ned.show(ed.buffers.visit(_wd / 'alpha' / 'alpha.txt'), focus=True)`);

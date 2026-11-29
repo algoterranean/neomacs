@@ -25,21 +25,48 @@ _SCANNED, _RULE = b"\x02", b"\x01"  # whose a character of a line is, once it ha
 PRIORITY = -10  # below spans, so a search match or a selection shows over it
 CACHE_LINES = 4096
 TREE_PRIORITY = -1000
-# The captures of a highlights query that are shown, each with the face of the same name.
+# The captures of a highlights query that are shown, each with the face of
+# the same name.  A capture with dots in it (`function.method`) is shown in
+# the face of its longest prefix that is here (doc/THEMES.md T10), so a query
+# may say more than there are faces for.
 TREE_FACES = frozenset(
     {
         "comment",
+        "comment.doc",
         "string",
+        "string.escape",
+        "string.regexp",
         "number",
         "constant",
         "keyword",
         "function",
         "type",
         "decorator",
+        "variable",
+        "builtin",
+        "preprocessor",
+        "operator",
+        "punctuation",
+        "property",
+        "attribute",
+        "tag",
+        "heading",
         "bold",
         "italic",
     }
 )
+
+
+def tree_face(capture: str) -> str | None:
+    """The face a capture of a highlights query is shown in, if it is shown."""
+    name = capture
+    while name not in TREE_FACES:
+        name, dot, _ = name.rpartition(".")
+        if not dot:
+            return None
+    return name
+
+
 # Captures that are shown in a face of another name.  `@embedded` is code
 # inside something else (what is computed in a template string): it is put
 # back in the default face, over the string's, and what is in it is
@@ -201,7 +228,8 @@ def _from_tree(captures: list[tuple[int, int, str, int]], start: int, end: int) 
     found: list[Decoration] = []
     for a, b, name, pattern in captures:
         embedded = name in TREE_ALIASES
-        if not embedded and name not in TREE_FACES:
+        face = TREE_ALIASES.get(name) or tree_face(name)
+        if face is None:
             continue
         # How many embeddings it is in; an embedding counts itself, and sits
         # just under what is in it.
@@ -210,7 +238,7 @@ def _from_tree(captures: list[tuple[int, int, str, int]], start: int, end: int) 
         # (The patterns of a language inside another are numbered after its own.)
         within = 0 if embedded else 1 + min(pattern, TREE_LEVEL_STEP - 2)
         priority = TREE_PRIORITY + level * TREE_LEVEL_STEP + within
-        found.append((max(a, start), min(b, end), TREE_ALIASES.get(name) or name, priority))
+        found.append((max(a, start), min(b, end), face, priority))
     return found
 
 

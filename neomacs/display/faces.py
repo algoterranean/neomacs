@@ -28,11 +28,21 @@ BASE: dict[str, Attrs] = {
 themes: dict[str, Any] = globals().get("themes", {})
 DEFAULT_THEME = "dark"
 
-# Faces the frontend draws with on its own account, sent as `ui_faces`.
+# Faces the frontend draws with on its own account, sent as `ui_faces`
+# (doc/THEMES.md 5.7): the text's own, then what is around it.
 UI_FACES = (
-    "selection", "cursor", "gutter", "placeholder", "modeline", "modeline-bar",
-    "popup", "popup-selected", "toast", "chrome-border", "divider", "accent", "scrollbar",
-    "error", "warning", "added", "metabar", "sidebar", "statusbar",
+    "selection", "cursor", "gutter", "placeholder", "error", "warning", "added", "info",
+    "link", "dim",
+    "modeline", "modeline-bar",
+    "metabar", "sidebar", "sidebar-heading", "statusbar", "tabbar", "tab", "tab-active",
+    "hover", "list-selected", "input", "button", "accent", "chrome-border", "divider",
+    "scrollbar",
+    "git-modified", "git-staged", "git-untracked", "git-conflicted", "git-deleted",
+    "git-renamed", "git-ignored",
+    "hue-red", "hue-orange", "hue-yellow", "hue-green", "hue-cyan", "hue-blue",
+    "hue-magenta", "hue-grey",
+    "popup", "popup-selected", "popup-note", "prompt", "toast", "shadow",
+    "media-backdrop",
 )  # fmt: skip
 
 

@@ -505,10 +505,12 @@ buffer; kill the socket and recover.
   because `face_define` rewrites rules. What the frontend draws around the
   text follows the same way. The engine names a face for each part
   (`ui_faces`), and the page sets a custom property from each on the root
-  element: `--nm-bg`, `--nm-fg`, `--nm-surface`, `--nm-selected`,
-  `--nm-raised`, `--nm-border`, `--nm-divider`, `--nm-accent`,
-  `--nm-scroll`, `--nm-error`, `--nm-warning`. The stylesheet has no colour
-  of its own left except as the fallback of one of these. `color-scheme` is
+  element (`--nm-bg`, `--nm-sidebar`, `--nm-hover`, `--nm-git-modified`,
+  `--nm-button`): the table is in `theme.ts`, and the faces are those of
+  `doc/THEMES.md` 5. The stylesheet has no colour of its own, not even as
+  a fallback: the engine sends every face. What is left to an opacity is a
+  state and not a colour (a button that cannot be pressed, a tab being
+  dragged, the icons of the meta bar that are off). `color-scheme` is
   set to light or dark by how bright the background is, for what the
   browser draws itself. A change of theme touches no element and rebuilds
   nothing.

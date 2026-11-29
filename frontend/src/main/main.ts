@@ -2,7 +2,7 @@
 // It also holds what a sandboxed page may not: the clipboard, native menus and
 // dialogs, and the files behind image resources (FRONTEND 3, 8.4, 9, 10).
 
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net as electronNet, protocol, screen, shell as systemShell, type WebContents } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net as electronNet, protocol, screen, shell as systemShell, type WebContents } from "electron";
 import { createReadStream, existsSync, mkdtempSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
@@ -193,7 +193,9 @@ function createWindow(file: string | null): WindowState {
     height: kept.height,
     ...(first && kept.x !== undefined && kept.y !== undefined ? { x: kept.x, y: kept.y } : {}),
     show: !smoke,
-    backgroundColor: "#1e1e1e",
+    // Before the engine has sent a theme: the ground of the editor's own dark
+    // or light one, by what the system is set to.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#1e1e1e" : "#ffffff",
     // On macOS the meta bar is the title bar: the window's own is hidden and
     // its buttons sit inset at the bar's left (WORKSPACE 5.2).
     ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset" as const } : {}),

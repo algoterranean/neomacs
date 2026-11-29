@@ -276,3 +276,19 @@ def test_colours() -> None:
     assert themes.contrast("#777777", "#ffffff") == pytest.approx(4.48, abs=0.01)
     assert themes.readable("#ffff00") == "#000000" and themes.readable("#000080") == "#ffffff"
     assert themes.blend("#ffffff", "#000000", 0.5) == "#808080"
+
+
+def test_a_capture_with_dots_is_shown_in_the_face_of_its_longest_prefix() -> None:
+    # (THEMES T10.)
+    from neomacs.syntax.highlight import TREE_FACES, _from_tree, tree_face
+
+    assert tree_face("function") == "function"
+    assert tree_face("function.method.call") == "function"
+    assert tree_face("string.escape") == "string.escape"
+    assert tree_face("string.special.symbol") == "string"
+    assert tree_face("comment.doc.block") == "comment.doc"
+    assert tree_face("nothing.known") is None and tree_face("spell") is None
+    found = _from_tree([(0, 4, "keyword.control", 0), (5, 9, "nonesuch", 1)], 0, 20)
+    assert [(a, b, face) for a, b, face, _ in found] == [(0, 4, "keyword")]
+    # Every face a capture can be shown in is one that every theme has.
+    assert set(themes.raw("base").faces) >= TREE_FACES - {"bold", "italic"}

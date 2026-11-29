@@ -221,7 +221,7 @@ decides how it looks on screen.
 | `["message", runs, kind]` | A transient message for the user. `kind` is `info`, `warning`, `error`, or `keys` for a pending key sequence or prefix argument. The UI chooses where to show it. |
 | `["title", text]`, `["bell"]`, `["busy", bool]` | Window title, alert, busy indicator. |
 | `["reset"]` | Discard everything held for this frame: faces, resources, layout, lines. First event of a full state sync (4.6). |
-| `["ui_faces", names]` | The face ids for what the frontend draws on its own account: `selection`, `cursor`, `gutter`, `placeholder`, `modeline`, and for what a graphical frontend draws around the text: `popup`, `popup-selected`, `toast`, `chrome-border`, `divider`, `accent`, `scrollbar`, `error`, `warning`. Sent on attach and when the theme changes. A frontend uses the ones it has a use for. |
+| `["ui_faces", names]` | The face ids for what the frontend draws on its own account: `selection`, `cursor`, `gutter`, `placeholder`, `modeline`, and for what a graphical frontend draws around the text: the regions of the workbench, tabs, lists, fields and buttons, the states of a file in git, popups and notices. The names are `UI_FACES` in `neomacs/display/faces.py`, and what each is for is in `doc/THEMES.md` 5. Sent on attach and when the theme changes. A frontend uses the ones it has a use for. |
 | `["flush", seq]` | End of batch. `seq` increases by one per batch, per frame. |
 
 A line is `[attrs, runs]`. `attrs` holds paragraph-level properties

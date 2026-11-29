@@ -18,17 +18,18 @@ export interface Icon {
   letters?: string;
 }
 
-// Colours that read on a dark ground and on a light one.
-const BLUE = "#4d9de0";
-const YELLOW = "#d0a215";
-const ORANGE = "#e07a3f";
-const RED = "#e05252";
-const GREEN = "#4caf6a";
-const TEAL = "#2aa198";
-const PURPLE = "#a074d8";
-const PINK = "#d66aa6";
-const GREY = "#8a94a3";
-const FOLDER = "#c8a35a";
+// The theme's hues (doc/THEMES.md 5.4), as the custom properties that
+// `theme.ts` sets from the faces `hue-red` and the rest.
+const BLUE = "var(--nm-hue-blue)";
+const YELLOW = "var(--nm-hue-yellow)";
+const ORANGE = "var(--nm-hue-orange)";
+const RED = "var(--nm-hue-red)";
+const GREEN = "var(--nm-hue-green)";
+const TEAL = "var(--nm-hue-cyan)";
+const PURPLE = "var(--nm-hue-magenta)";
+const PINK = "color-mix(in srgb, var(--nm-hue-magenta) 60%, var(--nm-hue-red))";
+const GREY = "var(--nm-hue-grey)";
+const FOLDER = "color-mix(in srgb, var(--nm-hue-yellow) 60%, var(--nm-hue-orange))";
 
 const letters = (text: string, colour: string): Icon => ({ shape: "letters", colour, letters: text });
 const plain = (shape: Shape, colour: string | null = null): Icon => ({ shape, colour });
