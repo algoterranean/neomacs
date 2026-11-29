@@ -225,7 +225,9 @@ class Dispatcher:
             self._holder = None
             self.lane.release()
             if frame.id in self.editor.frames:
-                self.editor.message("Quit", frame=frame)
+                # As any cancelled command: a count typed for it does not
+                # pass to the next one.
+                self._quit(frame)
             self.editor.update_frames()
 
     # -- keys ---------------------------------------------------------------

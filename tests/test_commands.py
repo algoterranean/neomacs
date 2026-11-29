@@ -389,6 +389,21 @@ def test_a_command_cancelled_before_its_first_step_gives_the_lane_back(ui: Headl
     assert text(ui) == "ok"
 
 
+def test_a_count_does_not_outlive_the_command_cancelled_before_its_first_step(
+    ui: HeadlessUI,
+) -> None:
+    ui.type("abcdefgh")
+    ui.keys("C-a", "C-u", "4")
+    ui.eval(CANCEL_THE_NEXT_COMMAND_BEFORE_IT_STARTS)
+    ui.client.notify("input.key", "C-f")
+    ui.idle(timeout=3)
+    assert (
+        ui.client.eval("next(iter(ed.frames.values())).prefix") == "None" and ui.message == "Quit"
+    )
+    ui.keys("C-f")  # one character, not four
+    assert ui.client.eval("next(iter(ed.frames.values())).focus.cursor.pos") == "1"
+
+
 def test_a_called_command_cancelled_before_its_first_step_is_answered(ui: HeadlessUI) -> None:
     ui.eval(CANCEL_THE_NEXT_COMMAND_BEFORE_IT_STARTS)
     with pytest.raises(RemoteError, match="cancelled"):

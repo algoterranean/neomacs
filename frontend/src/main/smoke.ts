@@ -147,7 +147,9 @@ export async function runSmoke(
     );
     await ask("engineIdle", () => current.call("engine.idle", 2));
     const child = shell.engine();
-    if (child !== null && process.platform !== "win32") {
+    // Only an engine that has been told what to do with the signal: any other
+    // would be ended by it, and say nothing.
+    if (child !== null && child === writesStacks && process.platform !== "win32") {
       try {
         child.process.kill("SIGUSR1"); // see `stacksOnSignal` below
         await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -159,9 +161,15 @@ export async function runSmoke(
     return found;
   };
   // The engine writes where each of its threads is when it is sent SIGUSR1.
-  const stacksOnSignal =
-    "import faulthandler as _fh, signal as _sig\n" +
-    "if hasattr(_sig, 'SIGUSR1'): _fh.register(_sig.SIGUSR1, all_threads=True)";
+  let writesStacks: ReturnType<Shell["engine"]> = null;
+  const stacksOnSignal = async (c: { eval: (source: string) => Promise<unknown> }) => {
+    const asked = shell.engine();
+    await c.eval(
+      "import faulthandler as _fh, signal as _sig\n" +
+        "if hasattr(_sig, 'SIGUSR1'): _fh.register(_sig.SIGUSR1, all_threads=True)",
+    );
+    writesStacks = asked;
+  };
 
   const timer = setTimeout(() => {
     void stalled()
@@ -173,8 +181,9 @@ export async function runSmoke(
   }, Number(process.env["NEOMACS_SMOKE_TIMEOUT"] ?? "300") * 1000);
 
   try {
+    // Before the first wait, so that a run which stops at once can say where too.
+    await stacksOnSignal(control);
     await limited("the first frame to attach", () => whenAttached(state as never));
-    await control.eval(stacksOnSignal);
     const frame = state.frame as number;
     const win = `ed.frames[${frame}].window`;
 
@@ -2513,7 +2522,7 @@ export async function runSmoke(
     }
     const started = shell.control();
     const fresh = started === null ? null : limitedControl(started);
-    await fresh?.eval(stacksOnSignal);
+    if (fresh !== null) await stacksOnSignal(fresh);
     await fresh?.call("engine.idle", 10);
     await frames(6);
     // The new engine found what the dead one left, and said so unasked.
