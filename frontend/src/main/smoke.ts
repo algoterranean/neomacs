@@ -55,9 +55,12 @@ function bigFile(): string {
   return file;
 }
 
+/** A wait that went on past its limit: the run stops there and says where. */
+class Stalled extends Error {}
+
 export async function runSmoke(
   state: State,
-  control: Control,
+  engineControl: Control,
   whenAttached: (state: never) => Promise<void>,
   shell: Shell,
 ): Promise<number> {
@@ -67,7 +70,32 @@ export async function runSmoke(
     results[name] = detail === undefined ? ok : { ok, detail };
     if (!ok) failures.push(name);
   };
-  const js = <T>(code: string) => state.window.webContents.executeJavaScript(code, true) as Promise<T>;
+
+  // Every wait on the page or the engine has a limit of its own, and the run
+  // remembers which wait it is in.  A run that stops (ALG-12) then fails in
+  // seconds and says where, not twenty minutes later without a word.
+  const waitLimit = Number(process.env["NEOMACS_SMOKE_WAIT"] ?? "60") * 1000;
+  let doing = "starting";
+  const within = <T>(ms: number, what: string, promise: Promise<T>): Promise<T> => {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Stalled(`no answer in ${ms / 1000} s: ${what}`)), ms);
+    });
+    return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+  };
+  const limited = <T>(what: string, start: () => Promise<T>): Promise<T> => {
+    doing = what.replace(/\s+/g, " ").slice(0, 300);
+    return within(waitLimit, doing, start());
+  };
+  const limitedControl = (c: Control) => ({
+    call: (method: string, ...params: unknown[]) =>
+      limited(`engine ${method} ${JSON.stringify(params)}`, () => c.call(method, ...params)),
+    eval: (source: string) => limited(`engine.eval ${source}`, () => c.eval(source)),
+    notify: (method: string, ...params: unknown[]) => c.notify(method, ...params),
+  });
+  const control = limitedControl(engineControl);
+  const pageJs = <T>(code: string) => state.window.webContents.executeJavaScript(code, true) as Promise<T>;
+  const js = <T>(code: string) => limited(`page ${code}`, () => pageJs<T>(code));
   const snap = () => js<Snapshot>("window.neomacsDebug.snapshot()");
   const frames = (n: number) => js<void>(`window.neomacsDebug.frames(${n})`);
   // Keys pressed through Chromium take a while to reach the page.  `settle`
@@ -91,13 +119,62 @@ export async function runSmoke(
     if (!s.view) throw new Error("no view is mounted");
     return s.view;
   };
+
+  // What can be found out about a run that has stopped: which wait it was in,
+  // whether the page and the engine still answer, what each has in hand, and
+  // where every thread of the engine is.  Nothing here waits for long, and
+  // nothing here is allowed to fail.
+  const stalled = async (): Promise<Record<string, unknown>> => {
+    const found: Record<string, unknown> = { doing, keysPressed };
+    const ask = async (name: string, start: () => Promise<unknown>) => {
+      try {
+        found[name] = await within(5000, name, start());
+      } catch (error) {
+        found[name] = `failed: ${String(error)}`;
+      }
+    };
+    await ask("page", () =>
+      pageJs(`(() => { const s = window.neomacsDebug.snapshot(); return { keys: s.input.keys,
+        prompt: s.chrome.prompt, promptText: s.chrome.promptText, message: s.chrome.message,
+        hidden: document.hidden, focused: document.hasFocus(), active: document.activeElement?.className ?? null }; })()`),
+    );
+    await ask("pageFrame", () => pageJs("window.neomacsDebug.frames(1).then(() => true)"));
+    const current = shell.control() ?? engineControl;
+    await ask("engine", () =>
+      current.eval(
+        "(ed.dispatcher.busy, {k: f.busy for k, f in ed.frames.items()}, len(ed.idle_requests), ed.debugger.resuming)",
+      ),
+    );
+    await ask("engineIdle", () => current.call("engine.idle", 2));
+    const child = shell.engine();
+    if (child !== null && process.platform !== "win32") {
+      try {
+        child.process.kill("SIGUSR1"); // see `stacksOnSignal` below
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      } catch {
+        // gone already
+      }
+    }
+    found["engineLog"] = child?.log() ?? null;
+    return found;
+  };
+  // The engine writes where each of its threads is when it is sent SIGUSR1.
+  const stacksOnSignal =
+    "import faulthandler as _fh, signal as _sig\n" +
+    "if hasattr(_sig, 'SIGUSR1'): _fh.register(_sig.SIGUSR1, all_threads=True)";
+
   const timer = setTimeout(() => {
-    console.log("SMOKE-RESULT " + JSON.stringify({ ok: false, failures: ["timed out"], results }));
-    process.exit(1);
+    void stalled()
+      .then((found) => (results["stalled"] = found))
+      .finally(() => {
+        console.log("SMOKE-RESULT " + JSON.stringify({ ok: false, failures: ["timed out"], results }));
+        process.exit(1);
+      });
   }, Number(process.env["NEOMACS_SMOKE_TIMEOUT"] ?? "300") * 1000);
 
   try {
-    await whenAttached(state as never);
+    await limited("the first frame to attach", () => whenAttached(state as never));
+    await control.eval(stacksOnSignal);
     const frame = state.frame as number;
     const win = `ed.frames[${frame}].window`;
 
@@ -676,7 +753,7 @@ export async function runSmoke(
     const shot = async (name: string) => {
       if (!shotDir) return;
       await frames(4);
-      writeFileSync(path.join(shotDir, `${name}.png`), (await contents.capturePage()).toPNG());
+      writeFileSync(path.join(shotDir, `${name}.png`), (await limited(`a picture of the page: ${name}`, () => contents.capturePage())).toPNG());
     };
     check("f3.claims_panels", (await pyText(`${fr}.draws_panels`)) === "True");
 
@@ -1063,7 +1140,8 @@ export async function runSmoke(
       await new Promise((resolve) => setTimeout(resolve, 50));
       second = [...shell.windows.values()].find((w) => w.window !== state.window);
     }
-    const js2 = <T>(code: string) => (second as { window: BrowserWindow }).window.webContents.executeJavaScript(code, true) as Promise<T>;
+    const js2 = <T>(code: string) =>
+      limited(`second window ${code}`, () => (second as { window: BrowserWindow }).window.webContents.executeJavaScript(code, true) as Promise<T>);
     const secondFrame = second?.frame ?? -1;
     await control.eval(`ed.frames[${secondFrame}].window.show(_k)`);
     await control.call("engine.idle", 10);
@@ -2433,7 +2511,9 @@ export async function runSmoke(
     for (let i = 0; i < 200 && (shell.engineRestarts === 0 || state.frame === null || shell.engine() === oldEngine); i++) {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    const fresh = shell.control();
+    const started = shell.control();
+    const fresh = started === null ? null : limitedControl(started);
+    await fresh?.eval(stacksOnSignal);
     await fresh?.call("engine.idle", 10);
     await frames(6);
     // The new engine found what the dead one left, and said so unasked.
@@ -2461,6 +2541,7 @@ export async function runSmoke(
     );
   } catch (error) {
     failures.push(`exception: ${String(error)}`);
+    if (error instanceof Stalled) results["stalled"] = await stalled();
   }
   clearTimeout(timer);
   console.log("SMOKE-RESULT " + JSON.stringify({ ok: failures.length === 0, failures, results }));
