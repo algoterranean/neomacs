@@ -1,0 +1,111 @@
+# Search everything: one field for finding and doing
+
+Status: built (ALG-19). Section 9 says what was built and what was not.
+
+The ticket: the field in the meta bar ran `M-x`. It is to be a global
+"apropos" instead: type a few letters, and open, run or view a project, a
+file of the project, a buffer, a command, a variable, a setting, a piece of
+help, what belongs to the buffer's mode, or a key binding. Results that
+were used recently or often come first.
+
+## 1. What is there already
+
+- A prompt with candidates under it (ENGINE 7.5): `Minibuffer` with a
+  `Completer`. A candidate has a text, an annotation and a value. `M-x`,
+  `buffers.switch`, `project.switch` and `files.find` are each one prompt
+  over one kind of thing.
+- Help: `describe_command`, `describe_option`, `describe_key`, and
+  `apropos`, which lists what matches a regular expression in a buffer.
+- The settings view (`doc/SETTINGS.md`), which has a search of its own.
+- A prompt's history is the texts typed, for the session. Nothing records
+  what was chosen, or how often.
+
+## 2. Decisions
+
+| # | Decision | Reason |
+|---|---|---|
+| S1 | One command, `apropos.search`, opens a prompt labelled `Search: `. The field in the meta bar runs it, and so does `s-p`. `M-x` stays as it is. | The ticket asks for the field to change. `M-x` is in people's fingers, and is a narrower thing: commands only. |
+| S2 | The engine finds, ranks and acts. A frontend shows the prompt and its candidates as it shows any. | Every frontend gets it, the terminal's included, with no new protocol. |
+| S3 | A result is an **item**: a kind, an identity, a text to match and show, a note, and what choosing it does. Each kind has a **source** that lists its items. | New kinds are a source more, and an extension can add one. |
+| S4 | With nothing typed, the list is what was used, most used and most recent first, then the buffers and the projects. | An empty field is a way back to what one was doing. |
+| S5 | A first character narrows the search to one kind (section 4). Help and key bindings are found only so, or by a query that can only mean them. | Every command has help and most have a key: listed three times each, nothing else would be seen. |
+| S6 | Order: an exact match; then what has been used, by how much and how lately; then how well the text matches; then the kind; then the shorter text. | The ticket: used results are higher. An exact match is what was typed, and outranks habit. |
+| S7 | Use is counted for each item, and decays: a use is worth half after 14 days. Kept in `apropos.json` in the data directory, at most 2,000 items. | "Recently or most often" is one number so, and an old habit fades. |
+| S8 | A thing is listed once. A file that a buffer is visiting is listed as the buffer. A command of the buffer's mode is listed as that mode's, not as a command also. | Fewer lines to read for the same things. |
+
+## 3. The kinds
+
+| Kind | The items | Choosing one |
+|---|---|---|
+| project | Every project in the list. | Shows it. |
+| buffer | Every buffer, with its project where that is not the one on show. | Shows it. |
+| file | The files of the project on show: what git lists there (tracked, and new but not ignored), or with no repository, what is under the root, less hidden directories and those nobody means (`node_modules`, `__pycache__`, `.venv`). At most 20,000. | Visits it. |
+| command | Every command, with its key and its summary. | Runs it. |
+| mode | The commands and the options that the buffer's modes define: its major mode's, its minor modes', the global ones'. | A command is run. An option is shown as a setting is. |
+| setting | Every option, with its value here. | Opens the settings view with that setting found, in a frontend that has the view; shows the option's help in one that has not. |
+| local | What is this buffer's own: each option whose value here comes from the buffer, its mode or its project, and each of the buffer's local variables that is not private (a name with no `_` before it). | Shows it in the help buffer: the value, and where it comes from. |
+| help | The documentation of every command and option. | Shows it in the help buffer. |
+| key | Every key sequence bound where the cursor is, with the command it runs. | Runs the command. |
+
+"Global variables" in the ticket are the options: this editor has no other
+kind of variable that is meant to be set. "Buffer-local variables" are the
+options a buffer overrides and its `locals`.
+
+## 4. Narrowing to a kind
+
+| Typed first | Searches |
+|---|---|
+| `>` | commands, and the mode's |
+| `@` | projects |
+| `/` | files |
+| `#` | buffers |
+| `=` | settings, and what is local to the buffer |
+| `?` | help |
+| `^` | key bindings |
+
+Without one, every kind is searched but help and keys. A key binding is
+also found by a query that is written as a key is: one with a modifier and
+a hyphen (`C-x`, `M-`, `s-p`) or that starts with `<`.
+
+## 5. Matching and order
+
+A query is words. An item matches when every word is in its text, whatever
+the case. How well, best first:
+
+1. the text is the query;
+2. the text starts with it;
+3. every word starts a part of the text (after a space or one of `. _ - /`);
+4. every word is somewhere in the text;
+5. every word is in the text and the note together (a command's summary, an
+   option's documentation).
+
+The order of the list is S6: exact; used; quality; kind (project, buffer,
+file, mode, command, setting, local, help, key); length; alphabet. Fifty
+are shown.
+
+## 6. Use
+
+- Choosing an item counts as a use of it. The count is a score: each use
+  adds 1, and the score halves every 14 days.
+- An item is known by its kind and its identity: a command's name, a
+  file's full path, a project's root, a buffer's name.
+- The scores are read when the editor starts and written when an item is
+  chosen. A file that cannot be read is passed over; one that cannot be
+  written is said once.
+- `apropos.forget` empties them.
+
+## 7. Protocol
+
+None is new. The prompt is a prompt, and a candidate's annotation is its
+kind and its note. The `settings` event gains `find`: the name of a setting
+for the view to search for when it opens (an addition; `doc/SETTINGS.md`).
+
+## 8. Stages
+
+1. The engine: items, sources, order, use, the command.
+2. The Electron frontend: the field in the meta bar, and the settings view
+   finding a setting.
+
+## 9. What was built
+
+Filled in when it was (see the end of this file).
