@@ -341,7 +341,7 @@ One strip across the bottom of the frame.
 
 | Left | Middle | Right |
 |---|---|---|
-| project name; branch with ahead and behind; running tasks with their progress | the latest message; keys typed so far | line and column; selection count; mode; encoding; line ending |
+| project name; branch with ahead and behind; running tasks with their progress | the latest message; keys typed so far | line and column; selection count; mode; the tree-sitter icon, for code; encoding; line ending |
 
 - The right-hand part describes the focused window. The same facts stay in
   that window's modeline (W4): the modeline is what tells two windows apart
@@ -350,6 +350,13 @@ One strip across the bottom of the frame.
   of the status bar. Warnings and errors still raise a toast.
 - Clicking the branch focuses the git panel; clicking the position runs
   `goto_line`; clicking the mode runs a prompt to choose one.
+- The tree-sitter icon follows the mode when the buffer is of source code
+  (its mode is a `ProgMode`, or names a grammar). It is a small parse tree:
+  in colour while the buffer is read from a tree-sitter parse tree, and
+  greyed while it is read from the mode's syntax table. Clicking it runs
+  `syntax.toggle_tree_sitter`, which changes which for that buffer. Its
+  tooltip says why a tree is off. Where the mode names no grammar there is
+  nothing to turn on: it is greyed and is not a button.
 
 ## 6. Protocol
 
@@ -363,7 +370,7 @@ Engine to frontend, in `redraw`:
 |---|---|
 | `["regions", {name: {"shown": bool, "width": ems}}]` | Which regions are shown: `meta`, `project`, `details`, `options`, `status`, and `bottom` for the bottom panel. The sidebars have a width. |
 | `["workspaces", [{"id", "name", "root", "current", "unsaved", "folders", "git_folded"}]]` | The project list, in order. `folders` is the directories open in the project's file tree, as a frontend last reported them: a frontend that has not shown the project yet opens those. `git_folded` is the sections folded in its git panel, kept in the same way. |
-| `["status", left, right]` | The status bar's items at each end: `{"text", "command", "title"}`, the last two optional. Clicking an item with a `command` runs it. The middle of the bar is the `message` events there have always been. |
+| `["status", left, right]` | The status bar's items at each end: `{"text", "command", "title"}`, the last two optional. Clicking an item with a `command` runs it. An item may also have `icon`, the name of a picture to draw in place of the text (`tree-sitter` is the only one), and with it `on`: in colour if true, greyed if not. A frontend that draws no pictures shows the text. The middle of the bar is the `message` events there have always been. |
 | `["git", {"top", "branch", "head", "upstream", "ahead", "behind", "staged", "changes", "untracked", "conflicted", "head_subject", "upstream_subject", "recent", "stashes", "unpulled", "unpushed"} or null]` | The repository the current project is in; `null` when it is in none, or git has not answered yet. Each of the first four lists is of `{"path", "state"}`, the path from the repository's `top`; a state is `modified`, `added`, `deleted`, `renamed`, `copied`, `untracked` or `conflicted`. `recent`, `unpulled` and `unpushed` are lists of commits, newest first: `{"hash", "subject", "refs"}`, where `hash` is abbreviated and each of `refs` is `{"name", "kind"}` with a kind of `current`, `local`, `remote`, `remote-head` or `tag`. `stashes` is a list of `{"ref", "subject"}`. |
 | `["files_changed", workspace]` | Listings the frontend holds for this project may be out of date: ask again. |
 
@@ -897,3 +904,33 @@ Built as section 9 describes, with these details.
   window's files restored in the engine that replaces it.
 - **Not verified:** quitting and starting the real application by hand;
   a session of many hundreds of files; anything on Linux or Windows.
+
+### The tree-sitter icon (ALG-24)
+
+- **What the engine says.** `workbench.describe_status` adds one item
+  after the mode: `{"text": "TS", "icon": "tree-sitter", "on": bool}`, with
+  a `command` if the mode names a grammar. The three cases come from
+  `BufferSyntax.tree_state`: `on`; `off`, with the reason (the option
+  `tree_sitter` is `never`, the lock, or what went wrong when the grammar
+  was loaded); and `none`, for a mode with no grammar.
+- **The toggle** is `syntax.toggle_tree_sitter`. Off sets the buffer's own
+  `tree_sitter` to `never`. On takes that value away again, so that the
+  buffer follows the wider setting; if that is `never` too, it sets the
+  buffer's own to `auto`. If there is still no tree, the error says why
+  (a grammar that is not built names `grammars.install`).
+- **The lock is asked about.** On a free-threaded Python whose lock is
+  off, `auto` does not load the parser (ENGINE 5.9), so the icon is greyed
+  from the start. A click there asks first, since the lock comes back for
+  the whole editor until it is restarted. "Yes" sets the buffer's own
+  `tree_sitter` to `always`, and the other buffers that were waiting on
+  the lock get their trees too: nothing is saved by their doing without.
+  "No" loads nothing.
+- **Off is still a button,** whatever the reason. A reason may have gone
+  since it was recorded (a grammar was built, the parser was loaded for
+  another buffer), and a click finds out.
+- **The colour** is the theme's green hue mixed a quarter of the way
+  towards the status bar's text, so that it shows on a bar of any colour.
+  Greyed is the bar's text at 45%.
+- **Nothing is said in `*messages*` for `never`.** A buffer whose tree is
+  off by the option used to log "No parse tree for … ()" with no reason
+  in the brackets. It logs nothing now: the user asked for it.

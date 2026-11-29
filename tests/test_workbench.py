@@ -59,7 +59,8 @@ def test_a_frontend_that_draws_the_workbench_is_told_what_is_in_it(ui: HeadlessU
     ]  # fmt: skip
     left, right = ui.model.status
     assert texts(left) == [meta["name"]] and left[0]["command"] == "project.switch"
-    assert texts(right) == ["Ln 1, Col 1", "Python", "UTF-8", "LF"]
+    # `*scratch*` is Python: after its mode is the tree-sitter item, as text here.
+    assert texts(right) == ["Ln 1, Col 1", "Python", "TS", "UTF-8", "LF"]
     assert right[0]["command"] == "goto_line"
 
 
@@ -239,6 +240,121 @@ def test_the_bar_describes_the_view_with_the_keyboard_and_a_click_acts_there(
         ui.client.notify("ui.status", side, index)
     ui.idle()
     assert ui.prompt is None
+
+
+def tree_item(ui: HeadlessUI) -> dict[str, Any] | None:
+    ui.idle()
+    found = [item for item in ui.model.status[1] if item.get("icon") == "tree-sitter"]
+    return found[0] if found else None
+
+
+def test_a_buffer_of_code_has_a_tree_sitter_item_in_the_status_bar(
+    ui: HeadlessUI, tmp_path: Path
+) -> None:
+    for name in ("notes.txt", "setup.ini", "code.py"):
+        (tmp_path / name).write_text("x = 1\n")
+    # Text that is not code has no such item.
+    ui.open(tmp_path / "notes.txt")
+    assert tree_item(ui) is None
+    # Code in a mode that names no grammar: the item is there, off, and is
+    # not a button, since there is nothing to turn on.
+    ui.open(tmp_path / "setup.ini")
+    item = tree_item(ui)
+    assert item == {
+        "text": "TS",
+        "title": "Tree-sitter: not available (its mode has no grammar)",
+        "icon": "tree-sitter",
+        "on": False,
+    }
+    assert texts(ui.model.status[1])[-4:-2] == ["INI", "TS"]  # it follows the mode
+    ui.client.notify("ui.status", "right", ui.model.status[1].index(item))
+    ui.idle()
+    assert value(ui, "_f.window.buffer.option_values") == {}
+    # A mode that names one, with the parser turned off: off, and a button.
+    ui.eval("ed.options.tree_sitter = 'never'")
+    ui.open(tmp_path / "code.py")
+    item = tree_item(ui)
+    assert item is not None
+    assert (item["on"], item["command"]) == (False, "syntax.toggle_tree_sitter")
+    assert item["title"] == (
+        "Tree-sitter: off (the option tree_sitter is 'never'). Click to turn it on"
+    )
+
+    def click() -> None:
+        found = tree_item(ui)
+        assert found is not None
+        ui.client.notify("ui.status", "right", ui.model.status[1].index(found))
+        ui.idle()
+
+    # A click turns it on for this buffer alone.
+    click()
+    ui.eval("from neomacs.syntax import tree as _tm")
+    kept = "auto"
+    if value(ui, "_tm.why_not('auto') is not None"):
+        # On a Python whose lock is off, loading the parser would turn it on
+        # again for the whole editor: that is asked, and "no" loads nothing.
+        assert ui.prompt is not None and ui.prompt.startswith("Loading tree-sitter turns")
+        ui.type("n")
+        ui.keys("<return>")
+        assert ui.message == "Tree-sitter was not loaded"
+        item = tree_item(ui)
+        assert item is not None and item["on"] is False and "command" in item
+        assert "global interpreter lock" in item["title"]
+        assert value(ui, "'tree_sitter' in __import__('sys').modules") is False
+        click()
+        ui.type("y")
+        ui.keys("<return>")
+        kept = "always"
+    assert ui.prompt is None
+    assert value(ui, "_f.window.buffer.option_values") == {"tree_sitter": kept}
+    loaded = value(ui, "_f.window.buffer.syntax.tree is not None")
+    item = tree_item(ui)
+    assert item is not None and item["on"] is loaded
+    # On or off, it stays a button: a parser that did not load may be tried again.
+    assert item["command"] == "syntax.toggle_tree_sitter"
+    if loaded:
+        assert item["title"] == "Tree-sitter: on. Click to use the mode's syntax table"
+        click()
+        item = tree_item(ui)
+        assert item is not None and item["on"] is False
+        assert value(ui, "_f.window.buffer.option_values") == {"tree_sitter": "never"}
+
+
+def test_a_parser_loaded_for_a_grammar_that_fails_still_serves_the_other_buffers(
+    ui: HeadlessUI, tmp_path: Path
+) -> None:
+    ui.eval("from neomacs.syntax import tree as _tm")
+    if not value(ui, "_tm.why_not('auto') is not None"):
+        pytest.skip("needs a Python whose lock is off, where the parser waits to be asked for")
+    (tmp_path / "code.py").write_text("import os\n")
+    (tmp_path / "data.json").write_text("{}\n")
+    ui.open(tmp_path / "code.py")
+    ui.eval("_py = _f.window.buffer")
+    assert value(ui, "_py.syntax.tree is None")  # waiting on the lock
+    # JSON's grammar is not to be had, whatever is installed here.
+    ui.eval(
+        "_real = _tm._language_handle\n"
+        "def _no_json(grammar):\n"
+        "    if grammar == 'json':\n"
+        "        raise LookupError('its grammar is not built')\n"
+        "    return _real(grammar)\n"
+        "_tm._language_handle = _no_json"
+    )
+    ui.open(tmp_path / "data.json")
+    item = tree_item(ui)
+    assert item is not None
+    ui.client.notify("ui.status", "right", ui.model.status[1].index(item))
+    ui.idle()
+    assert ui.prompt is not None and ui.prompt.startswith("Loading tree-sitter turns")
+    ui.type("y")
+    ui.keys("<return>")
+    assert ui.message == "No parse tree for json: LookupError: its grammar is not built"
+    if not value(ui, "'tree_sitter' in __import__('sys').modules"):
+        pytest.skip("tree-sitter is not installed")
+    # The parser is loaded and the lock is back: the Python buffer has no
+    # reason left to do without its tree, and looked again.
+    state, why = value(ui, "_py.syntax.tree_state()")
+    assert state == "on" or "global interpreter lock" not in why
 
 
 def test_a_click_on_the_bar_gives_up_a_search_in_a_place_of_its_own(tmp_path: Path) -> None:

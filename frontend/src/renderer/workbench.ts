@@ -77,6 +77,31 @@ function toggleIcon(icon: ToggleIcon): SVGSVGElement {
   return svg;
 }
 
+/** A parse tree, for tree-sitter: a root, two branches, and the leaves of
+ * one of them.  Drawn here, as the other icons are, and taken from nowhere. */
+function treeIcon(): SVGSVGElement {
+  const make = (tag: string, attrs: Record<string, string | number>) => {
+    const made = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attrs)) made.setAttribute(name, String(value));
+    return made;
+  };
+  const svg = make("svg", { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": "true", class: "nm-status-icon" }) as SVGSVGElement;
+  // Each node, and the node above it.
+  const nodes: [x: number, y: number, parent: number][] = [
+    [8, 2.8, -1], [4.2, 8, 0], [11.8, 8, 0], [1.9, 13.2, 1], [6.5, 13.2, 1], [11.8, 13.2, 2],
+  ]; // prettier-ignore
+  for (const [x, y, parent] of nodes) {
+    if (parent < 0) continue;
+    const [x1, y1] = nodes[parent] as [number, number, number];
+    svg.append(make("line", { x1, y1, x2: x, y2: y, class: "nm-status-icon-line" }));
+  }
+  for (const [cx, cy] of nodes) svg.append(make("circle", { cx, cy, r: 1.7, class: "nm-status-icon-node" }));
+  return svg;
+}
+
+/** The pictures a status item may ask for, by the name the engine gives. */
+const STATUS_ICONS: Record<string, () => SVGSVGElement> = { "tree-sitter": treeIcon };
+
 /** A gear: a ring with eight teeth. */
 function gearIcon(): SVGSVGElement {
   const svg = document.createElementNS(SVG, "svg");
@@ -444,7 +469,17 @@ export class Workbench {
       items.map((item, index) => {
         const command = item.command;
         const made = el(command ? "button" : "span", command ? "nm-status-item nm-status-button" : "nm-status-item");
-        made.textContent = item.text; // text, never markup
+        const icon = item.icon ? STATUS_ICONS[item.icon] : undefined;
+        if (icon) {
+          // A picture in place of the text: in colour if on, greyed if not.
+          made.append(icon());
+          made.classList.add("nm-status-pictured", item.on ? "nm-on" : "nm-off");
+          made.dataset.icon = item.icon;
+          made.setAttribute("aria-label", item.title || item.text);
+          if (command) made.setAttribute("aria-pressed", String(!!item.on));
+        } else {
+          made.textContent = item.text; // text, never markup
+        }
         if (item.title) made.title = item.title;
         if (command) {
           (made as HTMLButtonElement).type = "button";
@@ -499,6 +534,16 @@ export class Workbench {
       })),
       statusLeft: [...this.statusLeft.children].map((item) => item.textContent),
       statusRight: [...this.statusRight.children].map((item) => item.textContent),
+      // The items drawn as pictures: which, whether in colour, and whether a click does anything.
+      statusIcons: [...this.statusBar.querySelectorAll<HTMLElement>(".nm-status-pictured")].map((item) => ({
+        icon: item.dataset.icon ?? "",
+        on: item.classList.contains("nm-on"),
+        button: item.tagName === "BUTTON",
+        title: item.title,
+        colour: getComputedStyle(item).color,
+        opacity: Number(getComputedStyle(item).opacity),
+        rect: rect(item),
+      })),
     };
   }
 }

@@ -612,6 +612,45 @@ def test_the_parser_setting_is_obeyed_per_buffer_and_when_it_changes(
     assert value(ui, "_b.syntax.tree is not None and _b.syntax.tree.ensure() is not None") is True
 
 
+def test_the_toggle_turns_the_parser_off_and_on_for_one_buffer(ui: HeadlessUI, tree: bool) -> None:
+    if not tree:
+        pytest.skip("needs the grammar")
+    state = "(_b.syntax.tree_state(), _b.options.origin('tree_sitter'))"
+    assert value(ui, state) == (("on", "python"), ("global", "always"))
+    ui.call("syntax.toggle_tree_sitter")
+    assert value(ui, state) == (("off", "the option tree_sitter is 'never'"), ("buffer", "never"))
+    assert ui.message == "Tree-sitter is off in this buffer: its mode's syntax table is used"
+    assert faces_on(ui, 1)[0] == ("import", "keyword")  # the table highlighter took over
+    # A tree that is off because the user said so is not reported as missing.
+    logged = "[b.store.slice(0, len(b)) for b in ed.buffers if b.name == '*messages*'][0]"
+    assert "No parse tree" not in value(ui, logged)
+    # On again: what was said for the buffer is taken away, not added to.
+    ui.call("syntax.toggle_tree_sitter")
+    assert value(ui, state) == (("on", "python"), ("global", "always"))
+    assert ui.message == "Tree-sitter is on in this buffer"
+    # Off everywhere, the toggle turns it on here alone.
+    ui.eval("ed.options.tree_sitter = 'never'")
+    try:
+        assert value(ui, state) == (
+            ("off", "the option tree_sitter is 'never'"),
+            ("global", "never"),
+        )
+        ui.call("syntax.toggle_tree_sitter")
+        assert value(ui, state) == (("on", "python"), ("buffer", "auto"))
+    finally:
+        ui.eval("ed.options.tree_sitter = 'always'")
+
+
+def test_a_mode_with_no_grammar_has_nothing_to_toggle(ui: HeadlessUI, tmp_path: Path) -> None:
+    path = tmp_path / "setup.ini"
+    path.write_text("[a]\nb = 1\n")
+    ui.open(path)
+    assert value(ui, "_w.buffer.syntax.tree_state()") == ("none", "its mode has no grammar")
+    ui.call("syntax.toggle_tree_sitter")
+    assert ui.message == "INI mode has no tree-sitter grammar"
+    assert value(ui, "_w.buffer.option_values") == {}
+
+
 def test_without_a_highlight_query_the_table_highlights(ui: HeadlessUI, tree: bool) -> None:
     if not tree:
         pytest.skip("needs the grammar")

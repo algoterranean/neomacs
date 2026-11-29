@@ -1500,6 +1500,13 @@
    "since": "0.1"
   },
   {
+   "name": "neomacs.syntax.buffer.BufferSyntax.tree_state",
+   "kind": "method",
+   "signature": "(self) -> 'tuple[str, str]'",
+   "tier": "provisional",
+   "since": "0.1"
+  },
+  {
    "name": "neomacs.syntax.buffer.BufferSyntax.unit_at",
    "kind": "method",
    "signature": "(self, pos: 'int', name: 'str') -> 'tuple[int, int] | None'",

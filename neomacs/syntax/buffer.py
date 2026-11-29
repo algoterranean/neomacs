@@ -111,12 +111,32 @@ class BufferSyntax:
                 lang = tree_module.language(grammar, policy)
                 if lang is not None:
                     self._tree = BufferTree(self.buffer, grammar, lang)
-                else:
+                elif policy != "never":  # with "never" there is nothing to explain
                     _note_once(
                         f"No parse tree for {grammar} ({tree_module.failure(grammar)}); "
                         "the syntax table is used instead"
                     )
         return self._tree
+
+    @provisional("0.1")
+    def tree_state(self) -> tuple[str, str]:
+        """Whether the buffer is read from a parse tree, and a word about it.
+
+        ("on", the grammar) if it is.  ("off", why not) if its mode names a
+        grammar and there is no tree: the option `tree_sitter` says not to
+        have one, or the parser or the grammar could not be loaded.
+        ("none", why) if its mode names no grammar, so that there is nothing
+        to turn on."""
+        grammar = getattr(self.buffer.mode, "grammar", None)
+        if not grammar:
+            return "none", "its mode has no grammar"
+        if self.tree is not None:
+            return "on", str(grammar)
+        from neomacs.syntax import tree as tree_module
+
+        policy = str(self.buffer.options.get("tree_sitter", "auto"))
+        why = tree_module.why_not(policy) or tree_module.failure(grammar)
+        return "off", why or "its grammar could not be loaded"
 
     def reconsider_tree(self) -> None:
         """The `tree_sitter` option changed: decide again whether to have a tree."""
