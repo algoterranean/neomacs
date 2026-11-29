@@ -84,8 +84,10 @@ def test_the_manifest_pins_each_grammar_to_an_archive_and_its_checksum() -> None
     for name, pin in pinned.items():
         assert pin.url.startswith("https://github.com/"), name
         assert pin.version in pin.url and pin.url.endswith(".tar.gz"), name  # a tagged release
+        # The tag's own archive, or one its project published with the release.
+        assert "/archive/refs/tags/" in pin.url or "/releases/download/" in pin.url, name
         assert len(pin.sha256) == 64 and set(pin.sha256) <= set("0123456789abcdef"), name
-        assert pin.source.endswith("/src") and ".." not in pin.source, name
+        assert pin.source.split("/")[-1] == "src" and ".." not in pin.source, name
         assert pin.symbol == f"tree_sitter_{name}", name
     # Two grammars of one repository are of one archive.
     assert pinned["typescript"].sha256 == pinned["tsx"].sha256

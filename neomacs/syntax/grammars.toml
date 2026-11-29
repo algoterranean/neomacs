@@ -211,3 +211,80 @@ url = "https://github.com/ram02z/tree-sitter-fish/archive/refs/tags/3.7.0.tar.gz
 sha256 = "00234274eebcd0815bb3679b0ac82d96c69a61a9e4d7db9dd2ab34fc89010871"
 version = "3.7.0"
 source = "tree-sitter-fish-3.7.0/src"
+
+[objc]
+url = "https://github.com/tree-sitter-grammars/tree-sitter-objc/archive/refs/tags/v3.0.2.tar.gz"
+sha256 = "186d03ecb9ae41cde85efbe283dcbe67c277fff766a946f7efd6d51fee72370d"
+version = "3.0.2"
+source = "tree-sitter-objc-3.0.2/src"
+
+[r]
+url = "https://github.com/r-lib/tree-sitter-r/archive/refs/tags/v1.3.0.tar.gz"
+sha256 = "35dde81835046514f01c07e66d058c943bb44dd10823c04f7028374080b151dc"
+version = "1.3.0"
+source = "tree-sitter-r-1.3.0/src"
+
+[powershell]
+url = "https://github.com/airbus-cert/tree-sitter-powershell/archive/refs/tags/v0.26.6.tar.gz"
+sha256 = "ef50282d95bb66fac71e0ae65308358a5f4bd1da1606cb01149b201eb92c42c5"
+version = "0.26.6"
+source = "tree-sitter-powershell-0.26.6/src"
+
+[rst]
+url = "https://github.com/stsewd/tree-sitter-rst/archive/refs/tags/v0.2.0.tar.gz"
+sha256 = "0a295e4774b3b39ab3e55c09878c58480b78385f82017d3664e1ce22c7b8a937"
+version = "0.2.0"
+source = "tree-sitter-rst-0.2.0/src"
+
+[commonlisp]
+url = "https://github.com/tree-sitter-grammars/tree-sitter-commonlisp/archive/refs/tags/v0.4.1.tar.gz"
+sha256 = "f9767782bf94e82b847094f632f2db95b342e0ab54b1b8c8234cc1d6ac6c69a5"
+version = "0.4.1"
+source = "tree-sitter-commonlisp-0.4.1/src"
+
+[scheme]
+url = "https://github.com/6cdh/tree-sitter-scheme/archive/refs/tags/v0.25.0.tar.gz"
+sha256 = "8dd0ad0d6879cdceefb3287de2027eea6a69d14539c6680aa47368f1c6706509"
+version = "0.25.0"
+source = "tree-sitter-scheme-0.25.0/src"
+
+[asm]
+url = "https://github.com/RubixDev/tree-sitter-asm/archive/refs/tags/v0.24.0.tar.gz"
+sha256 = "e5753345be5fba6589aef1c42850d7b44a8934dab24937b0b96845371d5d9083"
+version = "0.24.0"
+source = "tree-sitter-asm-0.24.0/src"
+
+# Swift's parser is generated when the grammar is released, and is in this tag and not the plain one.
+[swift]
+url = "https://github.com/alex-pinkus/tree-sitter-swift/archive/refs/tags/0.7.4-with-generated-files.tar.gz"
+sha256 = "bf4d34383638f41cde398f4678dea72cdcda8442c7cfd13944f4bb63e9a96f70"
+version = "0.7.4"
+source = "tree-sitter-swift-0.7.4-with-generated-files/src"
+
+# Perl's and SQL's parsers are generated when the grammar is released: each is in the archive its
+# project publishes with the release, and not in the tag's own.
+[perl]
+url = "https://github.com/tree-sitter-perl/tree-sitter-perl/releases/download/v2.1.2/tree-sitter-perl.tar.gz"
+sha256 = "dd9733b1c6345dcbc1f00d513667b6611ecf0ce48484c9d79135f66242abfb47"
+version = "2.1.2"
+source = "src"
+
+[sql]
+url = "https://github.com/DerekStride/tree-sitter-sql/releases/download/v0.3.13/tree-sitter-sql-v0.3.13.tar.gz"
+sha256 = "4c1c0317d44eaea101f37e15f32f4ce49fe06185642558fba4cec56b7c4c6f7a"
+version = "0.3.13"
+source = "src"
+
+# Emacs Lisp and LaTeX are each at the last tag that has a generated parser.  Later releases of
+# both (1.7.2 and 0.6.0 on 2026-11-29) leave it out and publish it nowhere.
+[elisp]
+url = "https://github.com/Wilfred/tree-sitter-elisp/archive/refs/tags/1.6.1.tar.gz"
+sha256 = "1aa036436d4f0343fe78ace7ca16d10d1a8d502590363a5e626671579694408c"
+version = "1.6.1"
+source = "tree-sitter-elisp-1.6.1/src"
+
+[latex]
+url = "https://github.com/latex-lsp/tree-sitter-latex/archive/refs/tags/v0.3.0.tar.gz"
+sha256 = "0e4da685421dfe0e4b3cfed79d7556b4659eee4795bfa261e77d04b2188fbf1a"
+version = "0.3.0"
+source = "tree-sitter-latex-0.3.0/src"

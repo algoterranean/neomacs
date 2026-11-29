@@ -24,13 +24,17 @@ _CODE_NODES = frozenset(
         "command_substitution",
         "process_substitution",
         "string_interpolation",  # Julia
-        "interpolated_expression",  # Kotlin
+        "interpolated_expression",  # Kotlin, Swift
+        "sub_expression",  # PowerShell
     }
 )
 # Nodes whose name ends as a string's does and are not one: a word of a
 # Dockerfile that is not in quotes.
 _NOT_STRINGS = frozenset({"string_scalar", "unquoted_string"})
-_COMMENT_NODES = frozenset({"comment", "Comment", "haddock"})
+_COMMENT_NODES = frozenset({"comment", "Comment", "haddock", "pod", "marginalia"})
+# Nodes that are a string only when they start with a quotation mark: SQL
+# has one kind of node for 'text', 31 and TRUE.
+_QUOTED_NODES = frozenset({"literal"})
 _STRING_NODES = frozenset(
     {
         "string",
@@ -60,6 +64,9 @@ _STRING_NODES = frozenset(
         "command_literal",
         "AttValue",
         "CDSect",
+        "match_regexp",
+        "quoted_regexp",
+        "substitution_regexp",
     }
 )
 
@@ -205,6 +212,9 @@ class BufferSyntax:
                 kind = _kind_of(node.type) if node.is_named else None
                 if kind is not None:
                     return kind
+                if node.is_named and node.type in _QUOTED_NODES:
+                    if self.buffer[tree.pos(node.start_byte)] in "'\"":
+                        return "string"
                 node = node.parent
             return "code"
         return self.scanner.kind_at(pos)

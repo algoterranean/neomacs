@@ -84,7 +84,7 @@ class ObjCMode(CMode):
 
     name = "objc"
     label = "Objective-C"
-    grammar = None  # nor Objective-C
+    grammar = "objc"
     patterns = ["*.m", "*.mm"]
     keywords = _C_KEYWORDS | words("self super in out inout bycopy byref oneway")
     types = _C_TYPES | words("id Class SEL IMP BOOL NSInteger NSUInteger CGFloat instancetype")
@@ -213,6 +213,7 @@ class AsmMode(ProgMode):
     """Major mode for assembly language."""
 
     name = "asm"
+    grammar = "asm"
     label = "Assembly"
     keymap = Keymap("asm")
     patterns = ["*.s", "*.S", "*.asm", "*.nasm"]
@@ -400,6 +401,7 @@ class SwiftMode(ProgMode):
     """Major mode for Swift."""
 
     name = "swift"
+    grammar = "swift"
     label = "Swift"
     patterns = ["*.swift"]
     interpreters = ["swift"]

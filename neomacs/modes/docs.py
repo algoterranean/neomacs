@@ -45,6 +45,7 @@ class RstMode(MarkupMode):
     """Major mode for reStructuredText."""
 
     name = "rst"
+    grammar = "rst"
     label = "reStructuredText"
     patterns = ["*.rst", "*.rest"]
     syntax = replace(MarkupMode.syntax, quotes=())
@@ -68,6 +69,7 @@ class LatexMode(MarkupMode):
     """Major mode for LaTeX and TeX, and BibTeX."""
 
     name = "latex"
+    grammar = "latex"
     label = "LaTeX"
     patterns = ["*.tex", "*.ltx", "*.sty", "*.cls", "*.dtx", "*.ins", "*.bib", "*.bst", "*.tikz"]
     syntax = replace(
