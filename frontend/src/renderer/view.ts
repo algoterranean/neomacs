@@ -120,9 +120,9 @@ export class ViewElement {
   private batchWaiters: (() => void)[] = [];
   private askedFor = 0; // geometry requests waiting for lines that are not held
   private drawnDomFirst = -1;
-  private lastCursor: Point | null = null; // where the primary cursor was last drawn
+  private cursorAt = new WeakMap<HTMLDivElement, Point>(); // where each cursor was last put
   private gliding = new WeakMap<HTMLDivElement, Animation>(); // each cursor's glide, while it runs
-  private glided = false; // whether the cursors glided the last time that they moved
+  private glided = false; // whether any cursor glided the last time that one moved
   private blinkTurn = 0; // which of the two blink animations the cursors have
   private elements = new Map<Line, HTMLDivElement>();
   private domFirst = 1;
@@ -194,7 +194,7 @@ export class ViewElement {
   reparented(): void {
     this.knownScrollTop = this.scroller.scrollTop;
     this.lastWidth = -1;
-    this.lastCursor = null;
+    this.cursorAt = new WeakMap();
   }
 
   /** Call once the element is in the document. */
@@ -498,7 +498,6 @@ export class ViewElement {
 
     let shown = 0;
     const placed: { el: HTMLDivElement; classes: string; at: Point }[] = [];
-    let primaryAt: Point | null = null;
     model.selections.forEach((selection, index) => {
       const [anchorLine, anchorOffset, headLine, headOffset] = selection;
       const forward = anchorLine < headLine || (anchorLine === headLine && anchorOffset <= headOffset);
@@ -547,9 +546,8 @@ export class ViewElement {
       el.style.width = `${width}px`;
       el.style.height = `${caret.bottom - caret.top}px`;
       placed.push({ el, classes: `nm-cursor nm-cursor-${shape} f${cursorFace}${primary ? " nm-primary" : ""}`, at });
-      if (primary) primaryAt = at;
     });
-    this.placeCursors(placed, primaryAt);
+    this.placeCursors(placed);
     for (const el of this.cursorEls.splice(shown)) el.remove();
     this.selectionLayer.replaceChildren(...highlights);
     this.drawnDomFirst = this.domFirst;
@@ -557,39 +555,41 @@ export class ViewElement {
   }
 
   /**
-   * Put the cursors where they now are (FRONTEND F12).  When the primary
-   * cursor has moved, the blink starts again, so that the cursor shows at
-   * once in its new place, and the cursors glide there unless that would
-   * read as lag.  A glide starts from where the cursor was last put, not from
-   * where an earlier glide has got to: the cursor is never more than one
-   * glide behind the engine.
+   * Put the cursors where they now are (FRONTEND F12).  When any cursor has
+   * moved, the blink starts again, so that the cursors show at once in their
+   * new places.  A cursor that has moved glides there unless that would read
+   * as lag.  A glide starts from where the cursor was last put, not from
+   * where an earlier glide has got to: a cursor is never more than one glide
+   * behind the engine.
    */
-  private placeCursors(placed: { el: HTMLDivElement; classes: string; at: Point }[], primaryAt: Point | null): void {
-    let glide = false;
-    if (primaryAt && moved(this.lastCursor, primaryAt)) {
-      glide = glides({
+  private placeCursors(placed: { el: HTMLDivElement; classes: string; at: Point }[]): void {
+    const movers = placed.filter(({ el, at }) => moved(this.cursorAt.get(el) ?? null, at));
+    if (movers.length > 0) {
+      this.blinkTurn = 1 - this.blinkTurn;
+      this.glided = false;
+    }
+    const blink = this.focused ? ` nm-blink-${this.blinkTurn}` : "";
+    for (const { el, classes } of placed) el.className = classes + blink;
+    const relaid = this.drawnDomFirst !== this.domFirst;
+    const translate = (at: Point) => `translate(${at.x}px, ${at.y}px)`;
+    for (const { el, at } of movers) {
+      const from = this.cursorAt.get(el) ?? null;
+      this.cursorAt.set(el, at);
+      el.style.transform = translate(at);
+      this.gliding.get(el)?.cancel();
+      this.gliding.delete(el);
+      const glide = glides({
         enabled: ViewElement.cursorAnimation,
         cursors: this.model.selections.length,
         repeating: this.repeating,
-        relaid: this.drawnDomFirst !== this.domFirst,
-        from: this.lastCursor,
-        to: primaryAt,
+        relaid,
+        from,
+        to: at,
         pageHeight: this.scroller.clientHeight,
       });
-      this.glided = glide;
-      this.blinkTurn = 1 - this.blinkTurn;
-    }
-    if (primaryAt) this.lastCursor = primaryAt;
-    const blink = this.focused ? ` nm-blink-${this.blinkTurn}` : "";
-    for (const { el, classes, at } of placed) {
-      el.className = classes + blink;
-      const from = el.style.transform;
-      const to = `translate(${at.x}px, ${at.y}px)`;
-      if (from === to) continue;
-      el.style.transform = to;
-      this.gliding.get(el)?.cancel();
-      this.gliding.delete(el);
-      if (glide && from) this.gliding.set(el, el.animate([{ transform: from }, { transform: to }], { duration: GLIDE_MS, easing: "ease-out" }));
+      if (!glide || !from) continue;
+      this.gliding.set(el, el.animate([{ transform: translate(from) }, { transform: translate(at) }], { duration: GLIDE_MS, easing: "ease-out" }));
+      this.glided = true;
     }
   }
 

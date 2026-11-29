@@ -22,9 +22,9 @@ export interface CursorMove {
   repeating: boolean;
   /** Whether the lines were laid out afresh, so that `from` is not in the coordinates of `to`. */
   relaid: boolean;
-  /** Where the primary cursor was last drawn; null if it was not. */
+  /** Where the cursor was last put; null if it was not. */
   from: Point | null;
-  /** Where the primary cursor is now. */
+  /** Where the cursor is now. */
   to: Point;
   /** The height of the view's page, in pixels. */
   pageHeight: number;
@@ -35,7 +35,7 @@ export function moved(from: Point | null, to: Point): boolean {
   return from === null || Math.abs(from.x - to.x) > 0.5 || Math.abs(from.y - to.y) > 0.5;
 }
 
-/** Whether the cursors glide on this move.  They jump when a glide would read as lag. */
+/** Whether a cursor glides on this move.  It jumps when a glide would read as lag. */
 export function glides(move: CursorMove): boolean {
   if (!move.enabled || move.repeating || move.relaid || move.from === null) return false;
   if (move.cursors > MANY_CURSORS) return false;
