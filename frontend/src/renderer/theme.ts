@@ -87,6 +87,20 @@ const WEIGHTS: [string, string][] = [
   ["--nm-tab-active-weight", "tab-active"],
 ];
 
+// Custom property -> the face whose box it is the colour of.  A high contrast
+// theme tells things apart by a line around them where another tells them
+// apart by their ground (doc/THEMES.md 17.4).  A box that is given as true,
+// with no colour, is in the colour of the text.
+const BOXES: [string, string][] = [
+  ["--nm-tab-box", "tab"],
+  ["--nm-tab-active-box", "tab-active"],
+  ["--nm-hover-box", "hover"],
+  ["--nm-list-selected-box", "list-selected"],
+  ["--nm-selected-box", "popup-selected"],
+  ["--nm-input-box", "input"],
+  ["--nm-button-box", "button"],
+];
+
 /** Whether a colour is nearer white than black.  Only #rgb and #rrggbb are judged. */
 export function isLight(value: string): boolean {
   let hex = value.startsWith("#") ? value.slice(1) : "";
@@ -105,6 +119,11 @@ export function themeVariables(faces: Map<number, FaceAttrs>, uiFaces: Record<st
     const value = colour(faces.get(id)?.[which]);
     if (value) out[property] = value;
   }
+  for (const [property, face] of BOXES) {
+    const box = faces.get(uiFaces[face] ?? -1)?.box;
+    const value = box === true ? "currentColor" : colour(box);
+    if (value) out[property] = value;
+  }
   for (const [property, face] of WEIGHTS) {
     const weight = faces.get(uiFaces[face] ?? -1)?.weight;
     if (weight === "bold" || weight === "normal") out[property] = weight;
@@ -115,7 +134,7 @@ export function themeVariables(faces: Map<number, FaceAttrs>, uiFaces: Record<st
 }
 
 export function applyTheme(target: HTMLElement, variables: Record<string, string>): void {
-  for (const [property] of [...SOURCES, ...WEIGHTS]) {
+  for (const [property] of [...SOURCES, ...WEIGHTS, ...BOXES]) {
     const value = variables[property];
     if (value) target.style.setProperty(property, value);
     else target.style.removeProperty(property);

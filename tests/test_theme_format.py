@@ -311,3 +311,21 @@ def test_a_capture_with_dots_is_shown_in_the_face_of_its_longest_prefix() -> Non
     assert [(a, b, face) for a, b, face, _ in found] == [(0, 4, "keyword")]
     # Every face a capture can be shown in is one that every theme has.
     assert set(themes.raw("base").faces) >= TREE_FACES - {"bold", "italic"}
+
+
+def test_a_theme_may_hold_its_text_to_more_contrast(directory: Path) -> None:
+    # (A high contrast theme: doc/THEMES.md 17.)
+    write(
+        directory,
+        "stark",
+        PLAIN + 'red = "#ff5555"\n[check]\nfloor = 7.0\n[faces]\nkeyword = { fg = "red" }\n',
+    )
+    theme = themes.resolve("stark")
+    assert theme.floor == 7.0
+    low = {face: floor for face, _, floor in themes.check("stark").low}
+    assert low.get("keyword") == 7.0  # 5.9 to 1: enough for another theme, not for this one
+    write(directory, "starker", '[theme]\nextends = "stark"\n')
+    assert themes.resolve("starker").floor == 7.0  # and so for what extends it
+    write(directory, "wrong", PLAIN + '[check]\nfloor = "high"\n')
+    with pytest.raises(themes.ThemeError, match="floor is not a number"):
+        themes.resolve("wrong")

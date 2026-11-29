@@ -1958,3 +1958,43 @@ body {
   color: var(--nm-placeholder);
   opacity: 1;
 }
+
+/* -- lines around things (doc/THEMES.md 17.4) --
+   A high contrast theme gives these faces a box.  Each is drawn inside the
+   edge of what it is around, so that nothing moves; a theme that gives none
+   leaves the property unset, and the declaration then does nothing. */
+.nm-tab {
+  box-shadow: inset 0 0 0 1px var(--nm-tab-box);
+}
+
+.nm-tab.nm-tab-active {
+  box-shadow: inset 0 0 0 1px var(--nm-tab-active-box);
+}
+
+.nm-project:hover,
+.nm-project-buffer:hover,
+.nm-file:hover,
+.nm-git-line:hover {
+  box-shadow: inset 0 0 0 1px var(--nm-hover-box);
+}
+
+.nm-project.nm-current,
+.nm-project-buffer.nm-active,
+.nm-file-tree.nm-keyboard .nm-file.nm-selected,
+.nm-git-panel.nm-keyboard .nm-git-line.nm-point {
+  box-shadow: inset 0 0 0 1px var(--nm-list-selected-box);
+}
+
+.nm-popup-item.nm-selected {
+  box-shadow: inset 0 0 0 1px var(--nm-selected-box);
+}
+
+.nm-meta-centre,
+.nm-settings input,
+.nm-settings select {
+  box-shadow: inset 0 0 0 1px var(--nm-input-box);
+}
+
+.nm-setting-add-button {
+  box-shadow: inset 0 0 0 1px var(--nm-button-box);
+}
