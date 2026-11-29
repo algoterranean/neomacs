@@ -451,3 +451,146 @@
 "placeholder" = "shadow is zenburn-fg-05, and widget-field's background is zenburn-bg+3"
 "git-ignored" = "treemacs-git-ignored-face is zenburn-fg-1, on solaire-default-face's zenburn-bg-08"
 "git-hash" = "magit-hash is zenburn-bg+3, on solaire-default-face's zenburn-bg-08"
+
+[vscode-light-2026]
+"placeholder" = "VS Code's own pair: input.placeholderForeground (the theme), on input.background (the theme)"
+"git-tag" = "base draws it in the role orange, which is charts.orange (the theme); on sideBar.background (the theme)"
+"hue-orange" = "VS Code's own pair: charts.orange (the theme), on sideBar.background (the theme)"
+
+[vscode-light-modern]
+"git-hash" = "base draws it in the role yellow, which is charts.yellow (the default of VS Code); on sideBar.background (the theme)"
+"git-tag" = "base draws it in the role orange, which is charts.orange (the default of VS Code); on sideBar.background (the theme)"
+"hue-orange" = "VS Code's own pair: charts.orange (the default of VS Code), on sideBar.background (the theme)"
+"hue-yellow" = "VS Code's own pair: charts.yellow (the default of VS Code), on sideBar.background (the theme)"
+
+[vscode-light-plus]
+"git-ignored" = "VS Code's own pair: gitDecoration.ignoredResourceForeground (the default of VS Code), on sideBar.background (the default of VS Code)"
+"git-hash" = "base draws it in the role yellow, which is charts.yellow (the default of VS Code); on sideBar.background (the default of VS Code)"
+"git-tag" = "base draws it in the role orange, which is charts.orange (the default of VS Code); on sideBar.background (the default of VS Code)"
+"hue-orange" = "VS Code's own pair: charts.orange (the default of VS Code), on sideBar.background (the default of VS Code)"
+"hue-yellow" = "VS Code's own pair: charts.yellow (the default of VS Code), on sideBar.background (the default of VS Code)"
+
+[vscode-light-vs]
+"git-ignored" = "VS Code's own pair: gitDecoration.ignoredResourceForeground (the default of VS Code), on sideBar.background (the default of VS Code)"
+"git-hash" = "base draws it in the role yellow, which is charts.yellow (the default of VS Code); on sideBar.background (the default of VS Code)"
+"git-tag" = "base draws it in the role orange, which is charts.orange (the default of VS Code); on sideBar.background (the default of VS Code)"
+"hue-orange" = "VS Code's own pair: charts.orange (the default of VS Code), on sideBar.background (the default of VS Code)"
+"hue-yellow" = "VS Code's own pair: charts.yellow (the default of VS Code), on sideBar.background (the default of VS Code)"
+
+[vscode-quiet-light]
+"placeholder" = "VS Code's own pair: input.placeholderForeground (the default of VS Code), on input.background (the default of VS Code)"
+"warning" = "VS Code's own pair: editorWarning.foreground (the default of VS Code), on editor.background (the theme)"
+"comment" = "VS Code's own pair: the theme's colour for the scope comment, on editor.background (the theme)"
+"attribute" = "VS Code's own pair: the theme's colour for the scope entity.other.attribute-name, on editor.background (the theme)"
+"git-ignored" = "VS Code's own pair: gitDecoration.ignoredResourceForeground (the default of VS Code), on sideBar.background (the theme)"
+"git-hash" = "base draws it in the role yellow, which is charts.yellow (the default of VS Code); on sideBar.background (the theme)"
+"git-tag" = "base draws it in the role orange, which is charts.orange (the default of VS Code); on sideBar.background (the theme)"
+"hue-orange" = "VS Code's own pair: charts.orange (the default of VS Code), on sideBar.background (the theme)"
+"hue-yellow" = "VS Code's own pair: charts.yellow (the default of VS Code), on sideBar.background (the theme)"
+
+[vscode-cpp-light]
+"git-ignored" = "VS Code's own pair: gitDecoration.ignoredResourceForeground (the default of VS Code), on sideBar.background (the default of VS Code)"
+"git-hash" = "base draws it in the role yellow, which is charts.yellow (the default of VS Code); on sideBar.background (the default of VS Code)"
+"git-tag" = "base draws it in the role orange, which is charts.orange (the default of VS Code); on sideBar.background (the default of VS Code)"
+"hue-orange" = "VS Code's own pair: charts.orange (the default of VS Code), on sideBar.background (the default of VS Code)"
+"hue-yellow" = "VS Code's own pair: charts.yellow (the default of VS Code), on sideBar.background (the default of VS Code)"
+
+[vscode-cpp-light-2017]
+"git-ignored" = "VS Code's own pair: gitDecoration.ignoredResourceForeground (the default of VS Code), on sideBar.background (the default of VS Code)"
+"git-hash" = "base draws it in the role yellow, which is charts.yellow (the default of VS Code); on sideBar.background (the default of VS Code)"
+"git-tag" = "base draws it in the role orange, which is charts.orange (the default of VS Code); on sideBar.background (the default of VS Code)"
+"hue-orange" = "VS Code's own pair: charts.orange (the default of VS Code), on sideBar.background (the default of VS Code)"
+"hue-yellow" = "VS Code's own pair: charts.yellow (the default of VS Code), on sideBar.background (the default of VS Code)"
+
+[vscode-dark-2026]
+"placeholder" = "VS Code's own pair: input.placeholderForeground (the theme), on input.background (the theme)"
+
+[vscode-abyss]
+"keyword" = "VS Code's own pair: the theme's colour for the scope keyword.control, on editor.background (the theme)"
+"comment" = "VS Code's own pair: the theme's colour for the scope comment, on editor.background (the theme)"
+"preprocessor" = "VS Code's own pair: the theme's colour for the scope keyword.control.directive, on editor.background (the theme)"
+"operator" = "VS Code's own pair: the theme's colour for the scope keyword.operator, on editor.background (the theme)"
+"tag" = "VS Code's own pair: the theme's colour for the scope entity.name.tag, on editor.background (the theme)"
+"comment.doc" = "VS Code's own pair: the theme's colour for the scope comment.block.documentation, on editor.background (the theme)"
+
+[vscode-kimbie-dark]
+"placeholder" = "VS Code's own pair: input.placeholderForeground (the default of VS Code), on input.background (the theme)"
+"builtin" = "VS Code's own pair: the theme's colour for the scope support.function, on editor.background (the theme)"
+"string.escape" = "VS Code's own pair: the theme's colour for the scope constant.character.escape, on editor.background (the theme)"
+"string.regexp" = "VS Code's own pair: the theme's colour for the scope string.regexp, on editor.background (the theme)"
+
+[vscode-monokai-dimmed]
+"placeholder" = "VS Code's own pair: input.placeholderForeground (the default of VS Code), on input.background (the default of VS Code)"
+"type" = "VS Code's own pair: the theme's colour for the scope entity.name.type, on editor.background (the theme)"
+"operator" = "VS Code's own pair: the theme's colour for the scope keyword.operator, on editor.background (the theme)"
+
+[vscode-red]
+"cursor" = "VS Code's own pair: editor.background (the theme), on editorCursor.foreground (the theme)"
+"gutter" = "VS Code's own pair: editorLineNumber.foreground (the theme), on editor.background (the theme)"
+"number" = "VS Code's own pair: the theme's colour for the scope constant.numeric, on editor.background (the theme)"
+"constant" = "VS Code's own pair: the theme's colour for the scope constant.language, on editor.background (the theme)"
+
+[vscode-monokai]
+"placeholder" = "VS Code's own pair: input.placeholderForeground (the default of VS Code), on input.background (the theme)"
+
+[vscode-solarized-dark]
+"cursor" = "VS Code's own pair: editor.background (the theme), on editorCursor.foreground (the theme)"
+"placeholder" = "VS Code's own pair: input.placeholderForeground (the theme), on input.background (the theme)"
+"comment" = "VS Code's own pair: the theme's colour for the scope comment, on editor.background (the theme)"
+"comment.doc" = "VS Code's own pair: the theme's colour for the scope comment.block.documentation, on editor.background (the theme)"
+
+[vscode-solarized-light]
+"default" = "VS Code's own pair: editor.foreground (the theme), on editor.background (the theme)"
+"placeholder" = "VS Code's own pair: input.placeholderForeground (the theme), on input.background (the theme)"
+"warning" = "VS Code's own pair: editorWarning.foreground (the default of VS Code), on editor.background (the theme)"
+"keyword" = "VS Code's own pair: the theme's colour for the scope keyword.control, on editor.background (the theme)"
+"string" = "VS Code's own pair: the theme's colour for the scope string, on editor.background (the theme)"
+"comment" = "VS Code's own pair: the theme's colour for the scope comment, on editor.background (the theme)"
+"constant" = "VS Code's own pair: the theme's colour for the scope constant.language, on editor.background (the theme)"
+"preprocessor" = "VS Code's own pair: the theme's colour for the scope meta.preprocessor, on editor.background (the theme)"
+"operator" = "VS Code's own pair: the theme's colour for the scope keyword.operator, on editor.background (the theme)"
+"attribute" = "VS Code's own pair: the theme's colour for the scope entity.other.attribute-name, on editor.background (the theme)"
+"comment.doc" = "VS Code's own pair: the theme's colour for the scope comment.block.documentation, on editor.background (the theme)"
+"button" = "VS Code's own pair: button.foreground (the default of VS Code), on button.background (the theme)"
+"git-ignored" = "VS Code's own pair: gitDecoration.ignoredResourceForeground (the default of VS Code), on sideBar.background (the theme)"
+"git-hash" = "base draws it in the role yellow, which is charts.yellow (the default of VS Code); on sideBar.background (the theme)"
+"git-tag" = "base draws it in the role orange, which is charts.orange (the default of VS Code); on sideBar.background (the theme)"
+"hue-orange" = "VS Code's own pair: charts.orange (the default of VS Code), on sideBar.background (the theme)"
+"hue-yellow" = "VS Code's own pair: charts.yellow (the default of VS Code), on sideBar.background (the theme)"
+"hue-cyan" = "VS Code's own pair: terminal.ansiCyan (the theme), on sideBar.background (the theme)"
+
+[vscode-hc-dark]
+"breakpoint" = "VS Code's own pair: debugIcon.breakpointForeground (the default of VS Code), on editor.background (the theme)"
+"string.regexp" = "VS Code's own pair: the theme's colour for the scope string.regexp, on editor.background (the theme)"
+"git-conflicted" = "VS Code's own pair: gitDecoration.conflictingResourceForeground (the default of VS Code), on sideBar.background (the default of VS Code)"
+"git-deleted" = "VS Code's own pair: gitDecoration.deletedResourceForeground (the default of VS Code), on sideBar.background (the default of VS Code)"
+"git-branch-remote" = "base draws it in the role magenta, which is charts.purple (the default of VS Code); on sideBar.background (the default of VS Code)"
+"git-tag" = "base draws it in the role orange, which is charts.orange (the default of VS Code); on sideBar.background (the default of VS Code)"
+"hue-orange" = "VS Code's own pair: charts.orange (the default of VS Code), on sideBar.background (the default of VS Code)"
+"hue-magenta" = "VS Code's own pair: charts.purple (the default of VS Code), on sideBar.background (the default of VS Code)"
+
+[vscode-hc-light]
+"placeholder" = "VS Code's own pair: input.placeholderForeground (the default of VS Code), on input.background (the default of VS Code)"
+"error" = "VS Code's own pair: editorError.foreground (the default of VS Code), on editor.background (the default of VS Code)"
+"warning" = "VS Code's own pair: editorWarning.foreground (the default of VS Code), on editor.background (the default of VS Code)"
+"info" = "VS Code's own pair: editorInfo.foreground (the default of VS Code), on editor.background (the default of VS Code)"
+"dim" = "VS Code's own pair: descriptionForeground (the default of VS Code), on editor.background (the default of VS Code)"
+"breakpoint" = "VS Code's own pair: debugIcon.breakpointForeground (the default of VS Code), on editor.background (the default of VS Code)"
+"keyword" = "VS Code's own pair: the theme's colour for the scope keyword.control, on editor.background (the default of VS Code)"
+"number" = "VS Code's own pair: the theme's colour for the scope constant.numeric, on editor.background (the default of VS Code)"
+"string.escape" = "VS Code's own pair: the theme's colour for the scope constant.character.escape, on editor.background (the default of VS Code)"
+"modeline-dim" = "base works it out from the theme's colours (legible(blend(modeline-fg, modeline-bg, 0.70), modeline-bg, modeline-fg)); on editor.background (the default of VS Code)"
+"modeline-modified" = "base works it out from the theme's colours (legible(warning, modeline-bg, modeline-fg)); on editor.background (the default of VS Code)"
+"modeline-alert" = "base works it out from the theme's colours (legible(error, modeline-bg, modeline-fg)); on editor.background (the default of VS Code)"
+"git-modified" = "VS Code's own pair: gitDecoration.modifiedResourceForeground (the default of VS Code), on sideBar.background (the default of VS Code)"
+"git-untracked" = "VS Code's own pair: gitDecoration.untrackedResourceForeground (the default of VS Code), on sideBar.background (the default of VS Code)"
+"git-renamed" = "VS Code's own pair: gitDecoration.renamedResourceForeground (the default of VS Code), on sideBar.background (the default of VS Code)"
+"git-ignored" = "VS Code's own pair: gitDecoration.ignoredResourceForeground (the default of VS Code), on sideBar.background (the default of VS Code)"
+"git-hash" = "base draws it in the role yellow, which is charts.yellow (the default of VS Code); on sideBar.background (the default of VS Code)"
+"git-branch-local" = "base draws it in the role blue, which is charts.blue (the default of VS Code); on sideBar.background (the default of VS Code)"
+"git-branch-current" = "base draws it in the role blue, which is charts.blue (the default of VS Code); on sideBar.background (the default of VS Code)"
+"hue-red" = "VS Code's own pair: charts.red (the default of VS Code), on sideBar.background (the default of VS Code)"
+"hue-yellow" = "VS Code's own pair: charts.yellow (the default of VS Code), on sideBar.background (the default of VS Code)"
+"hue-cyan" = "VS Code's own pair: terminal.ansiCyan (the default of VS Code), on sideBar.background (the default of VS Code)"
+"hue-blue" = "VS Code's own pair: charts.blue (the default of VS Code), on sideBar.background (the default of VS Code)"
+"popup-note" = "VS Code's own pair: descriptionForeground (the default of VS Code), on quickInput.background (the default of VS Code)"

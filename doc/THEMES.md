@@ -2,7 +2,7 @@
 
 Status: built (ALG-14), all four stages. Section 15 says what was built in
 stages 1 to 3, and section 16 what was ported in stage 4, what was left out
-and what was not verified.
+and what was not verified. Section 17 is the themes of VS Code (ALG-15).
 
 The ticket: give the editor proper support for colour themes, and port the
 fourteen most used theme packages of Emacs with their variants.
@@ -134,6 +134,8 @@ selection = { bg = "zenburn-bg-1" }
 - **`[check]`** has `not-text`, a list of faces whose colour is a line or a
   fill and not text. They are not repaired (T7) and not held to a contrast
   (10.1). `base` lists them; a theme with such faces of its own adds them.
+  `floor` is a contrast that every text of the theme is held to, where
+  that is more than the usual: a high contrast theme has 7.
   It also has `[check.on]`, which says of a face that it is drawn on the
   ground of another: a buffer's name on the modeline's, a file's git colour
   on the sidebar's, a placeholder on a field's. The contrast of such a face
@@ -916,3 +918,222 @@ Not done, and not verified:
 - **The finer syntax faces** that the ports set (`variable`, `builtin`,
   `comment.doc`, `preprocessor`) are drawn only where a query emits them,
   and the queries still emit the eight (section 12).
+
+## 17. The themes of VS Code (ALG-15)
+
+The themes of VS Code's chooser, in the format of section 4. They are made
+by a converter and checked in; the editor does not read a VS Code theme when
+it runs.
+
+### 17.1 The converter
+
+`python -m neomacs.tools.vscode_theme THEME.json --title "Dark+" --type dark
+-o neomacs/themes/vscode-dark-plus.toml`, with `--source KEY=VALUE` for each
+entry of `[source]`. `--type` is the theme's `uiTheme` in its extension's
+`package.json`: `dark`, `light`, `hc-dark` or `hc-light`.
+
+- **A VS Code theme is JSON with comments.** `colors` gives the workbench's
+  colours by name, `tokenColors` the colours of text by TextMate scope, and
+  `include` the theme it is built on (Dark Modern on Dark+, and Dark+ on
+  Dark (Visual Studio)). An included theme is read first and the theme's own
+  goes over it.
+- **A theme gives only what it changes.** The rest are VS Code's defaults
+  for a theme of its type. They are in `neomacs/tools/vscode_defaults.json`:
+  133 colours, each with a value for the four types, taken from VS Code's
+  source by a script. A value is a colour, nothing, a reference to another
+  colour, or one of VS Code's own functions of colours (`transparent`,
+  `lighten`, `darken`, `oneOf`, `lessProminent`), which the converter works
+  out as VS Code does.
+- **Many of VS Code's colours are partly transparent.** We have no
+  transparency (T4), so each is laid over the ground it is drawn on: a
+  selection over the text's ground, a hovered row over the sidebar's.
+- **What it writes is hex.** A VS Code theme has no palette of names. The
+  `[palette]` holds the roles of 4.2, and each face has its colours written
+  out.
+- It says, to standard error, each face it could give no colour and left to
+  `base`, and each kind of text that the theme has no rule for.
+
+### 17.2 From VS Code's colours to our faces
+
+The first colour of a row that the theme or VS Code's defaults give is used.
+
+| Ours | VS Code's |
+|---|---|
+| `default` | `editor.foreground` on `editor.background` |
+| `cursor` | `editorCursor.foreground` (its ground), `editor.background` (the character under it) |
+| `selection` | `editor.selectionBackground`, and `editor.selectionForeground` where there is one |
+| `gutter` | `editorLineNumber.foreground` |
+| `placeholder` | `input.placeholderForeground` |
+| `match`, `match-current` | `editor.findMatchHighlightBackground`, `editor.findMatchBackground`, each with its `...Foreground` and its `...Border` as a box |
+| `bracket-match` | `editorBracketMatch.background`, with `editorBracketMatch.border` as a box |
+| `error`, `warning`, `info` | `editorError.foreground`, `editorWarning.foreground`, `editorInfo.foreground` |
+| `added` | `gitDecoration.addedResourceForeground`, then `editorGutter.addedBackground` |
+| `link` | `textLink.foreground` |
+| `dim` | `descriptionForeground` |
+| `breakpoint`, `debug-line` | `debugIcon.breakpointForeground`, `editor.stackFrameHighlightBackground` |
+| `diff-added`, `diff-removed` | `diffEditor.insertedLineBackground` then `insertedTextBackground`; `removedLineBackground` then `removedTextBackground` |
+| `diff-changed` | a fifth of `editorGutter.modifiedBackground`: VS Code has no row of this kind |
+| `modeline` (the terminal's) | `statusBar.foreground` on `statusBar.background`: the terminal has no other bar |
+| `modeline-fg`, `modeline-bg` (roles) | `tab.activeForeground` and `editorGroupHeader.tabsBackground`. VS Code has no strip of a window's own, and the strip its tabs are in is the nearest thing. |
+| `metabar` | `titleBar.activeForeground` on `titleBar.activeBackground` |
+| `sidebar` | `sideBar.foreground` (then `foreground`) on `sideBar.background` |
+| `sidebar-heading` | `sideBarSectionHeader.foreground`, then `sideBarTitle.foreground` |
+| `statusbar` | `statusBar.foreground` on `statusBar.background` |
+| `tabbar`, `tab`, `tab-active` | `editorGroupHeader.tabsBackground`; `tab.inactiveForeground` on `tab.inactiveBackground`; `tab.activeForeground` on `tab.activeBackground` |
+| `hover` | `list.hoverBackground` |
+| `list-selected` | `list.activeSelectionForeground` on `list.activeSelectionBackground` |
+| `input` | `input.foreground` on `input.background`, with `input.border` as a box |
+| `button` | `button.foreground` on `button.background`, with `button.border` as a box |
+| `accent` | `focusBorder` |
+| `chrome-border` | `contrastBorder`, then `editorWidget.border`, `widget.border`, `input.border` |
+| `divider` | `contrastBorder`, then `sideBar.border`, `editorGroup.border`, `panel.border` |
+| `scrollbar` | `scrollbarSlider.background` |
+| `git-modified`, `git-staged`, `git-untracked`, `git-conflicted`, `git-deleted`, `git-renamed`, `git-ignored` | `gitDecoration.modifiedResourceForeground`, `added...`, `untracked...`, `conflicting...`, `deleted...`, `renamed...`, `ignored...` |
+| the hues (roles) and `hue-red` and the rest | `charts.red`, `charts.orange`, `charts.yellow`, `charts.green`, `charts.blue`, `charts.purple`, which VS Code has for coloured things in its workbench; `terminal.ansiCyan`, since it has no cyan of that kind; `icon.foreground` for grey |
+| `popup` | `quickInput.foreground` on `quickInput.background`, then the `editorWidget` pair |
+| `popup-selected` | `quickInputList.focusForeground` on `quickInputList.focusBackground`, then the `list.activeSelection` pair |
+| `popup-note` | `descriptionForeground` |
+| `prompt` | the popup's text colour, bold. VS Code's quick input has no label before what is typed. |
+| `toast` | `notifications.foreground` on `notifications.background` |
+| `shadow` | `widget.shadow` |
+
+The ground of a region falls back to `editor.background`: a high contrast
+theme gives most regions none of their own.
+
+Left to `base`: the faces of the git panel (`git-heading`, `git-hash`, the
+branches and tags), which `base` draws in the roles; `media-backdrop`; and
+the three written on the modeline, which `base` keeps readable (section 16).
+
+### 17.3 From TextMate scopes to our faces
+
+Each face of text is asked of the scopes in its row, and takes the first
+that a rule of the theme matches. A rule matches a scope that its selector
+is, or is the start of at a dot. Of several rules, the one with the longer
+selector gives the colour, and the later of two alike, as in VS Code. Bold,
+italic and underline come the same way.
+
+| Ours | Scopes |
+|---|---|
+| `keyword` | `keyword.control`, `keyword`, `storage.type` |
+| `string` | `string` |
+| `comment`, `comment.doc` | `comment`; `comment.block.documentation`, `comment` |
+| `function` | `entity.name.function`, `support.function` |
+| `type` | `entity.name.type`, `support.type`, `support.class`, `storage.type` |
+| `number` | `constant.numeric` |
+| `constant` | `constant.language`, `constant` |
+| `decorator` | `entity.name.function.decorator`, `meta.decorator`, `entity.name.function` |
+| `variable` | `variable` |
+| `builtin` | `support.function`, `support` |
+| `preprocessor` | `meta.preprocessor`, `keyword.control.directive` |
+| `operator`, `punctuation` | `keyword.operator`; `punctuation` |
+| `property`, `attribute`, `tag` | `variable.other.property`, `support.type.property-name`, `meta.object-literal.key`; `entity.other.attribute-name`; `entity.name.tag` |
+| `heading` | `markup.heading`, `entity.name.section` |
+| `string.escape`, `string.regexp` | `constant.character.escape`; `string.regexp` |
+
+Text that the theme has no rule for is in the text's own colour, as it is in
+VS Code, and not in `base`'s.
+
+Where this falls short: we have one face for a keyword, and VS Code's themes
+often have two colours. In Dark+ `if` and `return` are purple
+(`keyword.control`) and `def` and `class` are blue (`storage.type`); ours
+are all the first. A selector that needs a parent scope (`meta.embedded
+string`) is matched on its last scope alone. `semanticTokenColors` are not
+read.
+
+### 17.4 High contrast
+
+A high contrast theme tells things apart by a line around them where another
+theme tells them apart by their ground. VS Code has `contrastBorder` and
+`contrastActiveBorder` for it, which are nothing in any other theme.
+
+- No face was missing. What was missing was the drawing of a face's `box`
+  outside the text: the Electron frontend now draws the box of `tab`,
+  `tab-active`, `hover`, `list-selected`, `popup-selected`, `input` and
+  `button` as a line just inside the edge of the thing.
+- `contrastBorder` is the `box` of the tabs, fields and buttons, and the
+  colour of `chrome-border` and `divider`, so the regions have lines between
+  them. `contrastActiveBorder` is the `box` of `hover`, `list-selected` and
+  `popup-selected`. The focused window's edge was already `accent`, which is
+  `focusBorder`.
+- A high contrast theme has `[check] floor = 7` (4.1), so the check holds
+  all its text to 7 to 1, where it holds another theme's to 3.
+
+### 17.5 What was added
+
+All in the family "VS Code", each under a name that starts `vscode-` and
+with VS Code's name for it as its title. The chooser shows the title beside
+the name and finds a theme by either, so typing `dark+` finds it.
+
+| Name | Title | From |
+|---|---|---|
+| `vscode-light-2026`, `vscode-dark-2026` | Light 2026, Dark 2026 | VS Code |
+| `vscode-light-modern`, `vscode-dark-modern` | Light Modern, Dark Modern | VS Code |
+| `vscode-light-plus`, `vscode-dark-plus` | Light+, Dark+ | VS Code |
+| `vscode-light-vs`, `vscode-dark-vs` | Light (Visual Studio), Dark (Visual Studio) | VS Code |
+| `vscode-hc-dark`, `vscode-hc-light` | Dark High Contrast, Light High Contrast | VS Code |
+| `vscode-quiet-light`, `vscode-abyss`, `vscode-kimbie-dark`, `vscode-monokai-dimmed`, `vscode-red` | Quiet Light, Abyss, Kimbie Dark, Monokai Dimmed, Red | VS Code, which copied them from colorsublime.com |
+| `vscode-monokai`, `vscode-solarized-dark`, `vscode-solarized-light`, `vscode-tomorrow-night-blue` | Monokai, Solarized Dark, Solarized Light, Tomorrow Night Blue | VS Code, likewise; see 17.6 |
+| `vscode-cpp-light`, `vscode-cpp-dark`, `vscode-cpp-light-2017`, `vscode-cpp-dark-2017` | Light and Dark (Visual Studio - C/C++), and the 2017 pair | Microsoft's C/C++ extension |
+
+Sources and licences:
+
+- **VS Code**, 1.149.0 at `0364381`, MIT, Copyright (c) Microsoft
+  Corporation.
+- **The nine from colorsublime.com.** VS Code records them as copied from
+  Colorsublime-Themes (`c10fdd8b`) and ships that project's MIT notice,
+  Copyright (c) 2015 Colorsublime.com, in its `ThirdPartyNotices.txt`. Both
+  notices are in `neomacs/themes/licences/vscode.txt`. VS Code's own record
+  for the Abyss theme still carries the note "TODO check the licenses, we
+  can easily drop the themes": Colorsublime collected themes by many
+  authors, and neither it nor VS Code names a licence for each. We rely on
+  what VS Code ships them under, as VS Code does.
+- **Microsoft's C/C++ extension**, `Themes` 2.1.0 at `9e3516f`, MIT,
+  Copyright (c) Microsoft Corporation: `licences/vscode-cpptools.txt`.
+
+### 17.6 The five that ALG-14 was thought to provide
+
+Each was converted and put beside its Emacs counterpart, face by face.
+
+| VS Code's | Beside | What differs | Outcome |
+|---|---|---|---|
+| Monokai | `monokai` | The palette is the same. Types are green where the Emacs port has them blue, variables are plain where it has them orange, and the bars and popups are another grey. | Added |
+| Solarized Dark, Solarized Light | `solarized-dark`, `solarized-light` | The palette is the same. A selection is a quiet tint where the Emacs port turns the text round; types are orange and constants yellow where it has yellow and blue; the cursor is red in the dark one. | Added |
+| Tomorrow Night Blue | `sanityinc-tomorrow-blue` | The ground and the palette are the same, and nearly every kind of text has another colour of it: keywords are purple, not green; strings green, not aqua; functions blue, not orange. | Added |
+| Nord | `doom-nord` | Seven of the eight kinds of text are the same colour, and the grounds differ by a shade. | Not added |
+
+Someone used to the first four in VS Code would notice at once, and the
+converter makes each a file, so they are in under VS Code's family. Nord
+comes from the Nord project's own extension, not from VS Code.
+
+### 17.7 As built, and what was not verified
+
+- `tests/test_vscode_theme.py` (9): the converter with themes made up for
+  the tests, and the table of defaults against the mapping.
+- `tests/test_theme_files.py` over the 23: no error, every face of `base`
+  with a value, nothing repaired, the licence and its text.
+- 109 faces of the 23 are under the floor and are in
+  `tests/data/theme_contrast.toml`, each with the VS Code colour it comes
+  from and whether the theme or VS Code's default gave it. 32 of them are
+  the two high contrast themes at their floor of 7: VS Code's own colours
+  for an error, a keyword or a git state are between 4 and 7 to 1 there.
+  Six themes have none.
+- `npm run smoke` with pictures: the 23 walked in the chooser with the rest,
+  each checked on six surfaces. The pictures were looked at.
+- The exact commands that made the files are not in the repository: each is
+  the converter with the title, type and `[source]` that the file records.
+
+Not done, and not verified:
+
+- **No theme was looked at beside VS Code.** There is no VS Code here. The
+  values agree with VS Code's files and its defaults; whether a surface of
+  ours is the one a VS Code user would expect that colour on is a judgement
+  in the table of 17.2.
+- **The defaults table** was taken from VS Code's source by a script and 68
+  of its 133 entries were compared with the source by eye. The converter's
+  arithmetic for `lighten`, `darken` and `lessProminent` follows VS Code's
+  code as read, and was not run against VS Code.
+- **One keyword face** (17.3), so the two-colour keywords of the Visual
+  Studio themes are one colour.
+- **Nord** is not added (17.6).
+- **The terminal frontend** draws no box outside the text, so a high
+  contrast theme has its colours there and not its lines.
