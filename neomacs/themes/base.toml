@@ -136,6 +136,13 @@ scrollbar = { fg = "border" }
 "git-deleted" = { fg = "error" }
 "git-renamed" = { fg = "warning" }
 "git-ignored" = { fg = "fg-faint" }
+# The pieces of a line of the git panel (WORKSPACE 5.5).
+"git-heading" = { fg = "fg", weight = "bold" }
+"git-hash" = { fg = "yellow" }
+"git-branch-local" = { fg = "blue" }
+"git-branch-remote" = { fg = "magenta" }
+"git-branch-current" = { fg = "blue" }
+"git-tag" = { fg = "orange" }
 "hue-red" = { fg = "red" }
 "hue-orange" = { fg = "orange" }
 "hue-yellow" = { fg = "yellow" }

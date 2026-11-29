@@ -264,6 +264,21 @@ def settings_unset(conn: Connection, scope: str, name: str) -> None:
         raise RpcError(str(error)) from None
 
 
+@method("ui.git_folded")
+def git_folded(conn: Connection, workspace: int, sections: list[str]) -> None:
+    """The sections now folded in the git panel of a project (WORKSPACE 6).
+    Kept for the session; nothing is done with them."""
+    from neomacs import git
+
+    found = conn.editor.workspaces.get(int(workspace))
+    if found is None:
+        return
+    kept = {str(name) for name in list(sections)[:50]} & set(git.SECTIONS)
+    if kept != found.git_folded:
+        found.git_folded = kept
+        conn.editor.update_frames()
+
+
 @method("ui.folders")
 def folders(conn: Connection, workspace: int, open_folders: list[str]) -> None:
     """The directories now open in the file tree of a project, each from the

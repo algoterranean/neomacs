@@ -261,6 +261,19 @@ def test_the_folders_open_in_the_file_tree_are_kept(tmp_path: Path, tree: Path) 
         assert ui.model.workspaces[1]["folders"] == ["src", "src/deep"]
 
 
+def test_the_sections_folded_in_the_git_panel_are_kept(tmp_path: Path, tree: Path) -> None:
+    data = tmp_path / "data"
+    with engine(data) as ui:
+        ui.call("project.add", str(tree / "alpha"))
+        workspace = value(ui, "_f.workspace.id")
+        ui.client.notify("ui.git_folded", workspace, ["recent", "untracked", "no such section"])
+        ui.idle()
+        assert ui.model.workspaces[1]["git_folded"] == ["recent", "untracked"]
+        stop(ui)
+    with engine(data) as ui:
+        assert ui.model.workspaces[1]["git_folded"] == ["recent", "untracked"]
+
+
 def test_a_damaged_file_is_passed_over(tmp_path: Path, tree: Path) -> None:
     data = tmp_path / "data"
     data.mkdir()

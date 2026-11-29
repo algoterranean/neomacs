@@ -291,6 +291,7 @@ now. In `base`: `bg` on `fg-dim`; `fg` on `bg-raised`; `fg` bold; `fg-dim`;
 | `chrome-border`, `divider` | Lines. | `border`; `divider` |
 | `scrollbar` | | `border` |
 | `git-modified`, `git-staged`, `git-untracked`, `git-conflicted`, `git-deleted`, `git-renamed`, `git-ignored` (new) | A file's state, in the file tree, the project sidebar, the tabs and the git panel. | `warning`; `success`; `success`; `error`; `error`; `warning`; `fg-faint` |
+| `git-heading`, `git-hash`, `git-branch-local`, `git-branch-remote`, `git-branch-current`, `git-tag` | The pieces of a line of the git panel (WORKSPACE 5.5): a section's heading, a commit's hash, the names of branches and tags. | `fg` bold; `yellow`; `blue`; `magenta`; `blue`; `orange` |
 | `hue-red`, `hue-orange`, `hue-yellow`, `hue-green`, `hue-cyan`, `hue-blue`, `hue-magenta`, `hue-grey` (new) | The file tree's icons. | the seven hues; `fg-dim` |
 
 `border`, which nothing draws, is removed.

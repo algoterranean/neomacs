@@ -165,6 +165,8 @@ export interface WorkspaceInfo {
   meta?: boolean;
   /** The directories open in its file tree, from its root, as the engine has them kept. */
   folders?: string[];
+  /** The sections folded in its git panel, as the engine has them kept. */
+  git_folded?: string[];
   /** Its open buffers, by name: `active` is the one the focused window shows. */
   buffers?: { name: string; modified: boolean; active: boolean; path?: string; git?: string }[];
 }

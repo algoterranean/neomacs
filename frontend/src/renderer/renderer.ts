@@ -124,6 +124,8 @@ const workbench = new Workbench(root, chrome.main, chrome.strip, {
   contextMenu: (items) => host.contextMenu(items),
   reveal: (path) => host.reveal(path),
   folders: (workspace, open) => rpc.notify("ui.folders", workspace, open),
+  gitFolded: (workspace, sections) => rpc.notify("ui.git_folded", workspace, sections),
+  prompting: () => chrome.promptShown,
   listFiles: (workspace, directory) => rpc.call("files.list", workspace, directory) as unknown as Promise<FileEntry[]>,
   ownTitleBar: host.platform === "darwin",
 });
@@ -435,34 +437,29 @@ rpc.onNotification("clipboard.set", (which, content) => {
 });
 rpc.onRequest("clipboard.get", async (which) => ({ text: await host.clipboardRead(typeof which === "string" ? which : "clipboard") }));
 rpc.onNotification("ui.open_frame", (options) => host.openFrame(options ?? {}));
-// `view.focus_files`: the keyboard goes to the file tree until it gives it back.
+// `view.focus_files`, `view.focus_git`: the keyboard goes to the file tree or
+// the git panel until it gives it back.
 rpc.onNotification("ui.focus", (what) => {
   if (what === "files") workbench.focusFiles();
+  if (what === "git") workbench.focusGit();
 });
-// While the file tree has the keyboard, bare keys are its own.
-// While the commit message is being typed, keys are that box's, as they are any text field's.
+// While the file tree or the git panel has the keyboard, bare keys are its own.
 input.intercept = (event) => {
   const settingsKey = settingsView.key(event);
   if (settingsKey !== false) return settingsKey;
-  if (workbench.git.typing) return workbench.git.key(event) ? true : "native";
-  return workbench.files.key(event);
+  return workbench.git.key(event) || workbench.files.key(event);
 };
-// A press of the mouse anywhere is the end of both.
+// A press of the mouse anywhere is the end of both.  (A click in either
+// gives it the keyboard again: that comes after the press.)
 window.addEventListener(
   "mousedown",
-  (event) => {
+  () => {
     workbench.files.setActive(false);
-    // (A press on the text does not move the browser's focus by itself: the page prevents that.)
-    if (workbench.git.typing && !(event.target instanceof HTMLTextAreaElement)) root.focus({ preventScroll: true });
+    workbench.git.setActive(false);
   },
   true,
 );
 host.onMenuCommand((command) => {
-  if (workbench.git.typing) {
-    // The commit message is being typed: Cut, Paste, Undo and the like are about it.
-    if (workbench.git.edit(command, () => host.clipboardRead("clipboard"))) return;
-    root.focus({ preventScroll: true }); // any other command is the editor's, and takes the keyboard
-  }
   if (command === "yank") {
     // The menu's Paste: what is on the clipboard, sent as a paste.
     void host.clipboardRead("clipboard").then((text) => rpc.notify("input.paste", text, "clipboard"));

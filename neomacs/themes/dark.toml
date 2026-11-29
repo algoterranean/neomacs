@@ -55,3 +55,9 @@ scrollbar = { fg = "#4a4a4a" }
 metabar = { fg = "#cccccc", bg = "#323233" }
 sidebar = { fg = "#cccccc", bg = "#252526" }
 statusbar = { fg = "#c8c8c8", bg = "#2d2d2d" }
+"git-heading" = { fg = "#e6e6e6", weight = "bold" }
+"git-hash" = { fg = "#d7ba7d" }
+"git-branch-local" = { fg = "#6cb6d9" }
+"git-branch-remote" = { fg = "#c49ac4" }
+"git-branch-current" = { fg = "#6cb6d9" }
+"git-tag" = { fg = "#e2c08d" }

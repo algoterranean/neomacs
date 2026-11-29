@@ -23,6 +23,7 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from neomacs.git import SECTIONS as GIT_SECTIONS
 from neomacs.options import Option
 from neomacs.stability import provisional
 from neomacs.text.buffer import Buffer
@@ -171,6 +172,7 @@ class Session:
                     "root": str(workspace.root) if not workspace.meta else None,
                     "files": files[-MAX_FILES:],
                     "folders": sorted(workspace.folders),
+                    "git_folded": sorted(workspace.git_folded),
                 }
             )
         frames: list[dict[str, Any]] = []
@@ -289,6 +291,9 @@ class Session:
             self.missing.append(str(root))
             return None
         workspace.folders = {str(folder) for folder in project.get("folders", [])}
+        workspace.git_folded = {str(name) for name in project.get("git_folded", [])} & set(
+            GIT_SECTIONS
+        )
         for file in project.get("files", []):
             self._buffer(str(file), workspace)
         return workspace

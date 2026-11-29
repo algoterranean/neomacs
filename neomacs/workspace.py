@@ -61,6 +61,8 @@ class Workspace:
         # The directories open in the file tree, from the root, as a frontend
         # last said (WORKSPACE 5.4).  Kept here so that a session can keep them.
         self.folders: set[str] = set()
+        # The sections folded in its git panel, as a frontend last reported them.
+        self.git_folded: set[str] = set()
         # Its buffers in the order they are listed: under it in the project
         # sidebar, and as the tabs of its windows (WORKSPACE 7).  A buffer not
         # in this yet comes after those that are, in the order it was opened.

@@ -55,6 +55,25 @@
   "function": {
    "fg": "#dcdcaa"
   },
+  "git-branch-current": {
+   "fg": "#6cb6d9"
+  },
+  "git-branch-local": {
+   "fg": "#6cb6d9"
+  },
+  "git-branch-remote": {
+   "fg": "#c49ac4"
+  },
+  "git-hash": {
+   "fg": "#d7ba7d"
+  },
+  "git-heading": {
+   "fg": "#e6e6e6",
+   "weight": "bold"
+  },
+  "git-tag": {
+   "fg": "#e2c08d"
+  },
   "gutter": {
    "fg": "#6e7681"
   },
@@ -198,6 +217,25 @@
   },
   "function": {
    "fg": "#6f42c1"
+  },
+  "git-branch-current": {
+   "fg": "#0969da"
+  },
+  "git-branch-local": {
+   "fg": "#0969da"
+  },
+  "git-branch-remote": {
+   "fg": "#8250df"
+  },
+  "git-hash": {
+   "fg": "#7d5a00"
+  },
+  "git-heading": {
+   "fg": "#1f2328",
+   "weight": "bold"
+  },
+  "git-tag": {
+   "fg": "#9a6700"
   },
   "gutter": {
    "fg": "#8c959f"

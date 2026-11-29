@@ -39,6 +39,8 @@ UI_FACES = (
     "scrollbar",
     "git-modified", "git-staged", "git-untracked", "git-conflicted", "git-deleted",
     "git-renamed", "git-ignored",
+    "git-heading", "git-hash", "git-branch-local", "git-branch-remote", "git-branch-current",
+    "git-tag",
     "hue-red", "hue-orange", "hue-yellow", "hue-green", "hue-cyan", "hue-blue",
     "hue-magenta", "hue-grey",
     "popup", "popup-selected", "popup-note", "prompt", "toast", "shadow",

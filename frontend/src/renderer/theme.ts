@@ -60,6 +60,13 @@ const SOURCES: [string, string, "fg" | "bg"][] = [
   ["--nm-git-deleted", "git-deleted", "fg"],
   ["--nm-git-renamed", "git-renamed", "fg"],
   ["--nm-git-ignored", "git-ignored", "fg"],
+  // The pieces of a line of the git panel (WORKSPACE 5.5).
+  ["--nm-git-heading", "git-heading", "fg"],
+  ["--nm-git-hash", "git-hash", "fg"],
+  ["--nm-git-local", "git-branch-local", "fg"],
+  ["--nm-git-remote", "git-branch-remote", "fg"],
+  ["--nm-git-current", "git-branch-current", "fg"],
+  ["--nm-git-tag", "git-tag", "fg"],
   ["--nm-hue-red", "hue-red", "fg"],
   ["--nm-hue-orange", "hue-orange", "fg"],
   ["--nm-hue-yellow", "hue-yellow", "fg"],
