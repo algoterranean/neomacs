@@ -222,7 +222,9 @@ def focus(conn: Connection, gained: bool) -> None:
             # Files may have been made, changed or removed meanwhile too.
             from neomacs import filetree
 
-            filetree.changed(editor)
+            filetree.changed(editor)  # which looks at the files of buffers as well
+        elif editor.disk is not None:
+            editor.disk.look()  # a file in a buffer may have been written meanwhile
 
 
 @method("files.list")

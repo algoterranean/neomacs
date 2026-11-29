@@ -26,11 +26,16 @@ HIDDEN = (".git",)  # never listed
 MAX_ENTRIES = 5000  # of one directory; one with more is cut short
 
 
-def changed(editor: Editor) -> None:
-    """Listings that frontends hold may be out of date: have them ask again."""
+def changed(editor: Editor, *, buffers: bool = True) -> None:
+    """Listings that frontends hold may be out of date: have them ask again.
+    The files that buffers visit may have changed too, and with BUFFERS they
+    are looked at (neomacs/disk.py)."""
     editor.files_generation += 1
     editor.update_frames()
     schedule_git(editor)
+    disk = getattr(editor, "disk", None)
+    if buffers and disk is not None:
+        disk.look()
 
 
 def inside(root: Path, directory: str) -> Path:

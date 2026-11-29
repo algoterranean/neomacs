@@ -116,6 +116,10 @@ class Buffer:
         self.bom = False
         self.newline = "\n"
         self.decode_fallback = False
+        # What the file was when the text was last read from it or written to
+        # it (`stamp_of`): None if there was no file.  The file has changed on
+        # disk when its stamp is another (neomacs/disk.py).
+        self.disk_stamp: Stamp | None = None
         self._markers: weakref.WeakSet[Marker] = weakref.WeakSet()
         self._layers: dict[str, SpanLayer] = {}
         self._listeners: list[Listener] = []
@@ -536,10 +540,27 @@ class Buffer:
                 os.unlink(tmp)
             raise
         self.saved_tick = self.tick
+        self.disk_stamp = stamp_of(target)
         after_save.run(self, buffer=self)
 
     def __repr__(self) -> str:
         return f"<Buffer {self.name!r} {len(self.store)} chars>"
+
+
+# What says whether a file is the one that was read: (time written in
+# nanoseconds, size, inode).  A file written again within one tick of its
+# file system's clock, at the same size, is still told apart if it was
+# replaced and not written in place.
+Stamp = tuple[int, int, int]
+
+
+def stamp_of(path: Path) -> Stamp | None:
+    """PATH's stamp now; None if it is not there or cannot be looked at."""
+    try:
+        status = path.stat()
+    except OSError:
+        return None
+    return (status.st_mtime_ns, status.st_size, status.st_ino)
 
 
 def decode(data: bytes) -> tuple[str, str, bool, str, bool]:
@@ -622,11 +643,15 @@ class BufferList:
             if found is not None:
                 return self._visit_media(found)
         text, encoding, bom, newline, fallback = "", "utf-8", False, "\n", False
+        # Taken before the file is read: if it is written meanwhile, the stamp
+        # is the older one, and the file is seen to have changed.
+        stamp = stamp_of(resolved)
         if resolved.exists():
             text, encoding, bom, newline, fallback = decode(resolved.read_bytes())
         buffer = Buffer(self._unique(resolved.name), text, file=resolved)
         buffer.encoding, buffer.bom, buffer.newline = encoding, bom, newline
         buffer.decode_fallback = fallback
+        buffer.disk_stamp = stamp
         self._buffers[buffer.name] = buffer
         from neomacs import modes
 
@@ -640,6 +665,7 @@ class BufferList:
         buffer = Buffer(self._unique(found.path.name), media.description(found), file=found.path)
         buffer.media = found
         buffer.read_only = True
+        buffer.disk_stamp = stamp_of(found.path)
         self._buffers[buffer.name] = buffer
         mode = modes.lookup(found.kind)
         if mode is not None:

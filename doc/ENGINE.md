@@ -2033,6 +2033,52 @@ journal keeps the text of every buffer with unsaved changes on disk.
   is told it has gone. The journal is written by timers, so it waits while
   the debugger has a command paused.
 
+### 11.2 Files that change on disk
+
+A file that another program writes is read again by the buffer that visits
+it, so that an open buffer does not keep showing text that the file no
+longer holds (ALG-25). `neomacs/disk.py` does this.
+
+- Each buffer keeps the **stamp** that its file had when the text was last
+  read or written: the modification time, the size and the inode
+  (`Buffer.disk_stamp`). A file whose stamp is different has changed.
+- The editor **polls** the disk, because no dependency is available that
+  reports a write. It compares the stamps every `auto_revert_interval`
+  seconds (2.0). It also compares them at once when the window gains focus,
+  when a frame switches to another project, and after a file or git action.
+- Only the files of **the projects that are on screen** are compared, and
+  any other file that a window shows. The files of another project are
+  compared when a frame switches to that project.
+- A buffer **with nothing unsaved** is changed to hold the text of the
+  file. Only the lines that differ are replaced, and a changed line keeps
+  the characters that it still begins and ends with. A cursor or a first
+  visible line in unchanged text therefore stays on the same text, and the
+  display keeps the same lines on screen (8). The change is one undo step,
+  and the buffer is unmodified after it.
+- A buffer **with unsaved changes** is not touched. The user is warned once
+  for each change to the file, and `files.revert` reads the file again on
+  request. That command discards the unsaved changes, and undo restores
+  them.
+- A file that **was removed** leaves its buffer as it is, with one warning.
+  A file that is found **empty** is not read for one second, because a
+  program that writes a file in place truncates it first. Reading the empty
+  file would collapse every cursor to the start of the buffer.
+- The stamps are taken, and a changed file is read and compared, **in a
+  worker thread**. The result is discarded if the buffer changed or the
+  file was written again in the meantime, and the next poll tries again.
+- Two long texts are **compared in pieces**. Lines that occur once in each
+  text divide them, as in a patience diff, and each piece of at most 2,000
+  lines is compared line by line. A longer piece is replaced whole, because
+  the cost of comparing grows with the square of the length.
+- A **media buffer** (MEDIA.md) is not read. Its description is updated,
+  and the frontend draws the file again because the view's `version`
+  changes.
+- The `auto_revert` option turns the polling off. The `after_revert` hook
+  runs with the buffer after each rereading.
+
+The editor does not ask before a save overwrites a file that changed on
+disk while its buffer had unsaved changes. The warning is the only notice.
+
 ## 12. Package layout
 
 ```
@@ -2063,6 +2109,7 @@ neomacs/
   clipboard.py           kill ring, clipboard requests
   proc.py  timers.py     processes and timers (section 11)
   journal.py             the recovery journal (11.1)
+  disk.py                files that change on disk are read again (11.2)
   project.py             project settings (section 6)
   startup.py             single-file extensions and the init file
   paths.py               where things are on disk (DISTRIBUTION 5)
@@ -2321,8 +2368,9 @@ No open question blocks stage 0. These were considered and put off:
   one per app instance (D29, DISTRIBUTION.md section 7). Unsaved buffers are
   kept in the recovery journal when the instance exits and offered back the
   next time (11.1). Still open: whether to ask before closing.
-- **External file changes.** Detecting that a file changed on disk,
-  auto-save and backups. Only the crash-recovery journal is planned.
+- **Auto-save and backups.** Only the crash-recovery journal (11.1) and
+  the rereading of files that change on disk (11.2) are built. A prompt
+  before a save overwrites a file that changed on disk is also open.
 - **Embedded languages and word segmentation** for scripts written without
   spaces (5.9).
 - **Normalisation in search.** A composed `é` and a decomposed one are

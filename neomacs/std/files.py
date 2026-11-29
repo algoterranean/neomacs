@@ -38,6 +38,24 @@ def save_file_as(path: Annotated[Path, Ask.file("Write file: ")]) -> None:
     ed.message(f"Wrote {ed.buffer.file}")
 
 
+@command(name="files.revert")
+async def revert_file() -> None:
+    """Read the buffer's file again, as it is on disk now.  What was not
+    saved goes, and undoing brings it back.  A file that changes on disk is
+    read again unasked when its buffer has nothing unsaved (`auto_revert`)."""
+    buffer = ed.buffer
+    if buffer.file is None:
+        raise NeomacsError(f"{buffer.name} has no file")
+    if buffer.media is not None:
+        raise NeomacsError(f"{buffer.name} is shown, not edited: it is always as the file is")
+    if not buffer.file.exists():
+        raise NeomacsError(f"{buffer.file} is not on disk")
+    disk = ed.disk
+    if disk is None or not await disk.revert(buffer):
+        raise NeomacsError(f"{buffer.file} could not be read")
+    ed.message(f"Read {buffer.file} again")
+
+
 @command(name="buffers.switch")
 async def switch_buffer(name: str = "", everywhere: Annotated[Any, RawPrefix] = None) -> None:
     """Show the buffer called NAME in the current window, creating one of

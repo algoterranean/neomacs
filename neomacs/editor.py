@@ -26,6 +26,7 @@ from neomacs.rpc.transport import Listener, socket_transport, stdio_transport
 from neomacs.stability import provisional
 
 if TYPE_CHECKING:
+    from neomacs.disk import Disk
     from neomacs.dispatch import Dispatcher
     from neomacs.journal import Journal
     from neomacs.proc import Completed, Process
@@ -93,6 +94,8 @@ class Editor:
         self.system_appearance: str | None = None
         # Unsaved text is kept here while the engine serves (ENGINE 11.1).
         self.journal: Journal | None = None
+        # Files that change on disk are read again while the engine serves (ALG-25).
+        self.disk: Disk | None = None
         self.session: Session | None = None
         self._init_state()
 
@@ -555,6 +558,9 @@ class Editor:
         from neomacs.journal import Journal
 
         self.journal = Journal(self, paths.journal_dir())
+        from neomacs.disk import Disk
+
+        self.disk = Disk(self)
         with contextlib.suppress(NotImplementedError, ValueError):
             self.loop.add_signal_handler(signal.SIGTERM, self.stop)
         previous_sigint: Any = None
@@ -711,6 +717,7 @@ class _EdProxy:
 ed: Any = _EdProxy()
 
 # Importing these registers RPC methods, standard commands and default key bindings.
+from neomacs import disk as _disk  # noqa: E402, F401  # pyright: ignore[reportUnusedImport]
 from neomacs import journal as _journal  # noqa: E402, F401  # pyright: ignore[reportUnusedImport]
 from neomacs import panels as _panels  # noqa: E402, F401  # pyright: ignore[reportUnusedImport]
 from neomacs import proc as _proc  # noqa: E402, F401  # pyright: ignore[reportUnusedImport]
