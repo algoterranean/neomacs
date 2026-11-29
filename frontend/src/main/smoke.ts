@@ -2530,6 +2530,9 @@ export async function runSmoke(
       await new Promise((resolve) => setTimeout(resolve, 50));
       if (((await fresh?.eval("'alive' in next(iter(ed.frames.values())).focus.buffer.text")) as string) === "True") break;
     }
+    // The engine has the text; the page draws it a moment later.
+    await fresh?.call("engine.idle", 10);
+    await frames(6);
     // (What the window shows is what the session kept, which need not be the scratch buffer.)
     const revived = (await fresh?.eval("(len(ed.frames), 'alive' in next(iter(ed.frames.values())).focus.buffer.text, ed.buffers.get('keys') is None)")) as string;
     check(

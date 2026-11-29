@@ -364,6 +364,39 @@ def test_c_g_cancels_a_waiting_command_and_discards_typed_ahead(ui: HeadlessUI) 
     assert text(ui) == "ok"
 
 
+CANCEL_THE_NEXT_COMMAND_BEFORE_IT_STARTS = """
+_d = ed.dispatcher
+_real = _d._launch
+def _once(*args, **kwargs):
+    started = _real(*args, **kwargs)
+    _d._launch = _real
+    _d.cancel_foreground()  # the interrupt, between the launch and the command's first step
+    return started
+_d._launch = _once
+"""
+
+
+def test_a_command_cancelled_before_its_first_step_gives_the_lane_back(ui: HeadlessUI) -> None:
+    # ALG-12.  C-g's interrupt can land just after a command has been launched
+    # and before it has run at all.  Such a task never enters its own code, so
+    # nothing in that code can be relied on to give the lane back.
+    ui.eval(CANCEL_THE_NEXT_COMMAND_BEFORE_IT_STARTS)
+    ui.client.notify("input.key", "x")
+    ui.idle(timeout=3)
+    assert text(ui) == "" and ui.message == "Quit"  # the cancelled key did nothing
+    assert ui.client.eval("ed.dispatcher.busy") == "False"
+    ui.type("ok")  # and the editor carries on
+    assert text(ui) == "ok"
+
+
+def test_a_called_command_cancelled_before_its_first_step_is_answered(ui: HeadlessUI) -> None:
+    ui.eval(CANCEL_THE_NEXT_COMMAND_BEFORE_IT_STARTS)
+    with pytest.raises(RemoteError, match="cancelled"):
+        ui.client.call("engine.call", "forward_char", [], timeout=3)
+    ui.type("ok")
+    assert text(ui) == "ok"
+
+
 def test_a_command_that_never_awaits_is_interrupted(ui: HeadlessUI) -> None:
     ui.eval(
         "@command(name='t.spin')\n"

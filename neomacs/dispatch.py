@@ -195,12 +195,38 @@ class Dispatcher:
         assert loop is not None
         coro = self._run(frame, command, key, args, extend, future, not command.background)
         if command.background:
-            self.editor.start_task(coro, name=command.name, frame=frame)
+            info = self.editor.start_task(coro, name=command.name, frame=frame)
+            info.task.add_done_callback(lambda done: self._ended(done, frame, future, False))
             return False
         task = loop.create_task(coro)
         self._holder = task
         self.editor.keep_task(task)
+        task.add_done_callback(lambda done: self._ended(done, frame, future, True))
         return True
+
+    def _ended(
+        self,
+        task: asyncio.Task[Any],
+        frame: Frame,
+        future: asyncio.Future[Any] | None,
+        foreground: bool,
+    ) -> None:
+        """What is owed when a command's task is over, however it ended.
+
+        `_run` sees to all of it in the ordinary case, and this finds nothing
+        to do.  But a task cancelled before its first step (C-g's interrupt,
+        landing just after the launch) never runs a line of `_run`, its
+        `finally` included: the lane would stay taken, and every command after
+        it would wait for ever.
+        """
+        if future is not None and not future.done():
+            future.set_exception(Quit("cancelled"))
+        if foreground and self._holder is task:
+            self._holder = None
+            self.lane.release()
+            if frame.id in self.editor.frames:
+                self.editor.message("Quit", frame=frame)
+            self.editor.update_frames()
 
     # -- keys ---------------------------------------------------------------
 
