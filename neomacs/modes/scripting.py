@@ -82,6 +82,7 @@ class PerlMode(ProgMode):
     """Major mode for Perl."""
 
     name = "perl"
+    grammar = "perl"
     label = "Perl"
     patterns = ["*.pl", "*.pm", "*.t", "*.pod", "*.psgi"]
     interpreters = ["perl"]
@@ -127,6 +128,7 @@ class RMode(ProgMode):
     """Major mode for R."""
 
     name = "r"
+    grammar = "r"
     label = "R"
     patterns = ["*.r", "*.R", ".Rprofile", "*.Rprofile"]
     interpreters = ["Rscript", "R"]

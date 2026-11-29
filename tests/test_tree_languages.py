@@ -55,7 +55,9 @@ for line in range(1, buffer.line_count + 1):
     lines.append(runs)
     # c for code, s for a string, m for a comment: what a command is told.
     kinds.append("".join({"code": "c", "string": "s", "comment": "m"}[buffer.syntax.kind_at(p)] for p in range(start, end)))
-print(json.dumps({"tree": tree is not None, "from_tree": highlighter.from_tree, "lines": lines, "kinds": kinds}))
+parsed = tree.ensure() if tree is not None else None
+errors = parsed is None or parsed.root_node.has_error
+print(json.dumps({"tree": tree is not None, "from_tree": highlighter.from_tree, "errors": errors, "lines": lines, "kinds": kinds}))
 """
 
 
@@ -114,8 +116,11 @@ def tree_kinds(mode: str, grammar: str, text: str) -> list[str]:
 def faces_and_kinds(
     mode: str, grammar: str, text: str
 ) -> tuple[list[list[tuple[str, str]]], list[str]]:
-    """Both of the above, from one run."""
+    """Both of the above, from one run of a sample that parses without an
+    error.  Around an error the table is asked what is a string or a comment,
+    and not the tree: a sample with one would test the table's answers."""
     result = run(mode, grammar, text)
+    assert result["errors"] is False, f"the sample for {grammar} does not parse"
     return [[(piece, face) for piece, face in line] for line in result["lines"]], result["kinds"]
 
 
@@ -279,7 +284,7 @@ def test_a_language_that_extends_one_with_a_grammar_does_not_borrow_it() -> None
 
     named = {name: modes.lookup(name).grammar for name in ("javascript", "shell", "go", "c")}
     assert named == {"javascript": "javascript", "shell": "bash", "go": "go", "c": "c"}
-    for name in ("objc", "go-mod", "less"):
+    for name in ("go-mod", "less", "bibtex"):
         assert modes.lookup(name).grammar is None, name
     # `go.mod` is not Go: it keeps its own words, whether or not Go has a tree.
     from langkit import faces, mode_of
@@ -1912,3 +1917,658 @@ def test_fish_from_a_parse_tree() -> None:
     ]
     assert kinds[3] == "cccccccccsssssssssssssssssssssscsssssssscccccccccccccc"
     assert kinds[5] == "cccccccccccsssssssccccccccccccccccccccccccccssssssscccccc"
+
+
+# -- the languages added by ALG-8 -------------------------------------------------------------
+#
+# As those of ALG-7: one sample for each, and all that the editor makes of it.
+
+
+def test_swift_from_a_parse_tree() -> None:
+    text = (
+        "import Foundation\n"
+        "// a line\n"
+        "@MainActor final class Box<T>: Base, Shape {\n"
+        "    private let limit = 0x1F /* block */\n"
+        '    func name(_ items: [T]) -> String { return "box \\(items.count + 1) of \\(limit)" }\n'
+        "    static func make(n: Int? = nil) -> Box? {\n"
+        "        guard let n = n, n > 1.5 else { return nil }\n"
+        "        return try? Box(value: true)\n"
+        "    }\n"
+        "}\n"
+    )
+    lines, kinds = faces_and_kinds("swift", "swift", text)
+    assert lines[:8] == [
+        [("import", "keyword")],
+        [("// a line", "comment")],
+        [
+            ("@MainActor", "decorator"),
+            ("final", "keyword"),
+            ("class", "keyword"),
+            ("Box", "type"),
+            ("T", "type"),
+            ("Base", "type"),
+            ("Shape", "type"),
+        ],
+        [
+            ("private", "keyword"),
+            ("let", "keyword"),
+            ("0x1F", "number"),
+            ("/* block */", "comment"),
+        ],
+        [
+            ("func", "keyword"),
+            ("name", "function"),
+            ("T", "type"),
+            ("String", "type"),
+            ("return", "keyword"),
+            ('"box \\(', "string"),
+            ("1", "number"),
+            (") of \\(", "string"),
+            (')"', "string"),
+        ],
+        [
+            ("static", "keyword"),
+            ("func", "keyword"),
+            ("make", "function"),
+            ("Int", "type"),
+            ("nil", "constant"),
+            ("Box", "type"),
+        ],
+        [
+            ("guard", "keyword"),
+            ("let", "keyword"),
+            ("1.5", "number"),
+            ("else", "keyword"),
+            ("return", "keyword"),
+            ("nil", "constant"),
+        ],
+        [("return", "keyword"), ("try?", "keyword"), ("Box", "function"), ("true", "constant")],
+    ]
+    assert kinds[3] == "cccccccccccccccccccccccccccccmmmmmmmmmmm"
+    assert (
+        kinds[4]
+        == "cccccccccccccccccccccccccccccccccccccccccccccccssssssscccccccccccccccssssssscccccsscc"
+    )
+
+
+def test_perl_from_a_parse_tree() -> None:
+    text = (
+        "#!/usr/bin/perl\n"
+        "use strict; # a comment\n"
+        "package App::Box;\n"
+        "my $limit = 0x1F;\n"
+        'sub name { my ($self, @items) = @_; return "box ${\\ scalar @items} of $limit\\n"; }\n'
+        "my %h = (key => 'raw $x', n => 1.5);\n"
+        'if ($text =~ m/ab+c/i) { print STDERR join(",", sort keys %h); }\n'
+        "=pod\n"
+        "A document.\n"
+        "=cut\n"
+    )
+    lines, kinds = faces_and_kinds("perl", "perl", text)
+    assert lines[:10] == [
+        [("#!/usr/bin/perl", "comment")],
+        [("use", "keyword"), ("strict", "type"), ("# a comment", "comment")],
+        [("package", "keyword"), ("App::Box", "type")],
+        [("my", "keyword"), ("$limit", "decorator"), ("0x1F", "number")],
+        [
+            ("sub", "keyword"),
+            ("name", "function"),
+            ("my", "keyword"),
+            ("$self", "decorator"),
+            ("@items", "decorator"),
+            ("@_", "decorator"),
+            ("return", "keyword"),
+            ('"box ', "string"),
+            ("${\\ scalar @items}", "decorator"),
+            (" of ", "string"),
+            ("$limit", "decorator"),
+            ("\\n", "constant"),
+            ('"', "string"),
+        ],
+        [
+            ("my", "keyword"),
+            ("%h", "decorator"),
+            ("key", "constant"),
+            ("'raw $x'", "string"),
+            ("n", "constant"),
+            ("1.5", "number"),
+        ],
+        [
+            ("if", "keyword"),
+            ("$text", "decorator"),
+            ("m/ab+c/i", "string"),
+            ("print", "function"),
+            ("STDERR", "type"),
+            ("join", "function"),
+            ('","', "string"),
+            ("sort", "function"),
+            ("keys", "function"),
+            ("%h", "decorator"),
+        ],
+        [("=pod", "comment")],
+        [("A document.", "comment")],
+        [("=cut", "comment")],
+    ]
+    assert kinds[1] == "ccccccccccccmmmmmmmmmmm"
+    assert (
+        kinds[4]
+        == "cccccccccccccccccccccccccccccccccccccccccccssssssssssssssssssssssssssssssssssssccc"
+    )
+
+
+def test_sql_from_a_parse_tree() -> None:
+    text = (
+        "-- a comment\n"
+        "CREATE TABLE boxes (id INT PRIMARY KEY, name VARCHAR(40) NOT NULL, size FLOAT DEFAULT 1.5);\n"
+        "SELECT b.name, COUNT(*) AS n /* block */\n"
+        "FROM boxes AS b JOIN shapes s ON s.id = b.id\n"
+        "WHERE b.name LIKE 'box%' AND b.size > 31 OR b.ok IS NULL\n"
+        "GROUP BY b.name ORDER BY n DESC LIMIT 10;\n"
+        "INSERT INTO boxes (id, name) VALUES (1, 'it''s');\n"
+    )
+    lines, kinds = faces_and_kinds("sql", "sql", text)
+    assert lines[:7] == [
+        [("-- a comment", "comment")],
+        [
+            ("CREATE", "keyword"),
+            ("TABLE", "keyword"),
+            ("boxes", "type"),
+            ("id", "decorator"),
+            ("INT", "keyword"),
+            ("PRIMARY", "keyword"),
+            ("KEY", "keyword"),
+            ("name", "decorator"),
+            ("VARCHAR", "keyword"),
+            ("40", "number"),
+            ("NOT", "keyword"),
+            ("NULL", "keyword"),
+            ("size", "decorator"),
+            ("FLOAT", "keyword"),
+            ("DEFAULT", "keyword"),
+            ("1.5", "number"),
+        ],
+        [
+            ("SELECT", "keyword"),
+            ("b", "type"),
+            ("COUNT", "function"),
+            ("AS", "keyword"),
+            ("/* block */", "comment"),
+        ],
+        [
+            ("FROM", "keyword"),
+            ("boxes", "type"),
+            ("AS", "keyword"),
+            ("JOIN", "keyword"),
+            ("shapes", "type"),
+            ("ON", "keyword"),
+            ("s", "type"),
+            ("b", "type"),
+        ],
+        [
+            ("WHERE", "keyword"),
+            ("b", "type"),
+            ("LIKE", "keyword"),
+            ("'box%'", "string"),
+            ("AND", "keyword"),
+            ("b", "type"),
+            ("31", "number"),
+            ("OR", "keyword"),
+            ("b", "type"),
+            ("IS", "keyword"),
+            ("NULL", "keyword"),
+        ],
+        [
+            ("GROUP", "keyword"),
+            ("BY", "keyword"),
+            ("b", "type"),
+            ("ORDER", "keyword"),
+            ("BY", "keyword"),
+            ("DESC", "keyword"),
+            ("LIMIT", "keyword"),
+            ("10", "number"),
+        ],
+        [
+            ("INSERT", "keyword"),
+            ("INTO", "keyword"),
+            ("boxes", "type"),
+            ("VALUES", "keyword"),
+            ("1", "number"),
+            ("'it''s'", "string"),
+        ],
+    ]
+    assert kinds[2] == "cccccccccccccccccccccccccccccmmmmmmmmmmm"
+    assert kinds[4] == "ccccccccccccccccccsssssscccccccccccccccccccccccccccccccc"
+
+
+def test_latex_from_a_parse_tree() -> None:
+    text = (
+        "% a comment\n"
+        "\\documentclass[11pt]{article}\n"
+        "\\usepackage{amsmath}\n"
+        "\\newcommand{\\half}[1]{\\frac{#1}{2}}\n"
+        "\\begin{document}\n"
+        "\\section{A box} \\label{sec:box}\n"
+        "Text with \\emph{stress}, $x^2 + 1$ and \\ref{sec:box}.\n"
+        "\\begin{equation} a = \\half{b} \\end{equation}\n"
+        "\\end{document}\n"
+    )
+    lines, kinds = faces_and_kinds("latex", "latex", text)
+    assert lines[:9] == [
+        [("% a comment", "comment")],
+        [("\\documentclass", "keyword"), ("11pt", "decorator"), ("{article}", "string")],
+        [("\\usepackage", "keyword"), ("{amsmath}", "string")],
+        [
+            ("\\newcommand", "keyword"),
+            ("\\half", "function"),
+            ("\\frac", "function"),
+            ("#1", "constant"),
+        ],
+        [("\\begin", "keyword"), ("document", "type")],
+        [("\\section", "keyword"), ("{A box}", "bold"), ("\\label", "keyword")],
+        [
+            ("\\emph", "function"),
+            ("$x^2 + 1$", "string"),
+            ("\\ref", "keyword"),
+            ("{sec:box}", "constant"),
+        ],
+        [("\\begin{equation} a = \\half{b} \\end{equation}", "string")],
+        [("\\end", "keyword"), ("document", "type")],
+    ]
+    assert kinds[0] == "mmmmmmmmmmm"
+
+
+def test_emacs_lisp_from_a_parse_tree() -> None:
+    text = (
+        ";; a comment\n"
+        "(require 'cl-lib)\n"
+        '(defvar box-limit 31 "The limit.")\n'
+        "(defun box-name (items &optional n)\n"
+        '  "Name ITEMS."\n'
+        '  (format "box %d of %d" (1+ (length items)) box-limit))\n'
+        "(let ((c ?a) (v [1 2.5]) (k :key)) (if (> c 1.5) nil t))\n"
+        "`(quoted ,box-limit ,@items)\n"
+    )
+    lines, kinds = faces_and_kinds("emacs-lisp", "elisp", text)
+    assert lines[:8] == [
+        [(";; a comment", "comment")],
+        [("require", "keyword")],
+        [("defvar", "keyword"), ("31", "number"), ('"The limit."', "string")],
+        [("defun", "keyword"), ("box-name", "function"), ("&optional", "decorator")],
+        [('"Name ITEMS."', "string")],
+        [('"box %d of %d"', "string")],
+        [
+            ("let", "keyword"),
+            ("?a", "string"),
+            ("1", "number"),
+            ("2.5", "number"),
+            (":key", "constant"),
+            ("if", "keyword"),
+            ("1.5", "number"),
+            ("nil", "constant"),
+            ("t", "constant"),
+        ],
+        [(",box-limit", "decorator"), (",@items", "decorator")],
+    ]
+    assert kinds[2] == "cccccccccccccccccccccssssssssssssc"
+    assert kinds[4] == "ccsssssssssssss"
+
+
+def test_objective_c_from_a_parse_tree() -> None:
+    text = (
+        "#import <Foundation/Foundation.h>\n"
+        "// a line\n"
+        "@interface Box : Base <Shape>\n"
+        "@property (nonatomic, copy) NSString *name;\n"
+        "- (NSString *)nameFor:(NSArray *)items;\n"
+        "@end\n"
+        "@implementation Box\n"
+        '- (NSString *)nameFor:(NSArray *)items { return [NSString stringWithFormat:@"box %lu", items.count + 0x1F]; }\n'
+        "+ (BOOL)ok { return self == nil ? NO : YES; } /* block */\n"
+        "@end\n"
+    )
+    lines, kinds = faces_and_kinds("objc", "objc", text)
+    assert lines[:10] == [
+        [("#import", "decorator"), ("<Foundation/Foundation.h>", "string")],
+        [("// a line", "comment")],
+        [("@interface", "keyword"), ("Box", "type"), ("Shape", "type")],
+        [
+            ("@property", "keyword"),
+            ("nonatomic", "decorator"),
+            ("copy", "decorator"),
+            ("NSString", "type"),
+        ],
+        [("NSString", "type"), ("nameFor", "function"), ("NSArray", "type")],
+        [("@end", "keyword")],
+        [("@implementation", "keyword"), ("Box", "type")],
+        [
+            ("NSString", "type"),
+            ("nameFor", "function"),
+            ("NSArray", "type"),
+            ("return", "keyword"),
+            ("stringWithFormat", "function"),
+            ('@"box %lu"', "string"),
+            ("0x1F", "number"),
+        ],
+        [
+            ("BOOL", "type"),
+            ("ok", "function"),
+            ("return", "keyword"),
+            ("self", "constant"),
+            ("nil", "constant"),
+            ("NO", "constant"),
+            ("YES", "constant"),
+            ("/* block */", "comment"),
+        ],
+        [("@end", "keyword")],
+    ]
+    assert kinds[0] == "ccccccccsssssssssssssssssssssssss"
+    assert (
+        kinds[7]
+        == "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccsssssssssscccccccccccccccccccccccc"
+    )
+
+
+def test_r_from_a_parse_tree() -> None:
+    text = (
+        "# a comment\n"
+        "library(stats)\n"
+        "limit <- 0x1F\n"
+        "name <- function(items, n = 1.5) { paste0(\"box \", length(items) + 1L, ' of ', limit) }\n"
+        "half <- \\(x) if (is.null(x) || x > TRUE) NA else x / 2\n"
+        "for (i in seq_len(3)) print(df$col[i] %in% c(NULL, Inf))\n"
+    )
+    lines, kinds = faces_and_kinds("r", "r", text)
+    assert lines[:6] == [
+        [("# a comment", "comment")],
+        [("library", "function")],
+        [("0x1F", "number")],
+        [
+            ("name", "function"),
+            ("function", "keyword"),
+            ("items", "decorator"),
+            ("n", "decorator"),
+            ("1.5", "number"),
+            ("paste0", "function"),
+            ('"box "', "string"),
+            ("length", "function"),
+            ("1L", "number"),
+            ("' of '", "string"),
+        ],
+        [
+            ("half", "function"),
+            ("\\", "keyword"),
+            ("x", "decorator"),
+            ("if", "keyword"),
+            ("is.null", "function"),
+            ("TRUE", "constant"),
+            ("NA", "constant"),
+            ("else", "keyword"),
+            ("2", "number"),
+        ],
+        [
+            ("for", "keyword"),
+            ("in", "keyword"),
+            ("seq_len", "function"),
+            ("3", "number"),
+            ("print", "function"),
+            ("c", "function"),
+            ("NULL", "constant"),
+            ("Inf", "constant"),
+        ],
+    ]
+    assert (
+        kinds[3]
+        == "ccccccccccccccccccccccccccccccccccccccccccssssssccccccccccccccccccccccsssssscccccccccc"
+    )
+
+
+def test_powershell_from_a_parse_tree() -> None:
+    text = (
+        "# a comment\n"
+        'param([string]$Name = "box", [int]$Limit = 0x1F)\n'
+        "function Get-Name {\n"
+        "    param($Items)\n"
+        '    return "box $($Items.Count + 1) of $Limit"\n'
+        "}\n"
+        "<# a block\n"
+        "comment #>\n"
+        "if ($null -eq $Name -and $Limit -gt 1.5) { Write-Host 'raw $x' -ForegroundColor Red }\n"
+        "foreach ($i in 1..3) { Get-ChildItem -Path . | Where-Object { $_.Length -gt 10 } }\n"
+        "[System.Math]::Max(1, $TRUE)\n"
+    )
+    lines, kinds = faces_and_kinds("powershell", "powershell", text)
+    assert lines[:11] == [
+        [("# a comment", "comment")],
+        [
+            ("param", "keyword"),
+            ("[string]", "type"),
+            ("$Name", "decorator"),
+            ('"box"', "string"),
+            ("[int]", "type"),
+            ("$Limit", "decorator"),
+            ("0x1F", "number"),
+        ],
+        [("function", "keyword"), ("Get-Name", "function")],
+        [("param", "keyword"), ("$Items", "decorator")],
+        [
+            ("return", "keyword"),
+            ('"box ', "string"),
+            ("$Items", "decorator"),
+            ("1", "number"),
+            (" of ", "string"),
+            ("$Limit", "decorator"),
+            ('"', "string"),
+        ],
+        [],
+        [("<# a block", "comment")],
+        [("comment #>", "comment")],
+        [
+            ("if", "keyword"),
+            ("$null", "constant"),
+            ("-eq", "keyword"),
+            ("$Name", "decorator"),
+            ("-and", "keyword"),
+            ("$Limit", "decorator"),
+            ("-gt", "keyword"),
+            ("1.5", "number"),
+            ("Write-Host", "function"),
+            ("'raw $x'", "string"),
+            ("-ForegroundColor", "decorator"),
+        ],
+        [
+            ("foreach", "keyword"),
+            ("$i", "decorator"),
+            ("in", "keyword"),
+            ("1..3", "function"),
+            ("Get-ChildItem", "function"),
+            ("-Path", "decorator"),
+            ("Where-Object", "function"),
+            ("$_", "decorator"),
+            ("-gt", "keyword"),
+            ("10", "number"),
+        ],
+        [("[System.Math]", "type"), ("Max", "function"), ("1", "number"), ("$TRUE", "constant")],
+    ]
+    assert kinds[1] == "ccccccccccccccccccccccsssssccccccccccccccccccccc"
+    assert kinds[4] == "cccccccccccssssscccccccccccccccccccsssssssssss"
+
+
+def test_restructured_text_from_a_parse_tree() -> None:
+    text = (
+        "=====\n"
+        "A box\n"
+        "=====\n"
+        "\n"
+        ".. a comment\n"
+        "\n"
+        "Some *stress*, **strong** text and ``code``, a `link <https://example.org>`_ and :ref:`a role`.\n"
+        "\n"
+        "- item one\n"
+        "- item two\n"
+        "\n"
+        ".. code-block:: python\n"
+        "\n"
+        '   print("box")\n'
+        "\n"
+        ".. note:: A note.\n"
+    )
+    lines, kinds = faces_and_kinds("rst", "rst", text)
+    assert lines[:16] == [
+        [("=====", "keyword")],
+        [("A box", "bold")],
+        [("=====", "keyword")],
+        [],
+        [(".. a comment", "comment")],
+        [],
+        [
+            ("*stress*", "italic"),
+            ("**strong**", "bold"),
+            ("``code``", "string"),
+            ("`link <https://example.org>`_", "constant"),
+            (":ref:", "function"),
+            ("`a role`", "constant"),
+        ],
+        [],
+        [("-", "keyword")],
+        [("-", "keyword")],
+        [],
+        [("..", "keyword"), ("code-block", "function")],
+        [],
+        [('print("box")', "string")],
+        [],
+        [("..", "keyword"), ("note", "function")],
+    ]
+    assert kinds[4] == "mmmmmmmmmmmm"
+
+
+def test_common_lisp_from_a_parse_tree() -> None:
+    text = (
+        ";; a comment\n"
+        "(defpackage :app (:use :cl))\n"
+        '(defparameter *limit* #x1F "The limit.")\n'
+        "(defun name (items &optional (n 1.5))\n"
+        '  "Name ITEMS."\n'
+        '  (format nil "box ~a of ~a" (1+ (length items)) *limit*))\n'
+        "(let ((c #\\a) (k :key)) (if (> n 1) nil t)) #| block |#\n"
+        "(loop for x in '(1 2) collect (* x x))\n"
+        "(LET ((x 1)) (IF x T NIL))\n"
+    )
+    lines, kinds = faces_and_kinds("common-lisp", "commonlisp", text)
+    assert lines[:9] == [
+        [(";; a comment", "comment")],
+        [
+            ("defpackage", "keyword"),
+            (":app", "constant"),
+            (":use", "constant"),
+            (":cl", "constant"),
+        ],
+        [
+            ("defparameter", "keyword"),
+            ("*limit*", "decorator"),
+            ("#x1F", "number"),
+            ('"The limit."', "string"),
+        ],
+        [("defun", "keyword"), ("name", "function"), ("&optional", "decorator"), ("1.5", "number")],
+        [('"Name ITEMS."', "string")],
+        [
+            ("nil", "constant"),
+            ('"box ', "string"),
+            ("~a", "constant"),
+            (" of ", "string"),
+            ("~a", "constant"),
+            ('"', "string"),
+            ("*limit*", "decorator"),
+        ],
+        [
+            ("let", "keyword"),
+            ("#\\a", "string"),
+            (":key", "constant"),
+            ("if", "keyword"),
+            ("1", "number"),
+            ("nil", "constant"),
+            ("t", "constant"),
+            ("#| block |#", "comment"),
+        ],
+        [
+            ("loop", "keyword"),
+            ("for", "keyword"),
+            ("in", "keyword"),
+            ("1", "number"),
+            ("2", "number"),
+            ("collect", "keyword"),
+        ],
+        [
+            ("LET", "keyword"),
+            ("1", "number"),
+            ("IF", "keyword"),
+            ("T", "constant"),
+            ("NIL", "constant"),
+        ],
+    ]
+    assert kinds[2] == "cccccccccccccccccccccccccccssssssssssssc"
+    assert kinds[6] == "cccccccccsssccccccccccccccccccccccccccccccccmmmmmmmmmmm"
+
+
+def test_scheme_from_a_parse_tree() -> None:
+    text = (
+        "; a comment\n"
+        "(define limit #x1F)\n"
+        '(define (name items) (string-append "box " (number->string (+ (length items) 1))))\n'
+        "(let ((c #\\a) (ok #t)) (if (> 1.5 1) 'sym #f)) #| block |#\n"
+        "(lambda (x) (cond ((null? x) '()) (else (car x))))\n"
+    )
+    lines, kinds = faces_and_kinds("scheme", "scheme", text)
+    assert lines[:5] == [
+        [("; a comment", "comment")],
+        [("define", "keyword"), ("limit", "function"), ("#x1F", "number")],
+        [("define", "keyword"), ("name", "function"), ('"box "', "string"), ("1", "number")],
+        [
+            ("let", "keyword"),
+            ("#\\a", "string"),
+            ("#t", "constant"),
+            ("if", "keyword"),
+            ("1.5", "number"),
+            ("1", "number"),
+            ("#f", "constant"),
+            ("#| block |#", "comment"),
+        ],
+        [("lambda", "keyword"), ("cond", "keyword"), ("else", "keyword")],
+    ]
+    assert (
+        kinds[2]
+        == "ccccccccccccccccccccccccccccccccccccsssssscccccccccccccccccccccccccccccccccccccccc"
+    )
+    assert kinds[3] == "cccccccccssscccccccccccccccccccccccccccccccccccmmmmmmmmmmm"
+
+
+def test_assembly_from_a_parse_tree() -> None:
+    text = (
+        ".section .text\n"
+        "; a comment\n"
+        ".globl main\n"
+        "main:\n"
+        "    push rbp            ; saved\n"
+        "    mov rax, 0x1F\n"
+        "    lea rdi, [rip + msg]\n"
+        "    call printf\n"
+        "    jmp .done\n"
+        "msg:\n"
+        '    .asciz "box %d\\n"\n'
+    )
+    lines, kinds = faces_and_kinds("asm", "asm", text)
+    assert lines[:11] == [
+        [(".section", "decorator")],
+        [("; a comment", "comment")],
+        [(".globl", "decorator"), ("main", "type")],
+        [("main:", "function")],
+        [("push", "keyword"), ("rbp", "type"), ("; saved", "comment")],
+        [("mov", "keyword"), ("rax", "type"), ("0x1F", "number")],
+        [("lea", "keyword"), ("rdi", "type"), ("rip", "type"), ("msg", "type")],
+        [("call", "keyword"), ("printf", "type")],
+        [("jmp", "keyword")],
+        [("msg:", "function")],
+        [(".asciz", "decorator"), ('"box %d\\n"', "string")],
+    ]
+    assert kinds[4] == "ccccccccccccccccccccccccmmmmmmm"
+    assert kinds[10] == "cccccccccccssssssssss"

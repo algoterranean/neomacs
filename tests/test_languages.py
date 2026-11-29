@@ -714,9 +714,14 @@ def test_rst_latex_and_org() -> None:
     assert (mode_of("a.rst"), mode_of("a.tex"), mode_of("refs.bib"), mode_of("todo.org")) == (
         "rst",
         "latex",
-        "latex",
+        "bibtex",
         "org",
     )
+    # A bibliography has TeX's words and not LaTeX's grammar: it keeps the table.
+    bib = faces("bibtex", "@article{knuth84,\n  title = {The \\TeX book}, % a note\n}\n")
+    assert bib[0] == [("@article", "keyword")]
+    assert bib[1] == [("\\TeX", "keyword"), ("% a note", "comment")]
+    assert mode_of("plain.bst") == "bibtex"
 
 
 # -- what tools read ----------------------------------------------------------------------------

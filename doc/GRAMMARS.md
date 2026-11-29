@@ -1,9 +1,9 @@
 # Grammars the editor builds for itself
 
 Status: built. Every grammar pinned has been built with it and parses;
-thirty-two languages are highlighted from grammars built this way, and
+forty-four languages are highlighted from grammars built this way, and
 Python can be. CI builds them all and tests each language's highlighting
-(ALG-7). One language inside another (code in a Markdown fence, a script in HTML)
+(ALG-7, ALG-8). One language inside another (code in a Markdown fence, a script in HTML)
 is section 9.
 
 Decided by the user, 2026-11-28 (ALG-6): rather than wait for tree-sitter
@@ -123,16 +123,63 @@ one in C, so each builds as it is.
 
 Three things about these are worth knowing.
 
-- **SQL is not pinned.** `DerekStride/tree-sitter-sql` has no generated
-  `parser.c` in its tagged source at v0.3.13: it is made when the grammar is
-  released, and published elsewhere. It has moved to ALG-8, which is about
-  the grammars that need more than this builder does.
+- **SQL was not pinned by ALG-7.** `DerekStride/tree-sitter-sql` has no
+  generated `parser.c` in its tagged source. ALG-8 pinned it from the
+  archive its project publishes with each release.
 - **SCSS has a mode to itself now.** The mode `scss` had `*.sass` and
   `*.less` too, and the SCSS grammar reads neither. Those two are the new
   mode `less`, which is highlighted from SCSS's table as all three were.
 - **The SCSS grammar does not read `!default`.** A declaration that ends
   with it is an error in the tree, and is highlighted from what the parser
   recovered.
+
+Added by ALG-8, which looked into thirteen grammars that were expected to
+need more than the builder does. Twelve build with the builder as it is,
+once the right archive is named; none needed a change to it.
+
+| Grammar | Version | Mode | Highlights |
+|---|---|---|---|
+| `swift` | 0.7.4 | `swift` | yes; from the tag `0.7.4-with-generated-files`, which has the parser that the plain tag leaves out |
+| `perl` | 2.1.2 | `perl` | yes; from the archive published with the release, which has the parser |
+| `sql` | 0.3.13 | `sql` | yes; from the archive published with the release |
+| `latex` | 0.3.0 | `latex` | yes; an old release, the last with a parser in its tag (0.6.0 is the latest) |
+| `elisp` | 1.6.1 | `emacs-lisp` | yes; the last release with a parser in its tag (1.7.2 is the latest) |
+| `objc` | 3.0.2 | `objc` | yes |
+| `r` | 1.3.0 | `r` | yes |
+| `powershell` | 0.26.6 | `powershell` | yes |
+| `rst` | 0.2.0 | `rst` | yes |
+| `commonlisp` | 0.4.1 | `common-lisp` | yes |
+| `scheme` | 0.25.0 | `scheme` | yes |
+| `asm` | 0.24.0 | `asm` | yes |
+
+What was found, for each that is not simply at its latest tag:
+
+- **Swift, Perl and SQL generate their parser when a release is made.** It
+  is not in the tag's own archive. Swift has a second tag for each release
+  that holds it; Perl and SQL attach an archive to the release. A pin is an
+  address and a checksum, so either is pinned as any other is.
+- **Emacs Lisp and LaTeX stopped keeping the parser in their repository**
+  and publish it nowhere. Each is pinned at the last tag that has it:
+  Emacs Lisp 1.6.1 where 1.7.2 is the latest, LaTeX 0.3.0 where 0.6.0 is.
+  Moving either on needs the builder to generate a parser from
+  `grammar.js`, which needs Node and the tree-sitter command: not done.
+- **BibTeX has a mode to itself now.** The mode `latex` had `*.bib` and
+  `*.bst` too, and LaTeX's grammar reads neither. They are the new mode
+  `bibtex`, which is highlighted from LaTeX's table as they were.
+- **Org stays on its table.** Its grammar (`milisims/tree-sitter-org`) has
+  been archived by its author, and its scanner is in C++, which the
+  builder does not compile. Decided by the user, 2026-11-29.
+
+Limits found in the grammars themselves:
+
+- **Assembly: a file whose first line is a comment** has an error at that
+  line in its tree. The rest of the file is read, and highlighted.
+- **Emacs Lisp 1.6.1 does not read `#x1F`**: it takes `#x1` for the number.
+- **Kotlin, PowerShell: a declaration and its closing brace on one line**
+  can be an error in the tree (`{ val c = 1 }`, `function f { param($x)
+  return $x }`).
+- **Assembly calls every bare word of an operand a register**, a label's
+  name among them, so those have the face of one.
 
 ## 7. Verification
 
@@ -151,7 +198,7 @@ Three things about these are worth knowing.
 - `tests/test_tree_languages.py`: a test for each language above, through
   the editor's own highlighter against the grammar built, and four for one
   language inside another (section 9). The 23 tests for the languages of
-  ALG-7 each hold one sample and everything the editor makes of it: the
+  ALG-7 and the 12 for those of ALG-8 each hold one sample and everything the editor makes of it: the
   faces of every line, and which characters of a line or two are in a
   string or a comment. They are skipped where the grammar is not built.
 - **CI builds every pinned grammar** in a job of its own, on Linux with
@@ -159,9 +206,10 @@ Three things about these are worth knowing.
   makes a pinned grammar that does not load a failure and not a test passed
   over. A grammar that stops compiling, an archive whose checksum has
   changed, or a query that no longer fits its grammar fails that job.
-- By hand, 2026-11-29, macOS arm64, Apple clang: all 34 pinned grammars
-  built with `neomacs grammars install`, and each of the 23 new ones loaded
-  and its sample looked at line by line before its test was written.
+- By hand, 2026-11-29, macOS arm64, Apple clang: all 46 pinned grammars
+  built with `neomacs grammars install`, and each of the 35 added by ALG-7
+  and ALG-8 loaded and its sample looked at line by line before its test
+  was written. Every sample parses without an error.
 
 ## 8. Not done
 
@@ -169,8 +217,11 @@ Three things about these are worth knowing.
   been tried.
 - **The commands in the editor** are defined and not exercised by a test;
   the shell command was run by hand.
-- **The remaining languages** have no grammar pinned. Those whose grammars
-  need looking into first, SQL among them, are ALG-8.
+- **The remaining languages** have no grammar pinned: Org (see section 6),
+  and those with no good grammar or nothing to gain over the table (csh,
+  Windows batch, dotenv, INI, CSV, gitignore, Sass and Less).
+- **Generating a parser from `grammar.js`**, which is what would move
+  Emacs Lisp and LaTeX to their latest releases.
 - **A bare `$name` in a Kotlin string** is coloured as a name, and
   `kind_at` still calls it part of the string. What is in `${...}` is code.
 - **The Kotlin grammar wants a declaration to end its line.** `{ val c = 1 }`

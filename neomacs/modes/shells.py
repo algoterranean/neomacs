@@ -103,6 +103,7 @@ class PowerShellMode(ProgMode):
     """Major mode for PowerShell."""
 
     name = "powershell"
+    grammar = "powershell"
     label = "PowerShell"
     patterns = ["*.ps1", "*.psm1", "*.psd1"]
     interpreters = ["pwsh", "powershell"]

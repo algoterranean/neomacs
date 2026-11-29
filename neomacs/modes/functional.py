@@ -106,6 +106,7 @@ class EmacsLispMode(ProgMode):
     """Major mode for Emacs Lisp."""
 
     name = "emacs-lisp"
+    grammar = "elisp"
     label = "Emacs Lisp"
     patterns = ["*.el", ".emacs", "_emacs", "*.emacs", "Cask", "Eask"]
     interpreters = ["emacs"]
@@ -138,6 +139,7 @@ class SchemeMode(ProgMode):
     """Major mode for Scheme and Racket."""
 
     name = "scheme"
+    grammar = "scheme"
     label = "Scheme"
     patterns = ["*.scm", "*.ss", "*.sld", "*.sls", "*.rkt", "*.rktl", "*.rktd"]
     interpreters = ["guile", "racket", "scheme", "csi", "chibi-scheme", "gosh"]
@@ -163,6 +165,7 @@ class CommonLispMode(ProgMode):
     """Major mode for Common Lisp."""
 
     name = "common-lisp"
+    grammar = "commonlisp"
     label = "Common Lisp"
     patterns = ["*.lisp", "*.lsp", "*.cl", "*.asd", "*.sbclrc", ".sbclrc"]
     interpreters = ["sbcl", "clisp", "ecl", "ccl"]

@@ -100,6 +100,7 @@ class SqlMode(ProgMode):
     """Major mode for SQL."""
 
     name = "sql"
+    grammar = "sql"
     label = "SQL"
     patterns = ["*.sql", "*.ddl", "*.dml", "*.psql", "*.pgsql", "*.mysql"]
     syntax = replace(
