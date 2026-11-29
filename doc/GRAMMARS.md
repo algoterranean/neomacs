@@ -163,6 +163,9 @@ What was found, for each that is not simply at its latest tag:
   Emacs Lisp 1.6.1 where 1.7.2 is the latest, LaTeX 0.3.0 where 0.6.0 is.
   Moving either on needs the builder to generate a parser from
   `grammar.js`, which needs Node and the tree-sitter command: not done.
+- **BibTeX has a mode to itself now.** The mode `latex` had `*.bib` and
+  `*.bst` too, and LaTeX's grammar reads neither. They are the new mode
+  `bibtex`, which is highlighted from LaTeX's table as they were.
 - **Org stays on its table.** Its grammar (`milisims/tree-sitter-org`) has
   been archived by its author, and its scanner is in C++, which the
   builder does not compile. Decided by the user, 2026-11-29.

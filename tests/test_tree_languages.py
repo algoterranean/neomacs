@@ -55,7 +55,9 @@ for line in range(1, buffer.line_count + 1):
     lines.append(runs)
     # c for code, s for a string, m for a comment: what a command is told.
     kinds.append("".join({"code": "c", "string": "s", "comment": "m"}[buffer.syntax.kind_at(p)] for p in range(start, end)))
-print(json.dumps({"tree": tree is not None, "from_tree": highlighter.from_tree, "lines": lines, "kinds": kinds}))
+parsed = tree.ensure() if tree is not None else None
+errors = parsed is None or parsed.root_node.has_error
+print(json.dumps({"tree": tree is not None, "from_tree": highlighter.from_tree, "errors": errors, "lines": lines, "kinds": kinds}))
 """
 
 
@@ -114,8 +116,11 @@ def tree_kinds(mode: str, grammar: str, text: str) -> list[str]:
 def faces_and_kinds(
     mode: str, grammar: str, text: str
 ) -> tuple[list[list[tuple[str, str]]], list[str]]:
-    """Both of the above, from one run."""
+    """Both of the above, from one run of a sample that parses without an
+    error.  Around an error the table is asked what is a string or a comment,
+    and not the tree: a sample with one would test the table's answers."""
     result = run(mode, grammar, text)
+    assert result["errors"] is False, f"the sample for {grammar} does not parse"
     return [[(piece, face) for piece, face in line] for line in result["lines"]], result["kinds"]
 
 
@@ -279,7 +284,7 @@ def test_a_language_that_extends_one_with_a_grammar_does_not_borrow_it() -> None
 
     named = {name: modes.lookup(name).grammar for name in ("javascript", "shell", "go", "c")}
     assert named == {"javascript": "javascript", "shell": "bash", "go": "go", "c": "c"}
-    for name in ("go-mod", "less"):
+    for name in ("go-mod", "less", "bibtex"):
         assert modes.lookup(name).grammar is None, name
     # `go.mod` is not Go: it keeps its own words, whether or not Go has a tree.
     from langkit import faces, mode_of
@@ -2330,7 +2335,7 @@ def test_powershell_from_a_parse_tree() -> None:
         "comment #>\n"
         "if ($null -eq $Name -and $Limit -gt 1.5) { Write-Host 'raw $x' -ForegroundColor Red }\n"
         "foreach ($i in 1..3) { Get-ChildItem -Path . | Where-Object { $_.Length -gt 10 } }\n"
-        "[System.Math]::Max(1, $true)\n"
+        "[System.Math]::Max(1, $TRUE)\n"
     )
     lines, kinds = faces_and_kinds("powershell", "powershell", text)
     assert lines[:11] == [
@@ -2383,7 +2388,7 @@ def test_powershell_from_a_parse_tree() -> None:
             ("-gt", "keyword"),
             ("10", "number"),
         ],
-        [("[System.Math]", "type"), ("Max", "function"), ("1", "number"), ("$true", "constant")],
+        [("[System.Math]", "type"), ("Max", "function"), ("1", "number"), ("$TRUE", "constant")],
     ]
     assert kinds[1] == "ccccccccccccccccccccccsssssccccccccccccccccccccc"
     assert kinds[4] == "cccccccccccssssscccccccccccccccccccsssssssssss"
@@ -2447,9 +2452,10 @@ def test_common_lisp_from_a_parse_tree() -> None:
         '  (format nil "box ~a of ~a" (1+ (length items)) *limit*))\n'
         "(let ((c #\\a) (k :key)) (if (> n 1) nil t)) #| block |#\n"
         "(loop for x in '(1 2) collect (* x x))\n"
+        "(LET ((x 1)) (IF x T NIL))\n"
     )
     lines, kinds = faces_and_kinds("common-lisp", "commonlisp", text)
-    assert lines[:8] == [
+    assert lines[:9] == [
         [(";; a comment", "comment")],
         [
             ("defpackage", "keyword"),
@@ -2491,6 +2497,13 @@ def test_common_lisp_from_a_parse_tree() -> None:
             ("1", "number"),
             ("2", "number"),
             ("collect", "keyword"),
+        ],
+        [
+            ("LET", "keyword"),
+            ("1", "number"),
+            ("IF", "keyword"),
+            ("T", "constant"),
+            ("NIL", "constant"),
         ],
     ]
     assert kinds[2] == "cccccccccccccccccccccccccccssssssssssssc"

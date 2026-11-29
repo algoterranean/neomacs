@@ -11,7 +11,7 @@
 
 (nil_lit) @constant
 (kwd_lit) @constant
-((sym_lit) @constant (#match? @constant "^[tT]$"))
+((sym_lit) @constant (#match? @constant "^(?i:t|nil)$"))
 ((sym_lit) @decorator (#match? @decorator "^&"))
 ((sym_lit) @decorator (#match? @decorator "^\\*.+\\*$"))
 
@@ -20,6 +20,7 @@
 ["loop" "for" "in"] @keyword
 [(for_clause_word) (accumulation_verb)] @keyword
 
-; The head of a form, where it is one of the language's own words.
+; The head of a form, where it is one of the language's own words, in
+; capitals or not: Common Lisp reads `LET` as `let`.
 (list_lit . (sym_lit) @keyword
-  (#match? @keyword "^(defvar|defparameter|defconstant|defpackage|in-package|defclass|defstruct|deftype|let|let\\*|flet|labels|if|when|unless|cond|case|progn|lambda|setf|setq|do|dolist|dotimes|return|block|handler-case|unwind-protect|multiple-value-bind|destructuring-bind|declare|quote|function|and|or|not)$"))
+  (#match? @keyword "^(?i:defvar|defparameter|defconstant|defpackage|in-package|defclass|defstruct|deftype|let|let\\*|flet|labels|if|when|unless|cond|case|progn|lambda|setf|setq|do|dolist|dotimes|return|block|handler-case|unwind-protect|multiple-value-bind|destructuring-bind|declare|quote|function|and|or|not)$"))

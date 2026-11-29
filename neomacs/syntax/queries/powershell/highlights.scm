@@ -29,5 +29,6 @@
 (invokation_expression (member_name) @function)
 
 (variable) @decorator
-((variable) @constant (#match? @constant "^\\$(true|false|null)$"))
+; In capitals or not: PowerShell reads `$TRUE` as `$true`.
+((variable) @constant (#match? @constant "^\\$(?i:true|false|null)$"))
 (command_parameter) @decorator

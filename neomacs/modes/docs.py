@@ -66,12 +66,12 @@ class RstMode(MarkupMode):
 
 
 class LatexMode(MarkupMode):
-    """Major mode for LaTeX and TeX, and BibTeX."""
+    """Major mode for LaTeX and TeX."""
 
     name = "latex"
     grammar = "latex"
     label = "LaTeX"
-    patterns = ["*.tex", "*.ltx", "*.sty", "*.cls", "*.dtx", "*.ins", "*.bib", "*.bst", "*.tikz"]
+    patterns = ["*.tex", "*.ltx", "*.sty", "*.cls", "*.dtx", "*.ins", "*.tikz"]
     syntax = replace(
         MarkupMode.syntax, quotes=(), line_comment="%", escape="\\", escape_in_code=True
     )
@@ -87,6 +87,16 @@ class LatexMode(MarkupMode):
         (r"^\s*@[A-Za-z]+(?=\s*\{)", "keyword"),  # an entry of a bibliography
         (r"#\d", "constant"),  # an argument of a macro
     )
+
+
+class BibtexMode(LatexMode):
+    """Major mode for BibTeX's bibliographies and styles, which have TeX's
+    words and not LaTeX's grammar."""
+
+    name = "bibtex"
+    grammar = None  # LaTeX's grammar does not read these
+    label = "BibTeX"
+    patterns = ["*.bib", "*.bst"]
 
 
 class OrgMode(MarkupMode):
