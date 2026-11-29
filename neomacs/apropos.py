@@ -17,7 +17,7 @@ import re
 import time
 from collections.abc import Awaitable, Callable, Iterable
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -76,6 +76,9 @@ class Item:
     # What it is, whichever kind lists it: an option is a setting, or the
     # buffer's own, or its mode's.  Empty when only one kind has such things.
     same: str = field(default="", compare=False)
+    # More to match and not to show: what the other kinds' lines for the
+    # same thing say of it, when this is the one line kept.
+    also: str = field(default="", compare=False)
 
     @property
     def identity(self) -> str:
@@ -108,7 +111,7 @@ def quality(item: Item, query: str) -> int | None:
         return 1
     if all(word in text for word in words):
         return 2 if all(_starts_a_part(text, word) for word in words) else 3
-    both = f"{text} {item.note.casefold()}"
+    both = f"{text} {item.note.casefold()} {item.also.casefold()}"
     return 4 if all(word in both for word in words) else None
 
 
@@ -137,9 +140,11 @@ def once(items: Iterable[Item]) -> list[Item]:
 
     listed = list(items)
     best: dict[str, int] = {}
+    said: dict[str, list[str]] = {}
     for item in listed:
         if item.same:
             best[item.same] = min(best.get(item.same, len(_PRECEDENCE)), nearness(item))
+            said.setdefault(item.same, []).append(item.note)
     kept: list[Item] = []
     seen: set[str] = set()
     for item in listed:
@@ -147,6 +152,11 @@ def once(items: Iterable[Item]) -> list[Item]:
             if nearness(item) != best[item.same] or item.same in seen:
                 continue
             seen.add(item.same)
+            # What the lines that go said of it is still searched: an option
+            # found by its documentation is found whichever line is kept.
+            others = " ".join(note for note in said[item.same] if note != item.note)
+            if others:
+                item = replace(item, also=others)
         kept.append(item)
     return kept
 

@@ -4,7 +4,7 @@
   {
    "name": "neomacs.apropos.Item",
    "kind": "class",
-   "signature": "(kind: 'str', key: 'str', text: 'str', note: 'str' = '', data: 'Any' = None, same: 'str' = '') -> None",
+   "signature": "(kind: 'str', key: 'str', text: 'str', note: 'str' = '', data: 'Any' = None, same: 'str' = '', also: 'str' = '') -> None",
    "tier": "provisional",
    "since": "0.1"
   },

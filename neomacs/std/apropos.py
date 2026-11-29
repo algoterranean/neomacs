@@ -42,8 +42,7 @@ def _annotation(item: Item) -> str:
     return f"{label}  {item.note}" if item.note else label
 
 
-def _show_variable(name: str) -> None:
-    buffer = ed.buffer
+def _show_variable(name: str, buffer: Any) -> None:
     if name not in buffer.locals:
         raise NeomacsError(f"{buffer.name} has no variable called {name}")
     value = buffer.locals[name]
@@ -59,11 +58,13 @@ def _show_variable(name: str) -> None:
     help_commands.show_help(write)
 
 
-async def choose(item: Item) -> None:
-    """Do what ITEM is for (SEARCH 3)."""
+async def choose(item: Item, view: Any = None) -> None:
+    """Do what ITEM is for (SEARCH 3).  VIEW is the view the search was
+    about, whose buffer a variable that was found is a variable of."""
     frame = ed.frame
     if frame is None:
         raise NeomacsError("No frame")
+    about = view if view is not None and view.id in frame.views else frame.focus
     kind, data = item.kind, item.data
     if kind == "project":
         workspace = ed.workspaces.get(data)
@@ -95,7 +96,7 @@ async def choose(item: Item) -> None:
             else:
                 _open_setting(name)  # where it can be changed
         else:
-            _show_variable(name)
+            _show_variable(name, about.buffer)
     else:
         raise NeomacsError(f"Nothing is known to do with a {kind}")
 
@@ -160,7 +161,7 @@ async def search_everything(query: str = "") -> None:
         if not usage.failed:
             usage.failed = True
             ed.message(f"What was chosen could not be written to {usage.file}", kind="log")
-    await choose(item)
+    await choose(item, view)
 
 
 @command(name="apropos.forget")

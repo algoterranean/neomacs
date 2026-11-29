@@ -100,6 +100,16 @@ def test_a_thing_that_several_kinds_list_is_listed_once_as_the_nearest() -> None
         ("local", "option\tx"), ("mode", "command\tx"), ("buffer", "file\t/x"),
         ("help", ""), ("help", ""),
     ]  # fmt: skip
+    # What the lines that went said of the thing is still searched, though not shown.
+    lines = [
+        Item(
+            "setting", "auto_pair", "auto_pair", "True  Insert the partner of a bracket", same="o"
+        ),
+        Item("local", "option auto_pair", "auto_pair", "False  from the buffer", same="o"),
+    ]
+    (kept,) = apropos.once(lines)
+    assert kept.kind == "local" and kept.note == "False  from the buffer"
+    assert apropos.quality(kept, "partner") == 4 and apropos.quality(lines[1], "partner") is None
     # Among the kinds that were asked for only: with no nearer kind there, the setting stays.
     assert [i.kind for i in apropos.once(every[:1])] == ["setting"]
     assert [i.kind for i in apropos.once(every[:2])] == ["mode"]
@@ -515,6 +525,20 @@ def test_a_search_opened_from_a_search_is_about_the_same_buffer(ui: HeadlessUI) 
     assert ui.prompt_label() == "Search: "
     assert ("marker", "local") in found_here(ui, "=marker")  # and so is the outer one
     ui.keys("C-g")
+
+
+def test_a_variable_chosen_in_a_search_opened_from_a_search_is_the_buffers(
+    ui: HeadlessUI,
+) -> None:
+    ui.eval("ed.buffer.locals['marker'] = 42")
+    found(ui, "")
+    ui.keys("s-p")
+    ui.idle()
+    assert ("marker", "local") in found_here(ui, "=marker")
+    ui.keys("<return>")
+    ui.idle()
+    # It is looked for in the buffer the searches are about, not in the outer prompt's.
+    assert "Value: 42" in value(ui, "ed.buffers.get('*help*').text")
 
 
 def test_a_kind_nobody_knows_what_to_do_with_says_so(ui: HeadlessUI) -> None:
