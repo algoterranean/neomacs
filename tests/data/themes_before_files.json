@@ -116,9 +116,6 @@
   "number": {
    "fg": "#b5cea8"
   },
-  "placeholder": {
-   "fg": "#4b5563"
-  },
   "popup": {
    "bg": "#252526",
    "fg": "#d4d4d4"
@@ -278,9 +275,6 @@
   },
   "number": {
    "fg": "#0550ae"
-  },
-  "placeholder": {
-   "fg": "#afb8c1"
   },
   "popup": {
    "bg": "#f6f8fa",

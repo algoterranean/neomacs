@@ -70,10 +70,15 @@ a = "blend(#ff0000, #0000ff, 0.5)"
 b = "darken(#808080, 0.5)"
 c = "lighten(my blue, 0.5)"
 d = "contrast(bg)"
+f = "legible(#ff0000, bg, fg)"
+g = "legible(#181818, bg, fg)"
 e = "blend(darken(a, 0.5), contrast(#000000), 0.25)"
 [faces]
 keyword = { fg = "blue", weight = "bold" }
 string = { fg = "lighten(blend(bg, fg, 0.5), 0.1)" }
+link = { fg = "blue", underline = "a" }
+button = { box = "my blue" }
+input = { box = true }
 """,
     )
     theme = themes.resolve("sums")
@@ -82,8 +87,12 @@ string = { fg = "lighten(blend(bg, fg, 0.5), 0.1)" }
     assert theme.palette["b"] == "#404040"
     assert theme.palette["c"] == "#8080ff"
     assert theme.palette["d"] == "#ffffff"
+    assert theme.palette["f"] == "#ff0000" and theme.palette["g"] == "#f0f0f0"
     assert theme.palette["e"] == themes.blend("#400040", "#ffffff", 0.25)
     assert theme.faces["keyword"] == {"fg": "#0000ff", "weight": "bold"}
+    # The colour of an underline or a box is written as any colour is.
+    assert theme.faces["link"] == {"fg": "#0000ff", "underline": "#800080"}
+    assert theme.faces["button"] == {"box": "#0000ff"} and theme.faces["input"] == {"box": True}
     assert theme.faces["function"] == {"fg": "#0000ff"}  # base's, from this palette
     assert theme.faces["string"] == {"fg": themes.blend("#ffffff", "#808080", 0.1)}
     assert "blue" not in theme.defaulted and "red" in theme.defaulted
@@ -179,6 +188,7 @@ def test_a_face_replaces_the_one_it_extends_whole(directory: Path) -> None:
         (PLAIN + '[faces]\nkeyword = { colour = "red" }\n', "unknown face attributes in keyword"),
         (PLAIN + '[faces]\nkeyword = { fg = "nope" }\n', "face keyword, fg: there is no colour"),
         (PLAIN + '[faces]\nkeyword = "nowhere"\n', "there is no such face"),
+        (PLAIN + '[faces]\nkeyword = { box = "nope" }\n', "face keyword, box: there is no colour"),
         (PLAIN + '[faces]\nkeyword = "string"\nstring = "keyword"\n', "faces go round in a circle"),
         (PLAIN.replace("[palette]", 'extends = "nobody"\n[palette]'), "extends nobody"),
         (PLAIN.replace("[palette]", 'extends = "wrong"\n[palette]'), "extends itself"),

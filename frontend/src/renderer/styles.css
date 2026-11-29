@@ -326,6 +326,7 @@ body {
 }
 
 .nm-project.nm-current {
+  color: var(--nm-list-selected-fg, inherit);
   background: var(--nm-list-selected);
   border-left-color: var(--nm-accent);
 }
@@ -350,7 +351,16 @@ body {
 /* The one the window with the keyboard is showing. */
 .nm-project-buffer.nm-active {
   opacity: 1;
+  color: var(--nm-list-selected-fg, inherit);
   background: var(--nm-list-selected);
+}
+
+/* Where the theme says what colour the text of the current row is, its name
+   is in that colour whatever git says of it: the row's ground was chosen
+   for that text and may be a strong colour. */
+.nm-list-selected-has-fg .nm-project-buffer.nm-active > .nm-buffer-name,
+.nm-list-selected-has-fg .nm-file-tree.nm-keyboard .nm-file.nm-selected .nm-file-name {
+  color: var(--nm-list-selected-fg);
 }
 
 .nm-project-buffer-name {
@@ -475,6 +485,7 @@ body {
 
 /* The tree has the keyboard: the row the arrows are on stands out. */
 .nm-file-tree.nm-keyboard .nm-file.nm-selected {
+  color: var(--nm-list-selected-fg, inherit);
   background: var(--nm-list-selected);
   outline: 1px solid var(--nm-accent);
   outline-offset: -1px;
@@ -593,6 +604,7 @@ body {
 
 /* The panel has the keyboard: the line the keys are about stands out. */
 .nm-git-panel.nm-keyboard .nm-git-line.nm-point {
+  color: var(--nm-list-selected-fg, inherit);
   background: var(--nm-list-selected);
   outline: 1px solid var(--nm-accent);
   outline-offset: -1px;
@@ -963,6 +975,8 @@ body {
   flex: none;
   white-space: pre;
   color: var(--nm-prompt);
+  /* A theme may give the label a ground of its own, and its text is then read on that. */
+  background: var(--nm-prompt-bg, transparent);
   font-weight: var(--nm-prompt-weight, normal);
 }
 
@@ -991,6 +1005,7 @@ body {
 }
 
 .nm-popup-item.nm-selected {
+  color: var(--nm-selected-fg, inherit);
   background: var(--nm-selected);
 }
 
@@ -998,6 +1013,13 @@ body {
   color: var(--nm-popup-note);
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* On the highlighted row the annotation is in the row's own text colour,
+   where the theme gives it one: the note's colour was chosen for the
+   popup's ground, not for the highlight's. */
+.nm-popup-item.nm-selected .nm-popup-note {
+  color: var(--nm-selected-fg, var(--nm-popup-note));
 }
 
 /* -- the main area: windows, dividers, panels (FRONTEND 5.6) ------------------ */
@@ -1269,6 +1291,12 @@ body {
 
 .nm-window .nm-view:not(.nm-focused) .nm-modeline > * {
   opacity: 0.55;
+}
+
+/* A theme's box around its modeline is around the whole line in Emacs.  Here
+   it would be drawn around each thing the line says, so it is not drawn. */
+.nm-modeline * {
+  outline: none !important;
 }
 
 /* -- margins, maximum width, inline objects ---------------------------------- */

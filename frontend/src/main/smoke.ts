@@ -2659,7 +2659,7 @@ export async function runSmoke(
       const rgb = (hex: string) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
       // What each theme says, from the engine: the page is checked against it.
       const said = await pyJson<Record<string, { frame: string; text: string; sidebar: string; status: string; meta: string; popup: string; keyword: string }>>(
-        `{n: (lambda f: {'frame': f['default']['bg'], 'text': f['default']['fg'], 'sidebar': f['sidebar']['bg'], 'status': f['statusbar']['bg'], 'meta': f['metabar']['bg'], 'popup': f['popup']['bg'], 'keyword': f['keyword'].get('fg', f['default']['fg'])})(__import__('neomacs.display.themes').display.themes.resolve(n).faces) for n in __import__('neomacs.display.themes').display.themes.names()}`,
+        `{n: (lambda f: {'frame': f['default']['bg'], 'text': f['default']['fg'], 'sidebar': f['sidebar'].get('bg', f['default']['bg']), 'status': f['statusbar'].get('bg', f['default']['bg']), 'meta': f['metabar'].get('bg', f['default']['bg']), 'popup': f['popup'].get('bg', f['default']['bg']), 'keyword': f['keyword'].get('fg', f['default']['fg'])})(__import__('neomacs.display.themes').display.themes.resolve(n).faces) for n in __import__('neomacs.display.themes').display.themes.names()}`,
       );
       const names = Object.keys(said);
       // The chooser, open: each theme is shown as the highlight comes to it.

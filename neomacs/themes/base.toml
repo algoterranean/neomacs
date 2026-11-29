@@ -34,6 +34,10 @@ info = "blue"
 "diff-changed-bg" = "blend(yellow, bg, 0.20)"
 "match-bg" = "blend(yellow, bg, 0.30)"
 shadow = "#000000"
+# The modeline's text and its ground; a theme that sets the face
+# `modeline-bar` gives these the same two colours.
+"modeline-fg" = "fg"
+"modeline-bg" = "bg-raised"
 
 [palette-dark]
 red = "#f44747"
@@ -60,6 +64,40 @@ not-text = [
     "accent", "chrome-border", "divider", "scrollbar", "shadow", "hover",
     "list-selected", "media-backdrop",
 ]
+
+# Faces that are drawn on the ground of another face and not on the text's:
+# the contrast of each is taken against that ground.
+[check.on]
+"modeline-name" = "modeline-bar"
+"modeline-dim" = "modeline-bar"
+"modeline-modified" = "modeline-bar"
+"modeline-alert" = "modeline-bar"
+"sidebar-heading" = "sidebar"
+"git-modified" = "sidebar"
+"git-staged" = "sidebar"
+"git-untracked" = "sidebar"
+"git-conflicted" = "sidebar"
+"git-deleted" = "sidebar"
+"git-renamed" = "sidebar"
+"git-ignored" = "sidebar"
+"git-heading" = "sidebar"
+"git-hash" = "sidebar"
+"git-branch-local" = "sidebar"
+"git-branch-remote" = "sidebar"
+"git-branch-current" = "sidebar"
+"git-tag" = "sidebar"
+"hue-red" = "sidebar"
+"hue-orange" = "sidebar"
+"hue-yellow" = "sidebar"
+"hue-green" = "sidebar"
+"hue-cyan" = "sidebar"
+"hue-blue" = "sidebar"
+"hue-magenta" = "sidebar"
+"hue-grey" = "sidebar"
+"popup-note" = "popup"
+"popup-selected" = "popup"
+prompt = "popup"
+placeholder = "input"
 
 [faces]
 # -- text (THEMES 5.1) --
@@ -107,11 +145,14 @@ heading = { fg = "magenta", weight = "bold" }
 
 # -- the modeline (5.3) --
 modeline = { fg = "bg", bg = "fg-dim" }
-"modeline-bar" = { fg = "fg", bg = "bg-raised" }
-"modeline-name" = { fg = "fg", weight = "bold" }
-"modeline-dim" = { fg = "fg-dim" }
-"modeline-modified" = { fg = "warning" }
-"modeline-alert" = { fg = "orange", weight = "bold" }
+"modeline-bar" = { fg = "modeline-fg", bg = "modeline-bg" }
+"modeline-name" = { fg = "modeline-fg", weight = "bold" }
+# What is written on the modeline in a colour of its own is in that colour
+# where it can be read there, and in the modeline's own text colour where it
+# cannot: a theme's warning is chosen for the text's ground, not for this one.
+"modeline-dim" = { fg = "legible(blend(modeline-fg, modeline-bg, 0.70), modeline-bg, modeline-fg)" }
+"modeline-modified" = { fg = "legible(warning, modeline-bg, modeline-fg)" }
+"modeline-alert" = { fg = "legible(error, modeline-bg, modeline-fg)", weight = "bold" }
 
 # -- the workbench (5.4) --
 metabar = { fg = "fg", bg = "bg-raised" }
