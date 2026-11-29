@@ -2,6 +2,7 @@
 // exist as elements; the rest is a spacer of estimated height.
 
 import { Geometry } from "./geometry.ts";
+import { GLIDE_MS, type Point, glides, moved } from "./glide.ts";
 import { HeightIndex } from "./heights.ts";
 import type { FrameModel, Line, Run, ViewModel } from "./model.ts";
 import { cpLength } from "./positions.ts";
@@ -119,7 +120,10 @@ export class ViewElement {
   private batchWaiters: (() => void)[] = [];
   private askedFor = 0; // geometry requests waiting for lines that are not held
   private drawnDomFirst = -1;
-  private lastCursor: { x: number; y: number } | null = null;
+  private lastCursor: Point | null = null; // where the primary cursor was last drawn
+  private gliding = new WeakMap<HTMLDivElement, Animation>(); // each cursor's glide, while it runs
+  private glided = false; // whether the cursors glided the last time that they moved
+  private blinkTurn = 0; // which of the two blink animations the cursors have
   private elements = new Map<Line, HTMLDivElement>();
   private domFirst = 1;
   private domLast = 0;
@@ -493,7 +497,8 @@ export class ViewElement {
     };
 
     let shown = 0;
-    const dense = model.selections.length > 8;
+    const placed: { el: HTMLDivElement; classes: string; at: Point }[] = [];
+    let primaryAt: Point | null = null;
     model.selections.forEach((selection, index) => {
       const [anchorLine, anchorOffset, headLine, headOffset] = selection;
       const forward = anchorLine < headLine || (anchorLine === headLine && anchorOffset <= headOffset);
@@ -537,26 +542,55 @@ export class ViewElement {
       shown += 1;
       const shape = this.focused ? model.shape : "hollow";
       const primary = index === model.primary;
-      el.className = `nm-cursor nm-cursor-${shape} f${cursorFace}${primary ? " nm-primary" : ""}${this.focused ? " nm-blink" : ""}`;
-      const x = caret.left - origin.left;
-      const y = caret.top - origin.top;
+      const at = { x: caret.left - origin.left, y: caret.top - origin.top };
       const width = shape === "bar" ? 2 : caret.width || this.charWidth;
       el.style.width = `${width}px`;
       el.style.height = `${caret.bottom - caret.top}px`;
-      if (primary) {
-        // Glide, unless that would read as lag (FRONTEND F12).
-        const far = this.lastCursor !== null && Math.abs(y - this.lastCursor.y) > this.scroller.clientHeight;
-        const relaid = this.drawnDomFirst !== this.domFirst;
-        const still = !ViewElement.cursorAnimation || dense || far || relaid || this.repeating || this.lastCursor === null;
-        this.cursorLayer.classList.toggle("nm-no-anim", still);
-        this.lastCursor = { x, y };
-      }
-      el.style.transform = `translate(${x}px, ${y}px)`;
+      placed.push({ el, classes: `nm-cursor nm-cursor-${shape} f${cursorFace}${primary ? " nm-primary" : ""}`, at });
+      if (primary) primaryAt = at;
     });
+    this.placeCursors(placed, primaryAt);
     for (const el of this.cursorEls.splice(shown)) el.remove();
     this.selectionLayer.replaceChildren(...highlights);
     this.drawnDomFirst = this.domFirst;
     if (!this.preeditEl.hidden) this.placePreedit();
+  }
+
+  /**
+   * Put the cursors where they now are (FRONTEND F12).  When the primary
+   * cursor has moved, the blink starts again, so that the cursor shows at
+   * once in its new place, and the cursors glide there unless that would
+   * read as lag.  A glide starts from where the cursor was last put, not from
+   * where an earlier glide has got to: the cursor is never more than one
+   * glide behind the engine.
+   */
+  private placeCursors(placed: { el: HTMLDivElement; classes: string; at: Point }[], primaryAt: Point | null): void {
+    let glide = false;
+    if (primaryAt && moved(this.lastCursor, primaryAt)) {
+      glide = glides({
+        enabled: ViewElement.cursorAnimation,
+        cursors: this.model.selections.length,
+        repeating: this.repeating,
+        relaid: this.drawnDomFirst !== this.domFirst,
+        from: this.lastCursor,
+        to: primaryAt,
+        pageHeight: this.scroller.clientHeight,
+      });
+      this.glided = glide;
+      this.blinkTurn = 1 - this.blinkTurn;
+    }
+    if (primaryAt) this.lastCursor = primaryAt;
+    const blink = this.focused ? ` nm-blink-${this.blinkTurn}` : "";
+    for (const { el, classes, at } of placed) {
+      el.className = classes + blink;
+      const from = el.style.transform;
+      const to = `translate(${at.x}px, ${at.y}px)`;
+      if (from === to) continue;
+      el.style.transform = to;
+      this.gliding.get(el)?.cancel();
+      this.gliding.delete(el);
+      if (glide && from) this.gliding.set(el, el.animate([{ transform: from }, { transform: to }], { duration: GLIDE_MS, easing: "ease-out" }));
+    }
   }
 
   /** The primary cursor's rectangle in client coordinates, for the input method. */
@@ -874,7 +908,7 @@ export class ViewElement {
       modelineRight: this.modelineEl.querySelector(".nm-modeline-right")?.textContent ?? "",
       cursors: this.cursorEls.length,
       selections: this.selectionLayer.childElementCount,
-      cursorAnimated: !this.cursorLayer.classList.contains("nm-no-anim"),
+      cursorAnimated: this.glided,
     };
   }
 }

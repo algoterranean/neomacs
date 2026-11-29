@@ -432,6 +432,18 @@ export async function runSmoke(
     check("f2.focus_is_on_the_page", u.activeIsRoot && u.input.editContext, [u.activeIsRoot, u.input.editContext]);
     check("f2.typing", (await pyText("_k.text")) === "'hello world'", [await pyText("_k.text"), u.input.keys]);
     check("f2.cursor_drawn", u.view.cursors === 1, u.view.cursors);
+    // A move shows the cursor at once: its blink starts again, so that the cursor
+    // is not left hidden for the rest of a blink that began where it was (ALG-30).
+    const blink = () =>
+      js<{ now: number; age: number | null }>(
+        `(() => { const b = document.querySelector('.nm-window .nm-primary')?.getAnimations().find((a) => a instanceof CSSAnimation);` +
+          ` return { now: performance.now(), age: b ? Number(b.currentTime) : null }; })()`,
+      );
+    const beforeMove = await blink();
+    press("Left");
+    await settle();
+    const afterMove = await blink();
+    check("f2.a_move_starts_the_blink_again", afterMove.age !== null && afterMove.age <= afterMove.now - beforeMove.now, { beforeMove, afterMove });
     press("Home");
     press("f", ["alt"]);
     await settle();

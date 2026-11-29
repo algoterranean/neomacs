@@ -211,15 +211,20 @@ class. These layers are recomputed on `selections`, on any `lines` change in
 the DOM range, and on resize.
 
 **Cursor animation (F12).** When a selection head moves, its cursor element
-glides from the old rectangle to the new one over about 80 ms, using a CSS
-transform so no layout is involved. The animation is purely cosmetic: the
-engine's position is already the new one, and geometry requests are answered
-from it. To keep it from feeling like lag:
+glides from the old rectangle to the new one in 40 ms (`GLIDE_MS` in
+`glide.ts`), by an animation of its CSS transform, so no layout is involved.
+The animation is purely cosmetic: the engine's position is already the new
+one, and geometry requests are answered from it. To keep it from feeling
+like lag:
 
 - If the next batch arrives before an animation finishes, the cursor jumps
-  to its current target and animates from there.
+  to its current target and animates from there. The cursor is therefore
+  never more than one glide behind the engine.
 - No animation while a key is auto-repeating, when the move is larger than
   the viewport, or when the view has more than a handful of cursors.
+- The blink starts again on every move, so the cursor shows at once in its
+  new place and is not hidden for the rest of a blink that began in the old
+  one.
 - The setting `cursor_animation` turns it off.
 
 Scrolling that the engine asks for with `reveal` is not animated. Wheel and
