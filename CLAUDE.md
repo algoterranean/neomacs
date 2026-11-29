@@ -56,3 +56,88 @@ What each region holds is in `doc/WORKSPACE.md` (section 5). In short:
 "Project" is the word in the interface. In engine code the class is
 `Workspace`, because `neomacs/project.py` already means a directory's
 `.neomacs/settings.toml`.
+
+## Testing: run what the change touches
+
+Run only the tests that are related to the code that you changed. The full
+suite takes minutes, and most of it has nothing to do with any one change.
+CI runs every test on every push, so a test that you did not run locally is
+still run before a merge.
+
+### Which tests are related
+
+The related tests are the ones that cover the changed code and the ones that
+cover the intent of the change.
+
+- A test file is named for what it covers. A change to `neomacs/git.py` or
+  `neomacs/std/git.py` is covered by `tests/test_git.py`, and a change to
+  `frontend/src/renderer/gitlines.ts` by `frontend/test/gitlines.test.ts`.
+- Search the tests for the names that you changed (a function, a command, an
+  option, an RPC method) and run every file that uses them.
+- Run the tests that you wrote or changed for this work. They state what the
+  change is meant to do, so they must pass before the work is done.
+- A bug fix needs a test that fails without the fix. Run it both ways.
+
+Run them by file or by name, never as the whole suite:
+
+```sh
+python -m pytest -q tests/test_git.py tests/test_workbench.py
+python -m pytest -q tests/test_commands.py -k "cancelled"
+cd frontend && node --test test/gitlines.test.ts
+```
+
+### The test pyramid
+
+Write and run tests as a pyramid: many small tests at the bottom, fewer in
+the middle, and very few at the top.
+
+| Level | What it is here | Cost | Share |
+|---|---|---|---|
+| Unit | A function or a class with no engine process and no browser: parsing, text, data structures, `frontend/test/*.test.ts`. | Milliseconds each. | Most tests. |
+| Integration | One engine driven over RPC by `HeadlessUI`, or a real `git` in a temporary directory. | About a second each. | Fewer. |
+| End to end | The Electron app against a real engine: `npm run smoke`. | Two minutes for the run. | A handful of checks for each feature. |
+
+**Writing tests.** Put each test at the lowest level that can show the
+behaviour. Logic that can be a pure function should be one, so that a unit
+test can cover it: `gitlines.ts` holds the git panel's lines and key actions
+apart from the page for that reason. Use an integration test for what only a
+running engine shows, such as a command's effect or what a frontend is told.
+Use the smoke test only for what needs a real window: layout, real keys and
+clicks, and the look of something. Do not repeat at a higher level what a
+lower level already proves.
+
+**Running tests.** Work from the bottom up, and stop at the level that the
+change reaches.
+
+1. Run the related unit tests first, and often, while you work.
+2. Run the related integration tests when the units pass.
+3. Run `npm run smoke` only when the change touches the Electron frontend
+   (`frontend/src/`), the protocol between the engine and a frontend, or
+   something that the smoke test drives. Run it once, when the work is done.
+
+### The other checks
+
+These checks are fast or narrow. Run each one when its condition holds.
+
+| Check | Run it when |
+|---|---|
+| `ruff check .` and `ruff format .` | Any Python changed. They take about a second for the whole repository. |
+| `npx --yes pyright` | Any Python changed. |
+| `npm run typecheck` in `frontend/` | Any TypeScript changed. |
+| `python -m neomacs.tools.manifest --write` | A command, an option, or anything in the public API was added, removed or changed. |
+| `python -m neomacs.tools.reevaluate` (Gate D) | Module-level state or the way that a module is loaded changed. |
+| `python -m neomacs.tools.bench --keys 2000 --check` | The path from a key press to a redraw changed: dispatch, the buffer, highlighting, the display. |
+| Tests in `tests/test_tree_languages.py` | A grammar, a query or `neomacs/syntax/` changed. They need the grammars built (`doc/GRAMMARS.md`). |
+
+### When to run more
+
+Run a wider set of tests in these cases, and say in your report that you did.
+
+- The change is to code that most of the engine depends on, such as
+  `neomacs/dispatch.py`, `neomacs/text/buffer.py`, `neomacs/window.py` or
+  `neomacs/rpc/`. Run the tests of everything that uses it.
+- You cannot tell which tests are related. Run the directory, not a guess.
+- The user asks for the full suite.
+
+Report which tests you ran and which you left to CI. Do not say that "the
+tests pass" when you ran only some of them: say which ones passed.
