@@ -54,7 +54,7 @@ What is missing, found by reading the code for this design:
 | T10 | A syntax capture may have dots in it (`function.method`). The face is the longest prefix that is a face (`function.method`, then `function`). `base` adds a small set of finer faces. | It is what tree-sitter's queries do elsewhere, and it gives the faces of Emacs's font-lock somewhere to go. The queries are not rewritten in this ticket. |
 | T11 | `dark` and `light` become files that extend `base`, and look as they do now. | The ticket. |
 | T12 | `define_theme` stays, for a theme made in code. It gains `appearance` and `family`. | `init.py` and one-file extensions use it; it is in the API manifest. |
-| T13 | The option `theme` takes a name that no theme has yet when the value comes from a file, keeps it, and applies it when a theme of that name appears. Set by hand or by a command, an unknown name is refused as now. | `settings.toml` is read before the code that may define the theme. |
+| T13 | The option `theme` takes a name that no theme has yet. It keeps the name, says that there is no such theme, leaves the colours as they are, and shows the theme when one of that name appears. The settings view and `theme.select` offer only the themes there are. | `settings.toml` is read before the code that may define the theme. The option cannot tell a value from a file from one set by hand, so both are kept. |
 | T14 | `theme.select` shows each theme as the highlight moves over it, and goes back to the one before if cancelled. | The ticket. The kill-ring chooser (`doc/KILLRING.md` 7.2) already works this way. |
 | T15 | Following the system is three options: `theme_follows_system`, `theme_dark`, `theme_light`. The frontend reports the system's appearance. While following, `theme` is used only when no frontend has reported. | The ticket. The terminal frontend cannot tell and reports nothing. |
 | T16 | A theme file saved from a buffer is read again, and if the theme in use depends on it the colours change at once. A file that is wrong leaves the colours as they were and says what is wrong and on which line. | The ticket, and the way `settings.toml` is read again already. Nothing watches the disk, here as elsewhere. |
@@ -126,6 +126,13 @@ selection = { bg = "zenburn-bg-1" }
 - **`[palette]`** maps a name to a colour (T4). An entry may name another
   entry. Names may have any characters that a TOML key may; a name with a
   `(`, `)` or `,` in it cannot be used inside a function.
+- **`[palette-dark]`** and **`[palette-light]`** are entries for a theme of
+  that appearance only, over the `[palette]` of the same file. `base` keeps
+  its two sets of hues in them (T6). An abstract theme of a family that has
+  dark and light variants may use them too.
+- **`[check]`** has `not-text`, a list of faces whose colour is a line or a
+  fill and not text. They are not repaired (T7) and not held to a contrast
+  (10.1). `base` lists them; a theme with such faces of its own adds them.
 - **`[faces]`** maps a face to its attributes, which are those of ENGINE 4.3
   (`fg`, `bg`, `weight`, `slant`, `underline`, `strike`, `box`, `size`,
   `family`, `line_height`). `fg` and `bg` are colours (T4). A face given as
@@ -333,7 +340,9 @@ one that can disagree, as it does now in three places.
   `appearance="light"` choosing the light set.
 
 `FaceTable.load_theme(name)` asks `resolve`. `faces.themes`, the dictionary,
-stays as the themes defined in code.
+stays as the themes defined in code. A theme made in code may write a colour
+as a file does; one that is not a colour of ours (`"rebeccapurple"`) is
+passed to the frontends as it is, as it always was.
 
 **Extensions.** A packaged extension says `themes = "themes"` in its
 `neomacs_extension.toml`: a directory inside the package. It is read without
@@ -350,12 +359,14 @@ it is dropped. If the theme in use is that file or extends it, it is worked
 out again and the frames are sent the faces. A new file in the config
 directory's `themes/` is in the catalogue the next time it is asked for.
 
-**The option (T13).** `theme` keeps its choices, which are now the
-catalogue's names without the abstract ones. Its check refuses an unknown
-name with "There is no theme called NAME" in place of the list, which with a
-hundred themes is no help. `meta.load` and a project's settings keep an
-unknown name; `themes` applies it when a theme of that name is defined, and
-says so once after start-up if none was.
+**The option (T13).** `theme` offers the catalogue's names without the
+abstract ones, and does not refuse another: `Option` gains `strict`, which
+is false for it. A name that no theme has is kept and said ("There is no
+theme called NAME"), to whoever is attached or, at start-up, to the first
+frame that attaches. `themes.changed`, a hook, runs when a theme is defined,
+a directory is added or a file is read again, and the theme that the option
+names is then shown if it is there. The settings view refuses a value that
+is not one of the choices, since it offers only those.
 
 **Following the system (T15).**
 

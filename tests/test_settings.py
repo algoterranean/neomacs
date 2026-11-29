@@ -236,7 +236,7 @@ def test_a_value_set_for_user_is_in_the_file_and_in_force(tmp_path: Path) -> Non
         for name, bad, why in [
             ("tab_width", 0, "Tab Width must be at least 1"),
             ("tab_width", "wide", "Tab Width must be int"),
-            ("theme", "mauve", "Theme must be one of: dark, light"),
+            ("theme", "mauve", "Theme has no choice called mauve"),
             ("no_such", 1, "no setting called no_such"),
             ("placement", {"a": 1}, "cannot be set from here"),
         ]:

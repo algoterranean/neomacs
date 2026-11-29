@@ -1,0 +1,9 @@
+# Faces of the shipped themes whose text is under the contrast the check asks
+# for (doc/THEMES.md 10.2), and why each is meant to be.  A line that is no
+# longer needed fails tests/test_theme_files.py.
+
+[dark]
+placeholder = "what an empty field says is meant to recede; as it was before themes were files"
+
+[light]
+placeholder = "what an empty field says is meant to recede; as it was before themes were files"

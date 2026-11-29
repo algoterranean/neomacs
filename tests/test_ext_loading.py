@@ -116,6 +116,65 @@ def test_a_lazy_extension_is_not_imported_until_it_is_used(tmp_path: Path) -> No
         assert ui.message == "hello from eager 0.1"
 
 
+THEMED = """\
+themes = "themes"
+
+[autoload]
+commands = ["themed.hello"]
+"""
+
+SEA = """\
+[theme]
+title = "Sea"
+family = "Themed"
+appearance = "dark"
+
+[palette]
+bg = "#001a2b"
+fg = "#cfe8ff"
+"""
+
+
+@needs_uv
+def test_an_extensions_themes_can_be_chosen_before_it_is_loaded(tmp_path: Path) -> None:
+    # (doc/THEMES.md 6.)
+    wheels = tmp_path / "wheels"
+    extension(
+        wheels,
+        "themed",
+        source=LAZY_SOURCE.replace("lazy.", "themed."),
+        declarations=THEMED,
+        extra={"themes/sea.toml": SEA},
+    )
+    extension(wheels, "outside", declarations='themes = "../elsewhere"\n')
+    install(tmp_path, "neomacs-themed", "neomacs-outside")
+    listed = "[(i.name, i.family, i.origin) for i in THEMES.listed()]"
+    with running_engine(env=dirs(tmp_path)) as path, HeadlessUI(path, rows=8, cols=70) as ui:
+        c = ui.client
+        c.eval("from neomacs.display import themes as THEMES")
+        assert value(c, f"'neomacs_themed' in {MODS}") is False
+        assert ("sea", "Themed", "themes:themed") in value(c, listed)
+        ui.eval("ed.options.theme = 'sea'")
+        assert ui.model.faces[0] == {"fg": "#cfe8ff", "bg": "#001a2b"}
+        assert value(c, f"'neomacs_themed' in {MODS}") is False  # choosing one loads nothing
+        # Loading it keeps them; disabling it takes them away, and the editor
+        # goes to the one of its own two that the theme was like.
+        ui.call("themed.hello")
+        assert value(c, "ed.extensions.get('themed').state") == "loaded"
+        assert ui.model.faces[0] == {"fg": "#cfe8ff", "bg": "#001a2b"}
+        ui.eval("ed.extensions.disable('themed')")
+        assert not any(name == "sea" for name, _, _ in value(c, listed))
+        assert ui.model.faces[0] == {"fg": "#d4d4d4", "bg": "#1e1e1e"}
+        # Enabled again, the theme that the option still names is shown again.
+        ui.eval("await ed.extensions.enable('themed')")
+        assert ui.model.faces[0] == {"fg": "#cfe8ff", "bg": "#001a2b"}
+        # A directory that is not inside the package is not looked in.
+        assert value(c, "ed.extensions.get('outside').themes") == ""
+        assert "not a directory inside the package" in value(
+            c, "ed.extensions.get('outside').themes_error"
+        )
+
+
 @needs_uv
 def test_visiting_a_file_loads_the_extension_that_has_its_mode(tmp_path: Path) -> None:
     wheels = tmp_path / "wheels"

@@ -1416,12 +1416,14 @@ defined by the active theme with the attributes listed in 4.3. The view
 builder resolves a merged face to an id and sends `face_define` the first
 time an id is used or when the theme changes.
 
-A theme is a name and the attributes of every named face. `dark` and `light`
-come with the editor. The `theme` option selects one, for every frame at
+A theme is a name and the attributes of every named face. It is a TOML
+file: a palette, and faces in terms of it (`doc/THEMES.md`). `dark` and
+`light` come with the editor, and a person's own go in `themes/` in the
+configuration directory. The `theme` option selects one, for every frame at
 once; `theme.select` asks for one by name. Changing it sends `face_define`
 for the ids in use and `ui_faces`, and no text: the lines a frontend holds
 refer to faces by id. `define_theme(name, faces, base="dark")` in
-`neomacs.display.faces` makes another, from an existing one and what
+`neomacs.display.faces` makes one in code, from an existing one and what
 differs. A face the user gave attributes with `ed.faces.define` keeps them
 whatever the theme.
 
