@@ -1,0 +1,101 @@
+# Doom Solarized Light: a port of the theme doom-solarized-light of the Emacs package doom-themes.
+# The faces are in doom-base.toml; here are the palette, and the faces this
+# theme gives differently from the package's base.
+
+[theme]
+title = "Doom Solarized Light"
+family = "Doom"
+appearance = "light"
+extends = "doom-base"
+
+[source]
+package = "doom-themes"
+url = "https://github.com/doomemacs/themes"
+version = "2.3.0"
+commit = "a592029"
+author = "fuxialexander <https://github.com/fuxialexander>"
+copyright = "Copyright (c) 2016-2026 Henrik Lissner."
+licence = "MIT"
+ported = "2026-11-29"
+notes = "A port of themes/doom-solarized-light-theme.el, whose header names fuxialexander as the author; the package, doom-themes, is Henrik Lissner's. Source: https://github.com/bbatsov/solarized-emacs. Source: https://ethanschoonover.com/solarized. doom-solarized-light-brighter-modeline, -brighter-comments and -padded-modeline are at their defaults (nil)."
+
+[palette]
+# The package's names (doom-solarized-light-theme.el, lines 48 to 128).
+bg = "#FDF6E3"
+fg = "#556b72"
+"bg-alt" = "#EEE8D5"
+"fg-alt" = "#7B8787"
+base0 = "#FFFBF0"
+base1 = "#FCF8ED"
+base2 = "#FCF7E8"
+base3 = "#F2E6CE"
+base4 = "#E1DBCD"
+base5 = "#D6D6D6"
+base6 = "#96A7A9"
+base7 = "#788484"
+base8 = "#626C6C"
+grey = "base4"
+red = "#dc322f"
+orange = "#cb4b16"
+green = "#859900"
+teal = "#35a69c"
+yellow = "#b58900"
+blue = "#268bd2"
+"dark-blue" = "#3F88AD"
+magenta = "#d33682"
+violet = "#6c71c4"
+cyan = "#2aa198"
+"dark-cyan" = "#204052"
+highlight = "blue"
+"vertical-bar" = "base4"
+selection = "dark-blue"
+builtin = "magenta"
+comments = "base6"
+"doc-comments" = "teal"
+constants = "violet"
+functions = "magenta"
+keywords = "green"
+methods = "cyan"
+operators = "blue"
+type = "yellow"
+strings = "cyan"
+variables = "blue"
+numbers = "violet"
+region = "darken(bg-alt, 0.1)"
+error = "red"
+warning = "yellow"
+success = "green"
+"vc-modified" = "orange"
+"vc-added" = "green"
+"vc-deleted" = "red"
+# modeline-fg is `unspecified' in the package: the mode line's text is the
+# default's, which is what doom-base.toml gives the name.
+"modeline-fg-alt" = "base6"
+"modeline-bg" = "darken(bg, 0.05)"
+"modeline-bg-alt" = "lighten(base3, 0.2)"
+"modeline-bg-inactive" = "darken(bg, 0.025)"
+"modeline-bg-inactive-alt" = "darken(bg, 0.02)"
+# The roles, where this theme's faces differ from the base's.
+"bg-hover" = "base3"        # hl-line, line 142
+# Muted text that the package has no face for (see doom-base.toml).
+"fg-dim" = "base7"
+"fg-faint" = "fg-alt"
+
+[faces]
+comment = { fg = "comments", slant = "italic" }                 # font-lock-comment-face, line 132
+"comment.doc" = { fg = "doc-comments", slant = "italic" }       # font-lock-doc-face inherits it
+type = { fg = "type", slant = "italic" }                        # font-lock-type-face, line 137
+builtin = { fg = "builtin", slant = "italic" }                  # font-lock-builtin-face, line 138
+function = { fg = "type" }                                      # font-lock-function-name-face, line 139
+keyword = { fg = "keywords", weight = "bold" }                  # font-lock-keyword-face, line 140
+constant = { fg = "constants", weight = "bold" }                # font-lock-constant-face, line 141
+gutter = { fg = "base6" }                                       # line-number, line 143
+"popup-selected" = { fg = "base3", bg = "blue" }                # company-tooltip-selection, line 195
+input = { fg = "fg", bg = "base3" }                             # widget-field, line 202
+# lazy-highlight and isearch as doom-themes-base.el has them for a light
+# theme.  Its foreground, base0, is so near this ground that Emacs draws the
+# face's :distant-foreground, base8, in its place; that is what is written.
+# "Near" is by the distance and threshold (30000) of Emacs's xfaces.c as
+# remembered, not read from its source.
+match = { fg = "base8", bg = "blend(bg, highlight, 0.7)" }
+"match-current" = { fg = "base8", bg = "blend(bg, highlight, 0.7)", weight = "bold" }

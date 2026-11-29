@@ -1,0 +1,131 @@
+# The faces of Gruvbox, for its seven variants.  A port of gruvbox.el of the
+# Emacs package gruvbox-theme.  It is not offered: each variant extends it and
+# gives the palette (the `gruvbox-*` names used below).
+
+[theme]
+title = "Gruvbox Base"
+family = "Gruvbox"
+abstract = true
+
+[source]
+package = "gruvbox-theme"
+url = "https://github.com/greduan/emacs-theme-gruvbox"
+version = "1.30.5"
+commit = "ba1f46d"
+author = "Jason Milkins <jasonm23@gmail.com>"
+copyright = "Copyright (c) 2013 Lee Machin; Copyright (c) 2013-2016 Eduardo Lavaque; Copyright (c) 2016-2022 Jason Milkins; Copyright (c) 2017 Martijn Terpstra"
+licence = "MIT"
+ported = "2026-11-29"
+notes = "A port of gruvbox.el, which defines the faces once for every variant. Pavel Pertsev created the original Gruvbox for Vim, on which the package is based. gruvbox-bold-constructs is at its default (nil), so keywords and headings are not bold."
+
+# The roles, in terms of the package's names, which each variant gives.
+[palette]
+bg = "gruvbox-bg"                    # default
+fg = "gruvbox-light1"                # default
+red = "gruvbox-bright_red"           # ansi-color-red
+orange = "gruvbox-bright_orange"
+yellow = "gruvbox-bright_yellow"     # ansi-color-yellow
+green = "gruvbox-bright_green"       # ansi-color-green
+cyan = "gruvbox-bright_aqua"         # ansi-color-cyan
+blue = "gruvbox-bright_blue"         # ansi-color-blue
+magenta = "gruvbox-bright_purple"    # ansi-color-magenta
+accent = "gruvbox-faded_blue"        # link
+"bg-alt" = "gruvbox-dark0_soft"      # solaire-default-face
+"bg-raised" = "gruvbox-dark1"        # tooltip, mode-line-inactive
+"bg-hover" = "gruvbox-dark1"         # hl-line
+"bg-selected" = "gruvbox-dark2"      # region
+"fg-dim" = "gruvbox-light3"          # header-line, marginalia-documentation
+# The package's faintest text (shadow, line-number) is gruvbox-dark4, and the
+# faces that come from those are given it below.  It is under 3 to 1 on the
+# ground in most variants, so what base draws with this role has the next.
+"fg-faint" = "gruvbox-light4"        # mode-line-inactive
+border = "gruvbox-dark2"             # vertical-border
+divider = "gruvbox-dark2"            # window-divider
+cursor = "gruvbox-light1"            # cursor
+error = "gruvbox-bright_red"         # error
+warning = "gruvbox-bright_yellow"    # warning
+success = "gruvbox-bright_green"     # success
+# The ground and the text of the modeline, from which base works out the
+# dim text on it (the package has no colour for that pair).
+"modeline-fg" = "gruvbox-light2"
+"modeline-bg" = "gruvbox-dark3"
+
+[faces]
+# -- text --
+default = { fg = "gruvbox-light1", bg = "gruvbox-bg" }
+cursor = { fg = "gruvbox-bg", bg = "gruvbox-light1" }
+selection = { bg = "gruvbox-dark2" }
+gutter = { fg = "gruvbox-dark4", bg = "gruvbox-dark1" }
+placeholder = { fg = "gruvbox-dark4" }
+dim = { fg = "gruvbox-dark4" }
+match = { fg = "gruvbox-bg", bg = "gruvbox-bright_yellow" }
+"match-current" = { fg = "gruvbox-bg", bg = "gruvbox-bright_orange" }
+"bracket-match" = { fg = "gruvbox-bright_blue", bg = "gruvbox-dark3", weight = "bold" }
+error = { fg = "gruvbox-bright_red", weight = "bold" }
+warning = { fg = "gruvbox-bright_yellow", weight = "bold" }
+added = { fg = "gruvbox-bright_green", weight = "bold" }
+link = { fg = "gruvbox-faded_blue", underline = true }
+breakpoint = { fg = "gruvbox-bright_red", weight = "bold" }
+# The package gives diff-added and diff-removed a foreground only, and
+# does not set diff-changed.
+"diff-added" = { bg = "blend(gruvbox-neutral_green, gruvbox-bg, 0.20)" }
+"diff-removed" = { bg = "blend(gruvbox-neutral_red, gruvbox-bg, 0.20)" }
+
+# -- syntax --
+keyword = { fg = "gruvbox-bright_red" }
+string = { fg = "gruvbox-bright_green" }
+comment = { fg = "gruvbox-dark4" }
+function = { fg = "gruvbox-bright_yellow" }
+variable = { fg = "gruvbox-bright_blue" }
+type = { fg = "gruvbox-bright_purple" }
+constant = { fg = "gruvbox-bright_purple" }
+number = { fg = "gruvbox-bright_purple" }
+builtin = { fg = "gruvbox-bright_orange" }
+tag = { fg = "gruvbox-bright_blue" }
+attribute = { fg = "gruvbox-bright_yellow" }
+heading = { fg = "gruvbox-bright_blue" }
+
+# -- the modeline --
+modeline = { fg = "gruvbox-light2", bg = "gruvbox-dark3" }
+"modeline-bar" = { fg = "gruvbox-light2", bg = "gruvbox-dark3" }
+
+# -- the workbench --
+statusbar = { fg = "legible(gruvbox-light4, gruvbox-dark1, fg)", bg = "gruvbox-dark1" }
+metabar = { fg = "gruvbox-light3", bg = "gruvbox-dark0" }
+tabbar = { fg = "gruvbox-light0", bg = "gruvbox-bg" }
+tab = { fg = "gruvbox-light0", bg = "gruvbox-bg" }
+"tab-active" = { fg = "gruvbox-light0", bg = "gruvbox-dark2" }
+sidebar = { fg = "gruvbox-light1", bg = "gruvbox-dark0_soft" }
+hover = { bg = "gruvbox-dark1" }
+"list-selected" = { fg = "gruvbox-light0", bg = "gruvbox-dark4" }
+accent = { fg = "gruvbox-faded_blue" }
+input = { fg = "gruvbox-light0", bg = "gruvbox-dark2" }
+"chrome-border" = { fg = "gruvbox-dark2" }
+divider = { fg = "gruvbox-dark2" }
+"git-modified" = { fg = "gruvbox-faded_blue" }
+"git-staged" = { fg = "gruvbox-faded_green" }
+"git-deleted" = { fg = "gruvbox-faded_red" }
+# The pieces of a line of the git panel, from the magit faces.  The package
+# tells the current branch from the others by an underline alone, and the
+# foreground and weight are what is taken.
+"git-heading" = { fg = "gruvbox-bright_yellow", weight = "bold" }
+"git-hash" = { fg = "gruvbox-bright_blue" }
+"git-tag" = { fg = "gruvbox-bright_yellow" }
+"git-branch-local" = { fg = "gruvbox-bright_blue" }
+"git-branch-remote" = { fg = "gruvbox-bright_green" }
+"git-branch-current" = { fg = "gruvbox-bright_blue" }
+"hue-red" = { fg = "gruvbox-bright_red" }
+"hue-orange" = { fg = "gruvbox-bright_orange" }
+"hue-yellow" = { fg = "gruvbox-bright_yellow" }
+"hue-green" = { fg = "gruvbox-bright_green" }
+"hue-cyan" = { fg = "gruvbox-bright_aqua" }
+"hue-blue" = { fg = "gruvbox-bright_blue" }
+"hue-magenta" = { fg = "gruvbox-bright_purple" }
+"hue-grey" = { fg = "gruvbox-dark4" }
+
+# -- prompts, popups and notices --
+popup = { fg = "gruvbox-light1", bg = "gruvbox-dark1" }
+toast = { fg = "gruvbox-light1", bg = "gruvbox-dark1" }
+"popup-selected" = { fg = "gruvbox-bright_purple", bg = "gruvbox-dark2" }
+"popup-note" = { fg = "gruvbox-bright_green" }
+prompt = { fg = "gruvbox-bright_green", weight = "bold" }

@@ -1,0 +1,148 @@
+# Dracula: a port of the Emacs package dracula-theme.
+
+[theme]
+title = "Dracula"
+family = "Dracula"
+appearance = "dark"
+
+[source]
+package = "dracula-theme"
+url = "https://github.com/dracula/emacs"
+version = "1.8.3"
+commit = "538b8d2"
+author = "film42"
+copyright = "Copyright 2015-present, All rights reserved"
+licence = "MIT"
+ported = "2026-11-29"
+notes = "The LICENSE file's holder is: Copyright (c) 2015-present Dracula Theme. Maintainer: Étienne Deparis. The palette follows the Dracula specification (https://spec.draculatheme.com/). Ported with the package's options at their defaults (bolder keywords; not the alternate mode line). The colours for 256-colour and tty displays, the heights of headings, and the faces of modes this editor does not have are left out."
+
+[palette]
+# The package's own names.
+"dracula-bg" = "#282a36"
+"dracula-fg" = "#f8f8f2"
+"dracula-comment" = "#6272a4"
+"dracula-current" = "#353747"
+"dracula-cyan" = "#8be9fd"
+"dracula-green" = "#50fa7b"
+"dracula-orange" = "#ffb86c"
+"dracula-pink" = "#ff79c6"
+"dracula-purple" = "#bd93f9"
+"dracula-red" = "#ff5555"
+"dracula-region" = "#44475a"
+"dracula-yellow" = "#f1fa8c"
+"alt-bg" = "#565761"
+fg2 = "#e2e2dc"
+fg3 = "#ccccc7"
+fg4 = "#b6b6b2"
+"dark-red" = "#880000"
+"dark-green" = "#037a22"
+"dark-blue" = "#0189cc"
+# The roles.  The hues are those of the package's ansi-color faces, in which
+# blue is the purple and magenta is the pink.
+bg = "dracula-bg"
+fg = "dracula-fg"
+red = "dracula-red"
+orange = "dracula-orange"
+yellow = "dracula-yellow"
+green = "dracula-green"
+cyan = "dracula-cyan"
+blue = "dracula-purple"
+magenta = "dracula-pink"
+accent = "dracula-cyan"          # link
+"bg-alt" = "dracula-current"     # solaire-default-face
+"bg-raised" = "dracula-region"   # tooltip, mode-line
+"bg-hover" = "dracula-current"   # hl-line
+"bg-selected" = "dracula-region" # region
+"fg-dim" = "fg4"                 # mode-line-inactive, fringe: its muted text
+"fg-faint" = "dracula-comment"   # shadow
+border = "dracula-current"       # vertical-border
+divider = "dracula-current"
+cursor = "fg3"
+error = "dracula-red"
+warning = "dracula-orange"
+success = "dracula-green"
+# The ground and the text of the modeline, from which base works out the
+# dim text on it (the package has no colour for that pair).
+"modeline-fg" = "dracula-fg"
+"modeline-bg" = "dracula-region"
+
+[faces]
+# -- text --
+default = { fg = "dracula-fg", bg = "dracula-bg" }
+cursor = { fg = "dracula-bg", bg = "fg3" }
+selection = { bg = "dracula-region" }
+gutter = { fg = "alt-bg", bg = "dracula-bg", slant = "italic" }
+placeholder = { fg = "dracula-comment" }
+dim = { fg = "dracula-comment" }
+match = { fg = "fg2", bg = "alt-bg" }
+"match-current" = { fg = "dracula-bg", bg = "dracula-yellow", weight = "bold" }
+"bracket-match" = { fg = "dracula-cyan", weight = "bold" }
+error = { fg = "dracula-red" }
+warning = { fg = "dracula-orange" }
+added = { fg = "dracula-green" }
+link = { fg = "dracula-cyan", underline = true }
+breakpoint = { fg = "dracula-red" }
+"diff-added" = { bg = "dark-green" }
+"diff-removed" = { bg = "dark-red" }
+
+# -- syntax --
+keyword = { fg = "dracula-pink", weight = "bold" }
+string = { fg = "dracula-yellow" }
+comment = { fg = "dracula-comment" }
+"comment.doc" = { fg = "dracula-comment" }
+function = { fg = "dracula-green", weight = "bold" }
+variable = { fg = "dracula-fg", weight = "bold" }
+type = { fg = "dracula-cyan", slant = "italic" }
+constant = { fg = "dracula-purple" }
+number = { fg = "dracula-purple" }
+builtin = { fg = "dracula-cyan", slant = "italic" }
+preprocessor = { fg = "dracula-orange" }
+decorator = { fg = "dracula-orange" }
+operator = { fg = "dracula-pink" }
+"string.escape" = { fg = "dracula-cyan" }
+"string.regexp" = { fg = "dracula-purple" }
+tag = { fg = "dracula-pink", weight = "bold" }
+attribute = { fg = "dracula-purple" }
+heading = { fg = "dracula-pink" }
+
+# -- the modeline --
+# The mode-line's box is of its own background's colour, and is left out.
+modeline = { fg = "dracula-fg", bg = "dracula-region" }
+"modeline-bar" = { fg = "dracula-fg", bg = "dracula-region" }
+
+# -- the workbench --
+statusbar = { fg = "legible(fg4, dracula-bg, fg)", bg = "dracula-bg", box = "dracula-current" }
+metabar = { fg = "dracula-fg", bg = "dracula-region" }
+sidebar = { fg = "dracula-fg", bg = "dracula-current" }
+tabbar = { fg = "dracula-purple", bg = "dracula-region" }
+tab = { fg = "dracula-purple", bg = "dracula-current" }
+"tab-active" = { fg = "dracula-pink", bg = "dracula-bg", weight = "bold" }
+hover = { bg = "dracula-current" }
+"list-selected" = { fg = "fg3", bg = "alt-bg" }
+accent = { fg = "dracula-cyan" }
+"chrome-border" = { fg = "dracula-current" }
+divider = { fg = "dracula-current" }
+"git-modified" = { fg = "dracula-orange" }
+"git-staged" = { fg = "dracula-green" }
+"git-deleted" = { fg = "dracula-red" }
+"git-heading" = { fg = "dracula-pink", weight = "bold" }
+"git-hash" = { fg = "dracula-comment" }
+"git-tag" = { fg = "dracula-orange" }
+"git-branch-local" = { fg = "dracula-cyan" }
+"git-branch-remote" = { fg = "dracula-green" }
+"git-branch-current" = "git-branch-local"
+"hue-red" = { fg = "dracula-red" }
+"hue-orange" = { fg = "dracula-orange" }
+"hue-yellow" = { fg = "dracula-yellow" }
+"hue-green" = { fg = "dracula-green" }
+"hue-cyan" = { fg = "dracula-cyan" }
+"hue-blue" = { fg = "dracula-purple" }
+"hue-magenta" = { fg = "dracula-pink" }
+"hue-grey" = { fg = "dracula-comment" }
+
+# -- prompts, popups and notices --
+popup = { fg = "dracula-fg", bg = "dracula-region" }
+toast = { fg = "dracula-fg", bg = "dracula-region" }
+"popup-selected" = { fg = "dracula-bg", bg = "dracula-yellow" }
+"popup-note" = { fg = "dracula-cyan" }
+prompt = { fg = "dracula-pink", weight = "bold" }

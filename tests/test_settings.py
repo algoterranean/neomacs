@@ -206,7 +206,7 @@ def test_the_view_is_described_while_it_is_open(tmp_path: Path) -> None:
             "doc": "Width of a tab stop, in columns.", "project": True, "values": {},
             "minimum": 1, "maximum": 64,
         }  # fmt: skip
-        assert entry(ui, "theme")["choices"] == ["dark", "light"]
+        assert {"dark", "light"} <= set(entry(ui, "theme")["choices"])
         assert entry(ui, "placement")["kind"] == "other"
         ui.call("settings.close")
         ui.idle()

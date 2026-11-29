@@ -1,0 +1,140 @@
+# Material Light: a port of the light theme of the Emacs package material-theme.
+
+[theme]
+title = "Material Light"
+family = "Material"
+appearance = "light"
+
+[source]
+package = "material-theme"
+url = "https://github.com/cpaulik/emacs-material-theme"
+version = "2015"
+commit = "6823009"
+author = "Christoph Paulik <cpaulik@gmail.com>"
+copyright = "Copyright (C) 2014 Paulik Christoph"
+licence = "MIT"
+ported = "2026-11-29"
+notes = "After the colours of Google's Material Design. The header thanks Bruce Williams, whose Spacegray theme was the boilerplate. The LICENSE.txt file's line is: Copyright (c) 2015 Christoph Paulik. The colours for 256-colour terminals, the heights and boxes of headings, and the faces of modes this editor does not have are left out. The X11 colour names of the source are written as their hex values."
+
+[palette]
+# The package's own names.
+background = "#FAFAFA"
+"current-line" = "#ECEFF1"
+"far-background" = "#e0f7fa"
+"inactive-gray" = "#cfd8dc"
+"header-color" = "#C8E6C9"
+subtle = "#a7adba"
+selection = "#90A4AE"
+"secondary-selection" = "#bf616a"
+foreground = "#212121"
+comment = "#607d8b"
+red = "#B71C1C"
+orange = "#FF5722"
+yellow = "#FFA000"
+green = "#558b2f"
+aqua = "#00796b"
+blue = "#2196f3"
+purple = "#4527A0"
+# The roles.  Red, orange, yellow, green and blue are the package's names
+# above; cyan and magenta are its term-color-cyan and term-color-magenta.
+bg = "background"
+fg = "foreground"
+cyan = "aqua"
+magenta = "purple"
+"bg-alt" = "far-background"    # mode-line, header-line
+"bg-raised" = "current-line"   # widget-field
+"bg-hover" = "current-line"    # hl-line
+"bg-selected" = "selection"    # region
+"fg-dim" = "comment"           # shadow
+"fg-faint" = "comment"         # shadow
+border = "selection"           # vertical-border
+divider = "selection"
+cursor = "orange"
+error = "red"
+warning = "orange"
+# The package's success is SeaGreen2 (#4eee94), which the face `added` has
+# below.  It cannot be read on this background, so what base draws with the
+# role has the package's green.
+success = "green"
+# The ground and the text of the modeline, from which base works out the
+# dim text on it (the package has no colour for that pair).
+"modeline-fg" = "foreground"
+"modeline-bg" = "far-background"
+
+[faces]
+# -- text --
+default = { fg = "foreground", bg = "background" }
+cursor = { fg = "background", bg = "orange" }
+selection = { bg = "selection" }
+gutter = { fg = "foreground", bg = "current-line" }
+placeholder = { fg = "comment" }
+dim = { fg = "comment" }
+match = { fg = "background", bg = "green" }
+"match-current" = { fg = "background", bg = "green" }
+# show-paren-match-face, the older name of show-paren-match.
+"bracket-match" = { fg = "background", bg = "blue" }
+error = { fg = "red" }
+warning = { fg = "orange" }
+added = { fg = "#4eee94" }
+link = { underline = true }
+breakpoint = { fg = "red" }
+# The package gives the three of a diff a foreground only.
+"diff-added" = { bg = "blend(green, bg, 0.20)" }
+"diff-removed" = { bg = "blend(orange, bg, 0.20)" }
+"diff-changed" = { bg = "blend(blue, bg, 0.20)" }
+
+# -- syntax --
+keyword = { fg = "aqua" }
+string = { fg = "#689f38" }
+comment = { fg = "comment" }
+"comment.doc" = { fg = "#673ab7" }
+function = { fg = "#0097A7" }
+variable = { fg = "#EF6C00" }
+type = { fg = "#0097A7" }
+constant = { fg = "green" }
+number = { fg = "#689f38" }
+builtin = { fg = "red" }
+preprocessor = { fg = "yellow" }
+decorator = { fg = "yellow" }
+"string.escape" = { fg = "yellow" }
+"string.regexp" = { fg = "purple" }
+heading = { fg = "#424242" }
+
+# -- the modeline --
+modeline = { fg = "foreground", bg = "far-background", box = "current-line" }
+"modeline-bar" = { fg = "foreground", bg = "far-background", box = "current-line" }
+"modeline-name" = { fg = "foreground", weight = "bold" }
+
+# -- the workbench --
+# Its box is of its own background's colour, and is left out.
+statusbar = { fg = "legible(subtle, current-line, fg)", bg = "current-line" }
+metabar = { fg = "purple", bg = "far-background", box = "current-line" }
+hover = { bg = "current-line" }
+"list-selected" = { bg = "current-line" }
+input = { fg = "foreground", bg = "current-line", box = "foreground" }
+"chrome-border" = { fg = "selection" }
+divider = { fg = "selection" }
+"git-modified" = { fg = "blue" }
+"git-staged" = { fg = "green" }
+"git-deleted" = { fg = "orange" }
+"git-heading" = { fg = "yellow", weight = "bold" }
+"git-hash" = { fg = "comment" }
+"git-tag" = { fg = "orange", weight = "bold" }
+"git-branch-local" = { fg = "blue", weight = "bold" }
+"git-branch-remote" = { fg = "green", weight = "bold" }
+"git-branch-current" = "git-branch-local"
+"hue-red" = { fg = "red" }
+"hue-orange" = { fg = "orange" }
+"hue-yellow" = { fg = "yellow" }
+"hue-green" = { fg = "green" }
+"hue-cyan" = { fg = "aqua" }
+"hue-blue" = { fg = "blue" }
+"hue-magenta" = { fg = "purple" }
+"hue-grey" = { fg = "comment" }
+
+# -- prompts, popups and notices --
+popup = { fg = "comment", bg = "inactive-gray", weight = "bold" }
+toast = { fg = "comment", bg = "inactive-gray", weight = "bold" }
+"popup-selected" = { fg = "foreground", bg = "far-background", weight = "bold" }
+"popup-note" = { fg = "comment", bg = "inactive-gray" }
+prompt = { fg = "blue" }

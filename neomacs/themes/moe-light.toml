@@ -1,0 +1,211 @@
+# Moe Light, the light theme of moe-theme for Emacs.  This file is a port.
+
+[theme]
+title = "Moe Light"
+family = "Moe"
+appearance = "light"
+
+[source]
+package = "moe-theme"
+url = "https://github.com/kuanyui/moe-theme.el"
+version = "1.1.0"
+commit = "6a5c85c"
+author = "kuanyui"
+copyright = "Copyright (C) 2013-2022 kuanyui"
+licence = "GPL-3.0-or-later"
+ported = "2026-11-29"
+notes = "Ported from moe-light-theme.el on the branch dev, which says it is based on tango-dark-theme. The accent flavours of moe-theme-flavours.el and the switcher of moe-theme-switcher.el are not ported: this is the theme in its default blue. Its faces for Org, Magit and the other packages are not ported."
+
+[palette]
+# The package's own names, as moe-light-theme.el has them.
+yellow-1 = "#fce94f"
+yellow-2 = "#ffd700"
+yellow-3 = "#c4a000"
+yellow-3-5 = "#aaaa11"
+yellow-4 = "#875f00"
+orange-1 = "#ffaf5f"
+orange-2 = "#ff8700"
+orange-3 = "#ff5d17"
+orange-4 = "#d75f00"
+orange-5 = "#af5f00"
+magenta-1 = "#ff7bbb"
+magenta-2 = "#ff4ea3"
+magenta-3 = "#ff1f8b"
+green-1 = "#afff00"
+green-2 = "#a1db00"
+green-3 = "#00af00"
+green-4 = "#008700"
+green-5 = "#005f00"
+blue-1 = "#5fafd7"
+blue-2 = "#1f5bff"
+blue-3 = "#005f87"
+blue-4 = "#005faf"
+blue-5 = "#0000af"
+cyan-1 = "#87ffff"
+cyan-2 = "#87d7af"
+cyan-3 = "#00d7af"
+cyan-4 = "#00ac8a"
+cyan-5 = "#18b2b2"
+cyan-6 = "#005f5f"
+cyan-7 = "#236f73"
+cyan-8 = "#00af87"
+cyan-9 = "#005f87"
+purple-1 = "#d18aff"
+purple-2 = "#b218b2"
+purple-3 = "#6c0099"
+purple-4 = "#6c0099"
+red-1 = "#ef2929"
+red-2 = "#cc0000"
+red-3 = "#a40000"
+white-1 = "#eeeeee"
+white-2 = "#dadada"
+white-3 = "#c6c6c6"
+white-4 = "#b2b2b2"
+black-1 = "#9e9e9e"
+black-2 = "#8a8a8a"
+black-3 = "#767676"
+black-4 = "#626262"
+black-5 = "#5f5f5f"
+black-6 = "#3a3a3a"
+LIGHT_BG = "#fdfdf6"
+white-0 = "#ffffff"
+green-02 = "#5fd700"
+green-01 = "#d7ff00"
+green-0 = "#d7ff5f"
+green-00 = "#d7ff87"
+cyan-0 = "#d7ffd7"
+blue-01 = "#c3c9f8"
+blue-0 = "#afd7ff"
+blue-00 = "#d7d7ff"
+blue-000 = "#d4e5ff"
+yellow-0 = "#ffff87"
+yellow-00 = "#ffffaf"
+yellow-2-5 = "#ffba27"
+purple-0 = "#af87ff"
+purple-00 = "#e6a8df"
+red-0 = "#ff4b4b"
+red-00 = "#ffafaf"
+red-000 = "#ffd5e5"
+magenta-0 = "#ffafd7"
+magenta-00 = "#ffd7ff"
+orange-0 = "#ffaf87"
+orange-00 = "#ffd787"
+orange-000 = "#ffd7af"
+linum-dark = "#87875f"
+linum-light = "#d7d7af"
+
+# The roles.  The package's ansi-color faces are red-0, green-2, yellow-1,
+# blue-1, purple-1 (for magenta) and blue-0 (for cyan), and orange-2 is the
+# orange it writes names in.  They are too pale to read on this ground or on
+# the sidebars', and base writes text in red, orange, yellow, blue and
+# magenta.  `red` and `error` are red-2, which is term-color-red and the
+# package's colour for a warning in code; the other four roles are the first darker step of the same colour in the package's
+# own scale that can be read, and the `hue-` faces below keep the ANSI ones.
+# The same holds of `warning` and `success`, which base writes the names of
+# files in: the faces `warning` and `added` below are the package's orange-2
+# and green-2.  The package has no `shadow`; `fg-dim` is its black-3.
+bg = "LIGHT_BG"
+fg = "black-5"
+red = "red-2"
+orange = "orange-4"
+yellow = "yellow-4"
+green = "green-2"
+cyan = "blue-0"
+blue = "blue-2"
+magenta = "purple-2"
+accent = "blue-1"
+bg-alt = "linum-light"
+bg-hover = "green-00"
+bg-selected = "blue-1"
+fg-dim = "black-3"
+fg-faint = "linum-dark"
+border = "linum-light"
+divider = "linum-light"
+cursor = "black-5"
+error = "red-2"
+warning = "orange-4"
+success = "green-4"
+# The ground and the text of the modeline, from which base works out the
+# dim text on it (the package has no colour for that pair).
+"modeline-fg" = "white-0"
+"modeline-bg" = "blue-1"
+
+[faces]
+# -- text --
+default = { fg = "black-5", bg = "LIGHT_BG" }
+cursor = { fg = "LIGHT_BG", bg = "black-5" }
+selection = { fg = "white-0", bg = "blue-1" }
+gutter = { fg = "linum-dark", bg = "linum-light" }
+match = { fg = "white-0", bg = "magenta-3" }
+match-current = { fg = "white-0", bg = "orange-3" }
+bracket-match = { bg = "blue-00" }
+error = { fg = "red-0" }
+warning = { fg = "orange-2", weight = "bold" }
+added = { fg = "green-2" }
+link = { fg = "blue-1", underline = true }
+breakpoint = { fg = "red-0" }
+diff-added = { bg = "green-00" }
+diff-removed = { bg = "red-00" }
+diff-changed = { bg = "yellow-00" }
+
+# -- syntax --
+keyword = { fg = "green-3" }
+string = { fg = "magenta-3" }
+comment = { fg = "white-4", slant = "italic" }
+"comment.doc" = { fg = "red-2" }
+function = { fg = "red-1" }
+variable = { fg = "orange-2" }
+type = { fg = "cyan-5" }
+constant = { fg = "blue-2" }
+number = { fg = "blue-2" }
+builtin = { fg = "purple-2" }
+preprocessor = { fg = "purple-2" }
+decorator = { fg = "purple-2" }
+"string.escape" = { fg = "orange-2" }
+"string.regexp" = { fg = "purple-2" }
+heading = { fg = "blue-1", weight = "bold" }
+
+# -- the modeline --
+modeline = { fg = "white-0", bg = "blue-1" }
+modeline-bar = { fg = "white-0", bg = "blue-1" }
+modeline-name = { fg = "black-6", weight = "bold" }
+
+# -- the workbench --
+statusbar = { fg = "legible(black-1, white-2, fg)", bg = "white-2" }
+metabar = { fg = "blue-3", bg = "blue-0" }
+tabbar = { fg = "linum-dark", bg = "linum-light" }
+tab = { fg = "black-2", bg = "linum-light" }
+tab-active = { fg = "black-6", bg = "#e7e7bf", underline = "black-6" }
+hover = { bg = "green-00" }
+list-selected = { bg = "green-0" }
+accent = { fg = "blue-1" }
+input = { fg = "black-6", bg = "green-00" }
+button = { fg = "white-0", bg = "black-3", box = true }
+# The package writes vertical-border as "#d7d7af", which is its linum-light.
+chrome-border = { fg = "#d7d7af" }
+divider = { fg = "#d7d7af" }
+# diff-hl's three faces are blocks of a bright colour with a dark mark on
+# it.  Ours are a file's name on a light ground, so the mark's colour, which
+# is the one that can be read there, is the name's.
+git-modified = { fg = "blue-4" }
+git-staged = { fg = "green-4" }
+git-deleted = { fg = "red-3" }
+# Magit's faces, foreground and weight alone.
+git-heading = { fg = "orange-3", weight = "bold" }
+git-hash = { fg = "orange-2" }
+git-tag = { fg = "purple-4" }
+git-branch-local = { fg = "green-4", weight = "bold" }
+git-branch-remote = { fg = "blue-3", weight = "bold" }
+# (The current branch is a chip of white text in the package: left to base.)
+hue-red = { fg = "red-0" }
+hue-orange = { fg = "orange-2" }
+hue-yellow = { fg = "yellow-1" }
+hue-blue = { fg = "blue-1" }
+hue-magenta = { fg = "purple-1" }
+
+# -- prompts, popups and notices --
+popup = { fg = "blue-1", bg = "black-6" }
+toast = { fg = "blue-1", bg = "black-6" }
+popup-selected = { fg = "blue-0", bg = "black-4" }
+popup-note = { fg = "red-1", bg = "black-4" }
+prompt = { fg = "black-5", bg = "green-2" }

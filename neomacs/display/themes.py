@@ -33,7 +33,7 @@ DEFAULT_FLOOR = 4.5
 FACE_FLOOR = 3.0
 # The colours of the standard palette that `base` has a dark and a light set of.
 PRIMARIES = ("red", "orange", "yellow", "green", "cyan", "blue", "magenta")
-FUNCTIONS = ("blend", "darken", "lighten", "contrast")
+FUNCTIONS = ("blend", "darken", "lighten", "contrast", "legible")
 BUILTIN = Path(__file__).resolve().parent.parent / "themes"
 
 # What the value of each attribute of a face may be (ENGINE 4.3).  One not
@@ -77,6 +77,8 @@ class Raw:
     palette_for: dict[str, dict[str, str]] = field(default_factory=dict[str, dict[str, str]])
     faces: dict[str, Attrs | str] = field(default_factory=dict[str, "Attrs | str"])
     not_text: list[str] = field(default_factory=list[str])
+    # Face -> the face whose ground it is drawn on, where that is not the text's.
+    drawn_on: dict[str, str] = field(default_factory=dict[str, str])
     # A theme made in code: a colour that is not one of ours is passed on as it is.
     lenient: bool = False
 
@@ -113,6 +115,7 @@ class Theme:
     defaulted: list[str]
     repairs: list[Repair]
     not_text: frozenset[str]
+    drawn_on: dict[str, str]
     stamps: tuple[tuple[Path, tuple[int, int] | None], ...] = ()
 
 
@@ -260,12 +263,19 @@ class _Palette:
         return self.value(text)
 
     def _call(self, name: str, arguments: list[str], own: bool) -> tuple[str, bool]:
-        wanted = {"blend": 3, "darken": 2, "lighten": 2, "contrast": 1}[name]
+        wanted = {"blend": 3, "darken": 2, "lighten": 2, "contrast": 1, "legible": 3}[name]
         if len(arguments) != wanted:
             raise ThemeError(f"{name} takes {wanted} arguments, not {len(arguments)}")
         if name == "contrast":
             colour, from_own = self.evaluate(arguments[0], own)
             return readable(colour), from_own
+        if name == "legible":
+            # The first colour where it can be read on the second; else the third.
+            colour, colour_own = self.evaluate(arguments[0], own)
+            ground, _ = self.evaluate(arguments[1], own)
+            if contrast(colour, ground) >= REPAIR_FLOOR:
+                return colour, colour_own
+            return self.evaluate(arguments[2], own)
         try:
             amount = float(arguments[-1])
         except ValueError:
@@ -351,9 +361,13 @@ def parse(text: str, name: str, origin: str, path: Path) -> Raw:
     abstract = about.get("abstract", False)
     if not isinstance(title, str) or not isinstance(family, str) or not isinstance(abstract, bool):
         raise ThemeError(f"{path}: [theme] title and family are text; abstract is true or false")
-    not_text = _table(data, "check", path).get("not-text", [])
+    checks = _table(data, "check", path)
+    not_text = checks.get("not-text", [])
     if not isinstance(not_text, list):
         raise ThemeError(f"{path}: [check] not-text is not a list")
+    drawn_on = checks.get("on", {})
+    if not isinstance(drawn_on, dict):
+        raise ThemeError(f"{path}: [check] on is not a table")
     return Raw(
         name=name,
         origin=origin,
@@ -371,6 +385,7 @@ def parse(text: str, name: str, origin: str, path: Path) -> Raw:
         },
         faces=check_faces(_table(data, "faces", path), str(path)),
         not_text=[str(face) for face in cast(list[Any], not_text)],
+        drawn_on={str(k): str(v) for k, v in cast(dict[Any, Any], drawn_on).items()},
     )
 
 
@@ -604,6 +619,15 @@ def _work_out(chain: list[Raw]) -> Theme:
         attrs: Attrs = {}
         owns: dict[str, bool] = {}
         for attribute, value in spec.items():
+            if attribute in ("underline", "box") and isinstance(value, str):
+                # The colour of the line, written as any colour is.
+                try:
+                    attrs[attribute] = palette.evaluate(value, link.name != ROOT)[0]
+                except ThemeError as exc:
+                    if not link.lenient:
+                        raise ThemeError(f"face {face}, {attribute}: {exc}") from None
+                    attrs[attribute] = value
+                continue
             if attribute not in ("fg", "bg"):
                 attrs[attribute] = value
                 continue
@@ -619,7 +643,10 @@ def _work_out(chain: list[Raw]) -> Theme:
         own_colours[face] = owns
 
     not_text = frozenset(face for link in chain for face in link.not_text)
-    repairs = _repair(faces, own_colours, values, not_text)
+    drawn_on: dict[str, str] = {}
+    for link in reversed(chain):
+        drawn_on.update(link.drawn_on)
+    repairs = _repair(faces, own_colours, values, not_text, drawn_on)
     return Theme(
         name=first.name,
         title=first.title or first.name,
@@ -635,12 +662,22 @@ def _work_out(chain: list[Raw]) -> Theme:
         defaulted=[key for key in PRIMARIES if key not in given],
         repairs=repairs,
         not_text=not_text,
+        drawn_on=drawn_on,
     )
 
 
-def background_of(faces: dict[str, Attrs], face: str) -> str | None:
-    """What the text of FACE is drawn on: its own background, or the default's."""
-    for candidate in (faces.get(face, {}).get("bg"), faces.get("default", {}).get("bg")):
+def background_of(
+    faces: dict[str, Attrs], face: str, drawn_on: dict[str, str] | None = None
+) -> str | None:
+    """What the text of FACE is drawn on: its own background; or that of the
+    face it is drawn on (the modeline's, for a buffer's name there), where
+    DRAWN_ON says it is drawn on one; or the default's."""
+    over = (drawn_on or {}).get(face)
+    grounds = [faces.get(face, {}).get("bg")]
+    if over is not None:
+        grounds.append(faces.get(over, {}).get("bg"))
+    grounds.append(faces.get("default", {}).get("bg"))
+    for candidate in grounds:
         if is_colour(candidate):
             return cast(str, candidate)
     return None
@@ -651,6 +688,7 @@ def _repair(
     own: dict[str, dict[str, bool]],
     palette: dict[str, str],
     not_text: frozenset[str],
+    drawn_on: dict[str, str],
 ) -> list[Repair]:
     """Put right each pair that cannot be read and that the theme did not
     itself write both of (THEMES T7)."""
@@ -659,7 +697,7 @@ def _repair(
     for face, attrs in faces.items():
         if face in not_text or not is_colour(attrs.get("fg")):
             continue
-        behind = background_of(faces, face)
+        behind = background_of(faces, face, drawn_on)
         if behind is None:
             continue
         before = contrast(attrs["fg"], behind)
@@ -674,7 +712,7 @@ def _repair(
                 attrs["fg"] = better
         elif "bg" in attrs and not own[face].get("bg", True):
             dropped = attrs.pop("bg")
-            under = background_of(faces, face)
+            under = background_of(faces, face, drawn_on)
             after = contrast(attrs["fg"], under) if under is not None else before
             repairs.append(Repair(face, "bg", dropped, None, before, after))
     return repairs
@@ -702,7 +740,7 @@ def check(name: str) -> Report:
     for face, attrs in theme.faces.items():
         if face in theme.not_text or not is_colour(attrs.get("fg")):
             continue
-        behind = background_of(theme.faces, face)
+        behind = background_of(theme.faces, face, theme.drawn_on)
         if behind is None:
             continue
         floor = DEFAULT_FLOOR if face == "default" else FACE_FLOOR

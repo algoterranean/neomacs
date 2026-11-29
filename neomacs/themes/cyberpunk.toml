@@ -1,0 +1,173 @@
+# Cyberpunk: a port of the Emacs package cyberpunk-theme.
+
+[theme]
+title = "Cyberpunk"
+family = "Cyberpunk"
+appearance = "dark"
+
+[source]
+package = "cyberpunk-theme"
+url = "https://github.com/n3mo/cyberpunk-theme.el"
+version = "1.22"
+commit = "1fd5350"
+author = "Nicholas M. Van Horn <nvanhorn@protonmail.com>"
+copyright = "Copyright 2012-2020, Nicholas M. Van Horn"
+licence = "GPL-2.0-or-later"
+ported = "2026-11-29"
+notes = "The package is itself a port of Sam Aaron's theme of the same name in overtone/emacs-live. The file's header states the GPL, version 2 or later, which is what is recorded here; the repository's LICENSE file is the GPL version 3. Ported with the background not transparent (the default). The faces of modes this editor does not have are left out."
+
+[palette]
+# The package's own names.
+"cyberpunk-fg" = "#dcdccc"
+"cyberpunk-bg-1" = "#2b2b2b"
+"cyberpunk-bg-05" = "#383838"
+"cyberpunk-bg" = "#000000"
+"cyberpunk-bg+1" = "#4f4f4f"
+"cyberpunk-bg+2" = "#5f5f5f"
+"cyberpunk-bg+3" = "#6f6f6f"
+"cyberpunk-red+1" = "#dca3a3"
+"cyberpunk-red" = "#ff0000"
+"cyberpunk-red-1" = "#8b0000"
+"cyberpunk-red-2" = "#8b0000"
+"cyberpunk-red-3" = "#9c6363"
+"cyberpunk-red-4" = "#8c5353"
+"cyberpunk-red-5" = "#7F073F"
+"cyberpunk-pink" = "#ff69b4"
+"cyberpunk-pink-1" = "#ff1493"
+"cyberpunk-pink-2" = "#cd1076"
+"cyberpunk-orange-2" = "#FF6400"
+"cyberpunk-orange-1" = "#ff8c00"
+"cyberpunk-orange" = "#ffa500"
+"cyberpunk-yellow" = "#ffff00"
+"cyberpunk-yellow-1" = "#FBDE2D"
+"cyberpunk-yellow-2" = "#d0bf8f"
+"cyberpunk-yellow-3" = "#D8FA3C"
+"cyberpunk-yellow-4" = "#E9C062"
+"cyberpunk-yellow-5" = "#ffd700"
+"cyberpunk-green-2" = "#006400"
+"cyberpunk-green-1" = "#2e8b57"
+"cyberpunk-green" = "#00ff00"
+"cyberpunk-green+1" = "#61CE3C"
+"cyberpunk-green+2" = "#9fc59f"
+"cyberpunk-green+3" = "#afd8af"
+"cyberpunk-green+4" = "#bfebbf"
+"cyberpunk-cyan" = "#93e0e3"
+"cyberpunk-blue+1" = "#94bff3"
+"cyberpunk-blue" = "#0000ff"
+"cyberpunk-blue-1" = "#7b68ee"
+"cyberpunk-blue-2" = "#6a5acd"
+"cyberpunk-blue-3" = "#add8e6"
+"cyberpunk-blue-4" = "#b2dfee"
+"cyberpunk-blue-5" = "#4c83ff"
+"cyberpunk-blue-6" = "#96CBFE"
+"cyberpunk-blue-7" = "#00ffff"
+"cyberpunk-blue-8" = "#4F94CD"
+"cyberpunk-magenta" = "#dc8cc3"
+"cyberpunk-black" = "#000000"
+"cyberpunk-black-2" = "#0C1021"
+"cyberpunk-black-3" = "#0A0A0A"
+"cyberpunk-gray" = "#d3d3d3"
+"cyberpunk-gray-2" = "#8B8989"
+"cyberpunk-gray-3" = "#919191"
+"cyberpunk-gray-4" = "#999999"
+"cyberpunk-gray-5" = "#333333"
+"cyberpunk-gray-6" = "#1A1A1A"
+"cyberpunk-gray-7" = "#4D4D4D"
+"cyberpunk-gray-8" = "#262626"
+"cyberpunk-white" = "#ffffff"
+"cyberpunk-white-2" = "#F8F8F8"
+"cyberpunk-white-3" = "#fffafa"
+# The roles.  Green, cyan, blue and magenta are the foregrounds of the
+# package's term-color faces.  Red and yellow are the colours it gives those
+# names: its term-color-red is cyberpunk-red-2, which is too dark to read on
+# black, and its term-color-yellow is cyberpunk-orange.  The hue-* faces below
+# follow the term-color faces as they are.
+bg = "cyberpunk-black"
+fg = "cyberpunk-gray"
+red = "cyberpunk-red"
+orange = "cyberpunk-orange"
+yellow = "cyberpunk-yellow"
+green = "cyberpunk-green"
+cyan = "cyberpunk-cyan"
+blue = "cyberpunk-blue-1"
+magenta = "cyberpunk-magenta"
+accent = "cyberpunk-yellow"        # link
+"bg-alt" = "cyberpunk-bg-1"        # fringe, header-line
+"bg-hover" = "cyberpunk-gray-5"    # highlight, which hl-line inherits
+"bg-selected" = "cyberpunk-red-5"  # region
+border = "cyberpunk-gray-5"        # vertical-border
+divider = "cyberpunk-gray-5"
+# The package sets no shadow; its muted text is the comment's.
+"fg-faint" = "cyberpunk-gray-2"
+cursor = "cyberpunk-fg"
+# The ground and the text of the modeline, from which base works out the
+# dim text on it (the package has no colour for that pair).
+"modeline-fg" = "cyberpunk-blue-5"
+"modeline-bg" = "cyberpunk-gray-5"
+
+[faces]
+# -- text --
+default = { fg = "cyberpunk-gray", bg = "cyberpunk-black" }
+cursor = { fg = "cyberpunk-black", bg = "cyberpunk-fg" }
+selection = { bg = "cyberpunk-red-5" }
+gutter = { fg = "cyberpunk-green+2", bg = "cyberpunk-bg" }
+match = { fg = "cyberpunk-black", bg = "cyberpunk-yellow" }
+"match-current" = { fg = "cyberpunk-black", bg = "cyberpunk-pink-1" }
+"bracket-match" = { fg = "cyberpunk-black", bg = "cyberpunk-pink-1" }
+link = { fg = "cyberpunk-yellow", underline = true, weight = "bold" }
+# The package gives the three of a diff a foreground only.
+"diff-added" = { bg = "blend(cyberpunk-green, bg, 0.20)" }
+"diff-removed" = { bg = "blend(cyberpunk-red, bg, 0.20)" }
+"diff-changed" = { bg = "blend(cyberpunk-yellow, bg, 0.20)" }
+
+# -- syntax --
+keyword = { fg = "cyberpunk-blue-5" }
+string = { fg = "cyberpunk-green+1" }
+comment = { fg = "cyberpunk-gray-2", slant = "italic" }
+"comment.doc" = { fg = "cyberpunk-yellow-1" }
+function = { fg = "cyberpunk-pink-1" }
+variable = { fg = "cyberpunk-pink" }
+type = { fg = "cyberpunk-green+3" }
+constant = { fg = "cyberpunk-blue-6" }
+number = "constant"
+builtin = { fg = "cyberpunk-blue-5" }
+preprocessor = { fg = "cyberpunk-gray-3" }
+decorator = { fg = "cyberpunk-gray-3" }
+"string.escape" = { fg = "cyberpunk-yellow-4" }
+"string.regexp" = { fg = "cyberpunk-red" }
+# outline-1 inherits, through outline-2 to outline-8, from default.
+heading = { fg = "cyberpunk-gray" }
+
+# -- the modeline --
+modeline = { fg = "cyberpunk-blue-5", bg = "cyberpunk-gray-5", box = "cyberpunk-blue-5" }
+"modeline-bar" = { fg = "cyberpunk-blue-5", bg = "cyberpunk-gray-5", box = "cyberpunk-blue-5" }
+
+# -- the workbench --
+statusbar = { fg = "legible(cyberpunk-gray-7, cyberpunk-gray-6, fg)", bg = "cyberpunk-gray-6", box = "cyberpunk-blue-5" }
+metabar = { fg = "cyberpunk-yellow", bg = "cyberpunk-bg-1", box = true }
+hover = { bg = "cyberpunk-gray-5" }
+"list-selected" = { bg = "cyberpunk-gray-5" }
+accent = { fg = "cyberpunk-yellow" }
+button = { fg = "cyberpunk-fg", bg = "cyberpunk-bg-05", box = true }
+"chrome-border" = { fg = "cyberpunk-gray-5" }
+divider = { fg = "cyberpunk-gray-5" }
+"git-heading" = { fg = "cyberpunk-blue+1", weight = "bold" }
+"git-hash" = { fg = "cyberpunk-bg+1" }
+"git-tag" = { fg = "cyberpunk-pink-1", weight = "bold" }
+"git-branch-local" = { fg = "cyberpunk-blue+1", weight = "bold" }
+"git-branch-remote" = { fg = "cyberpunk-green+2", weight = "bold" }
+"git-branch-current" = { fg = "cyberpunk-green", weight = "bold" }
+"hue-red" = { fg = "cyberpunk-red-2" }
+"hue-orange" = { fg = "cyberpunk-orange" }
+"hue-yellow" = { fg = "cyberpunk-orange" }
+"hue-green" = { fg = "cyberpunk-green" }
+"hue-cyan" = { fg = "cyberpunk-cyan" }
+"hue-blue" = { fg = "cyberpunk-blue-1" }
+"hue-magenta" = { fg = "cyberpunk-magenta" }
+
+# -- prompts, popups and notices --
+popup = { fg = "cyberpunk-yellow", bg = "cyberpunk-gray-2" }
+toast = { fg = "cyberpunk-yellow", bg = "cyberpunk-gray-2" }
+"popup-selected" = { fg = "cyberpunk-black", bg = "cyberpunk-pink-1" }
+"popup-note" = { fg = "cyberpunk-black-3", bg = "cyberpunk-gray-2" }
+prompt = { fg = "cyberpunk-green+1", bg = "cyberpunk-black" }

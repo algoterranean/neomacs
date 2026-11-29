@@ -24,11 +24,13 @@ divider = "#333333"
 modeline = { fg = "#1e1e1e", bg = "#a8a8a8" }
 "modeline-bar" = { fg = "#b4b4b4", bg = "#333334" }
 "modeline-name" = { fg = "#e6e6e6", weight = "bold" }
+"modeline-dim" = { fg = "#8c8c8c" }
 "modeline-modified" = { fg = "#cca700" }
 "modeline-alert" = { fg = "#f0a030", weight = "bold" }
 selection = { bg = "#264f78" }
 cursor = { fg = "#1e1e1e", bg = "#d4d4d4" }
-placeholder = { fg = "#4b5563" }
+# (On a field's ground, which is where it is read.)
+placeholder = { fg = "#8c8c8c" }
 link = { fg = "#3794ff", underline = true }
 prompt = { fg = "#3794ff", weight = "bold" }
 keyword = { fg = "#c586c0" }

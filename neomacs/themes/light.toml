@@ -24,10 +24,12 @@ divider = "#d8dee4"
 modeline = { fg = "#1f2328", bg = "#d0d7de" }
 "modeline-bar" = { fg = "#424a53", bg = "#dfe3e8" }
 "modeline-name" = { fg = "#1f2328", weight = "bold" }
+"modeline-dim" = { fg = "#6e7781" }
 "modeline-modified" = { fg = "#9a6700" }
 "modeline-alert" = { fg = "#bc4c00", weight = "bold" }
 cursor = { fg = "#ffffff", bg = "#1f2328" }
-placeholder = { fg = "#afb8c1" }
+# (On a field's ground, which is where it is read.)
+placeholder = { fg = "#6e7781" }
 keyword = { fg = "#a626a4" }
 string = { fg = "#0a7d33" }
 comment = { fg = "#6e7781", slant = "italic" }
@@ -58,3 +60,4 @@ statusbar = { fg = "#1f2328", bg = "#e6e9ed" }
 "git-branch-remote" = { fg = "#8250df" }
 "git-branch-current" = { fg = "#0969da" }
 "git-tag" = { fg = "#9a6700" }
+"git-ignored" = { fg = "#7d8590" }

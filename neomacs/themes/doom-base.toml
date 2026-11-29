@@ -1,0 +1,163 @@
+# The faces common to the Doom themes.  A port of doom-themes-base.el of the
+# Emacs package doom-themes.  It is not offered: each theme extends it and
+# gives the palette, in the package's names, which the faces below are
+# written in.
+
+[theme]
+title = "Doom Base"
+family = "Doom"
+abstract = true
+
+[source]
+package = "doom-themes"
+url = "https://github.com/doomemacs/themes"
+version = "2.3.0"
+commit = "a592029"
+author = "Henrik Lissner <contact@henrik.io>"
+copyright = "Copyright (c) 2016-2026 Henrik Lissner."
+licence = "MIT"
+ported = "2026-11-29"
+notes = "A port of doom-themes-base.el, which gives the faces of every Doom theme in terms of the names each theme defines. The commit is 138 past the tag v2.3.0. doom-themes-enable-bold and doom-themes-enable-italic are at their defaults (t), and doom-themes-padded-modeline at its (nil). The faces of the package's extensions (treemacs, neotree, org, the visual bell) are not ported."
+
+# Every theme gives these names of the package's, and the faces are written
+# in them: bg, bg-alt, base0 to base8, fg, fg-alt, grey, red, orange, green,
+# teal, yellow, blue, dark-blue, magenta, violet, cyan, dark-cyan; and
+# highlight, vertical-bar, selection, builtin, comments, doc-comments,
+# constants, functions, keywords, methods, operators, type, strings,
+# variables, numbers, region, error, warning, success, vc-modified, vc-added,
+# vc-deleted.
+#
+# Of those, bg, fg, the seven hues, bg-alt (the ground of
+# solaire-default-face), error, warning and success are also our roles, with
+# the same meaning.  The other roles are here, in the package's names.
+[palette]
+accent = "highlight"            # the package's highlight colour
+cursor = "highlight"            # cursor
+"bg-selected" = "region"        # region
+# bg-hover is left to base.  hl-line is on bg-alt, which is the ground of
+# the sidebars themselves, so a row under the pointer would not show there.
+# A theme whose hl-line is another colour gives the role.
+"bg-raised" = "base3"           # widget-field
+divider = "vertical-bar"        # window-divider, which inherits vertical-border
+# border is left to base.  The faces chrome-border and divider below have
+# the package's vertical-bar; the role would otherwise colour only the
+# scrollbar, for which the package has no face and vertical-bar is too near
+# the ground to be seen.
+# modeline-fg and modeline-bg are roles too (the mode line's text and its
+# ground), and most of the themes define the same two names for the same
+# thing, with modeline-fg-alt and modeline-bg-inactive for mode-line-inactive.
+# The values here are those of mode-line and mode-line-inactive in
+# doom-themes-base.el; a theme that defines a name gives its own.  A theme
+# whose modeline-fg is `unspecified' leaves the mode line's text to the
+# default face, which is this value.
+"modeline-fg" = "fg"
+"modeline-bg" = "bg"
+"modeline-fg-alt" = "fg-alt"
+"modeline-bg-inactive" = "bg-alt"
+# fg-dim and fg-faint are given by each theme.  The package's own muted
+# colours (shadow and line-number, which are base5 here) are given to the
+# faces that come from them, below, and are under 3 to 1 on the ground in
+# most of the themes.  What is left to these two roles is what the package
+# has no face for (a sidebar's heading, an ignored file), and each theme
+# gives them the faintest of its greys that can be read on bg and on bg-alt.
+
+[faces]
+# -- text --
+default = { fg = "fg", bg = "bg" }
+cursor = { fg = "bg", bg = "cursor" }
+selection = { bg = "region" }
+gutter = { fg = "base5" }                                           # line-number
+dim = { fg = "base5" }                                              # shadow
+placeholder = "dim"
+# lazy-highlight has two forms, for a dark theme and for a light one.  This
+# is the dark one; a light theme that does not set the face itself is given
+# the light one in its own file.  isearch inherits it and is bold.
+# The face has a :distant-foreground too (base0 here, base8 in the light
+# form), which Emacs draws when the foreground is near the ground.  A theme
+# in which it is has that colour as its foreground, in its own file.  "Near"
+# was worked out with the distance and the threshold (30000) of Emacs's
+# xfaces.c as remembered, not read from its source.
+match = { fg = "base8", bg = "darken(highlight, 0.3)", weight = "bold" }
+"match-current" = { fg = "base8", bg = "darken(highlight, 0.3)", weight = "bold" }
+# show-paren-match is paren-face-match, whose weight is ultra-bold.
+"bracket-match" = { fg = "red", bg = "base0", weight = "bold" }
+error = { fg = "error" }
+warning = { fg = "warning" }
+added = { fg = "success" }
+link = { fg = "highlight", underline = true, weight = "bold" }
+breakpoint = { fg = "error" }                                       # error
+# diff-added is green on the ground of hl-line, diff-removed is red on base3
+# and diff-changed is violet.  The two grounds are greys that are not meant
+# to tell the rows apart, so each row is tinted with the face's foreground.
+"diff-added" = { bg = "blend(green, bg, 0.20)" }
+"diff-removed" = { bg = "blend(red, bg, 0.20)" }
+"diff-changed" = { bg = "blend(violet, bg, 0.20)" }
+
+# -- syntax --
+keyword = { fg = "keywords" }
+string = { fg = "strings" }
+comment = { fg = "comments" }
+"comment.doc" = { fg = "doc-comments" }
+function = { fg = "functions" }
+variable = { fg = "variables" }
+type = { fg = "type" }
+constant = { fg = "constants" }
+number = { fg = "numbers" }                                         # font-lock-number-face
+builtin = { fg = "builtin" }
+preprocessor = { fg = "operators", weight = "bold" }
+decorator = "preprocessor"
+operator = { fg = "operators" }
+punctuation = { fg = "blend(operators, fg, 0.25)" }
+property = { fg = "blend(keywords, fg, 0.6)", weight = "bold" }
+"string.escape" = { fg = "operators", weight = "bold" }             # font-lock-regexp-grouping-backslash
+"string.regexp" = { fg = "operators", weight = "bold" }             # font-lock-regexp-grouping-construct
+tag = { fg = "methods" }                                            # web-mode-html-tag-face
+attribute = { fg = "type" }                                         # web-mode-html-attr-name-face
+heading = { fg = "blue", weight = "bold" }                          # outline-1
+
+# -- the modeline --
+modeline = { fg = "modeline-fg", bg = "modeline-bg" }               # mode-line
+"modeline-bar" = "modeline"
+"modeline-name" = { fg = "modeline-fg", weight = "bold" }           # mode-line-buffer-id, which is bold only
+# modeline-dim is base's, from the two roles.
+
+# -- the workbench --
+metabar = "modeline"                                                # header-line inherits mode-line
+sidebar = { fg = "fg", bg = "bg-alt" }                              # solaire-default-face
+statusbar = { fg = "legible(modeline-fg-alt, modeline-bg-inactive, fg)", bg = "modeline-bg-inactive" } # mode-line-inactive
+# tab-line is bg-alt on bg-alt: the ground is taken, the text is not.
+tabbar = { bg = "bg-alt" }                                          # tab-line
+tab = { fg = "fg-alt", bg = "bg-alt" }                              # tab-line-tab-inactive
+"tab-active" = { fg = "fg", bg = "bg" }                             # tab-line-tab-current
+"list-selected" = { fg = "base0", bg = "highlight" }                # highlight
+input = { fg = "fg", bg = "base3", box = "grey" }                   # widget-field
+button = { fg = "blue", bg = "bg", box = true }                     # custom-button
+accent = { fg = "highlight" }
+"chrome-border" = { fg = "vertical-bar" }                           # window-divider
+divider = "chrome-border"
+"git-modified" = { fg = "violet" }                                  # treemacs-git-modified-face
+"git-staged" = { fg = "vc-added" }                                  # treemacs-git-added-face
+"git-untracked" = "comment.doc"                                     # treemacs-git-untracked-face inherits font-lock-doc-face
+"git-conflicted" = { fg = "red" }                                   # treemacs-git-conflict-face
+"git-deleted" = { fg = "vc-deleted" }                               # diff-hl-delete
+"git-heading" = { fg = "blue", weight = "bold" }                    # magit-section-heading
+"git-hash" = { fg = "comments" }                                    # magit-hash
+"git-tag" = { fg = "yellow" }                                       # magit-tag
+"git-branch-local" = { fg = "cyan" }                                # magit-branch-local
+"git-branch-remote" = { fg = "green" }                              # magit-branch-remote
+"git-branch-current" = { fg = "blue" }                              # magit-branch-current
+"hue-red" = { fg = "red" }                                          # ansi-color-red, and so the rest
+"hue-orange" = { fg = "orange" }
+"hue-yellow" = { fg = "yellow" }
+"hue-green" = { fg = "green" }
+"hue-cyan" = { fg = "cyan" }
+"hue-blue" = { fg = "blue" }
+"hue-magenta" = { fg = "magenta" }
+"hue-grey" = "dim"                                                  # shadow
+
+# -- prompts, popups and notices --
+popup = { fg = "fg", bg = "bg-alt" }                                # company-tooltip inherits tooltip
+toast = "popup"
+"popup-selected" = { bg = "selection", weight = "bold" }            # company-tooltip-selection
+"popup-note" = { fg = "violet" }                                    # company-tooltip-annotation
+prompt = { fg = "highlight" }                                       # minibuffer-prompt

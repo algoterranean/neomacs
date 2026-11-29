@@ -23,8 +23,10 @@ const SOURCES: [string, string, "fg" | "bg"][] = [
   ["--nm-surface", "popup", "bg"],
   ["--nm-surface-fg", "popup", "fg"],
   ["--nm-selected", "popup-selected", "bg"],
+  ["--nm-selected-fg", "popup-selected", "fg"],
   ["--nm-popup-note", "popup-note", "fg"],
   ["--nm-prompt", "prompt", "fg"],
+  ["--nm-prompt-bg", "prompt", "bg"],
   ["--nm-raised", "toast", "bg"],
   ["--nm-raised-fg", "toast", "fg"],
   ["--nm-shadow", "shadow", "fg"],
@@ -34,6 +36,7 @@ const SOURCES: [string, string, "fg" | "bg"][] = [
   ["--nm-scroll", "scrollbar", "fg"],
   ["--nm-hover", "hover", "bg"],
   ["--nm-list-selected", "list-selected", "bg"],
+  ["--nm-list-selected-fg", "list-selected", "fg"],
   ["--nm-input", "input", "bg"],
   ["--nm-input-fg", "input", "fg"],
   ["--nm-button", "button", "bg"],
@@ -118,4 +121,6 @@ export function applyTheme(target: HTMLElement, variables: Record<string, string
     else target.style.removeProperty(property);
   }
   target.style.setProperty("color-scheme", variables["color-scheme"] ?? "dark");
+  // (For a rule that must outdo another only where the theme gives this colour.)
+  target.classList.toggle("nm-list-selected-has-fg", "--nm-list-selected-fg" in variables);
 }

@@ -1,0 +1,180 @@
+# Leuven, the light theme of leuven-theme for Emacs.  This file is a port.
+
+[theme]
+title = "Leuven"
+family = "Leuven"
+appearance = "light"
+
+[source]
+package = "leuven-theme"
+url = "https://github.com/fniessen/emacs-leuven-theme"
+version = "2.6.0213"
+commit = "da162cd"
+author = "Fabrice Niessen"
+copyright = "Copyright (C) 2003-2026 Free Software Foundation, Inc."
+licence = "GPL-3.0-or-later"
+ported = "2026-11-29"
+notes = "Ported from lisp/leuven-theme.el at the tag v2.6.1120; the version is the one the file's header gives. The package writes its colours as literals and X11 names and has no named palette: the names in [palette] are this port's, the values are the package's. Its faces for Org, Gnus and the other packages are not ported, and neither are the sizes of headings."
+
+[palette]
+# The names are ours; the values are the package's.  Where the package wrote
+# an X11 name, the name is in the comment and the value is that colour's.
+white = "#FFFFFF"              # default's background; also "white"
+black = "#000000"              # "black"
+text = "#333333"               # default's foreground
+cursor-blue = "#21BDFF"        # cursor
+region-blue = "#8ED3FF"        # region
+highlight-blue = "#B6D6FD"     # highlight (the package's `highlight-blue`)
+highlight-yellow = "#F6FECD"   # hl-line (the package's `highlight-yellow`)
+paren-green = "#C0E8C3"        # show-paren-match
+match-yellow = "#FFFF00"       # lazy-highlight
+isearch-blue = "#5974AB"       # isearch
+header-grey = "#F0F0F0"        # header-line, and the ground of outline-1
+heading-grey = "#3C3C3C"       # outline-1
+shadow-blue = "#566D96"        # shadow
+shadow-ground = "#F3F4F7"
+linum-grey = "#9A9A9A"         # linum
+linum-ground = "#EDEDED"
+delimiter-grey = "#8D8D84"     # font-lock-comment-delimiter-face
+comment-grey = "#A0A1A7"       # font-lock-comment-face
+link-blue = "#006DAF"          # link
+keyword-blue = "#0000FF"       # font-lock-keyword-face; also "blue"
+builtin-blue = "#006FE0"
+constant-red = "#DA3B01"
+doc-green = "#036A07"
+function-blue = "#006699"
+preprocessor-grey = "#808080"
+string-green = "#0E700E"
+type-purple = "#6434A3"
+variable-magenta = "#BA36A5"
+tag-magenta = "#AE1B9A"        # the package's `xml-tag`
+attribute-orange = "#F36335"   # the package's `xml-attribute`
+outline-orange = "#EA6300"     # outline-4
+modeline-blue = "#335EA8"      # mode-line
+modeline-sky = "#85CEEB"
+modeline-edge = "#1A2F54"
+inactive-grey = "#9B9C97"      # mode-line-inactive
+inactive-text = "#F0F0EF"
+inactive-edge = "#4E4E4C"
+tabline-blue = "#5D6B99"       # tab-line
+tooltip-grey = "#F7F7F7"       # company-tooltip
+tooltip-blue = "#C1E0FD"       # company-tooltip-selection
+annotation-grey = "#818181"    # company-tooltip-annotation
+added-green = "#DDFFDD"        # diff-added
+removed-red = "#FEE8E9"        # diff-removed
+changed-blue = "#DDDDFF"       # diff-changed
+x-red = "#ff0000"              # "red"
+x-red3 = "#cd0000"             # "red3"
+x-orange = "#ffa500"           # "orange"
+x-orange3 = "#cd8500"          # "orange3"
+x-gold = "#ffd700"             # "gold"
+x-yellow3 = "#cdcd00"          # "yellow3"
+x-green4 = "#008b00"           # "green4"
+x-forest-green = "#228b22"     # "forest green"
+x-deep-sky-blue = "#00bfff"    # "deep sky blue"
+x-blue3 = "#0000cd"            # "blue3"
+x-magenta3 = "#cd00cd"         # "magenta3"
+x-gray85 = "#d9d9d9"           # "gray85"
+x-lightgrey = "#d3d3d3"        # "lightgrey"
+
+# The roles.  The hues are the package's ansi-color faces, but for two.  The
+# package has no orange of that kind, and outline-4's is its nearest.  Its
+# ANSI yellow, "yellow3", cannot be read on white, and base writes text in
+# `yellow`: the role is "orange3", the package's nearest that can be read, and
+# `hue-yellow` below keeps the ANSI colour.  The same holds of `warning`: the
+# face `warning` is the package's "orange", and the role, which base writes
+# the name of a renamed file in, is the "orange3" of the package's
+# display-fill-column-indicator-warning-face.
+bg = "white"
+fg = "text"
+red = "x-red3"
+orange = "outline-orange"
+yellow = "x-orange3"
+green = "x-forest-green"
+cyan = "x-deep-sky-blue"
+blue = "keyword-blue"
+magenta = "x-magenta3"
+accent = "link-blue"
+bg-alt = "header-grey"
+bg-hover = "highlight-yellow"
+bg-selected = "region-blue"
+fg-dim = "shadow-blue"
+fg-faint = "shadow-blue"          # diredp-ignored-file-name is the shadow
+cursor = "cursor-blue"
+error = "x-red"
+warning = "x-orange3"
+success = "x-green4"
+# The ground and the text of the modeline, from which base works out the
+# dim text on it (the package has no colour for that pair).
+"modeline-fg" = "modeline-sky"
+"modeline-bg" = "modeline-blue"
+
+[faces]
+# -- text --
+default = { fg = "text", bg = "white" }
+cursor = { fg = "white", bg = "cursor-blue" }
+selection = { bg = "region-blue" }
+gutter = { fg = "linum-grey", bg = "linum-ground" }
+placeholder = { fg = "shadow-blue", bg = "shadow-ground" }
+dim = { fg = "shadow-blue", bg = "shadow-ground" }
+match = { fg = "black", bg = "match-yellow" }
+match-current = { fg = "white", bg = "isearch-blue", underline = "black" }
+bracket-match = { bg = "paren-green" }
+error = { fg = "x-red" }
+warning = { fg = "x-orange", weight = "bold" }
+added = { fg = "x-green4" }
+link = { fg = "link-blue", underline = true }
+breakpoint = { fg = "x-red" }
+diff-added = { bg = "added-green" }
+diff-removed = { bg = "removed-red" }
+diff-changed = { bg = "changed-blue" }
+
+# -- syntax --
+keyword = { fg = "keyword-blue" }
+string = { fg = "string-green" }
+comment = { fg = "comment-grey", slant = "italic" }
+"comment.doc" = { fg = "doc-green" }
+function = { fg = "function-blue" }
+variable = { fg = "variable-magenta" }
+type = { fg = "type-purple" }
+constant = { fg = "constant-red" }
+number = { fg = "constant-red" }
+builtin = { fg = "builtin-blue" }
+preprocessor = { fg = "preprocessor-grey" }
+decorator = { fg = "preprocessor-grey" }
+# The package makes the two regexp faces bold and nothing else; Emacs lays
+# them over the string's face, so the colour here is the string's.
+"string.escape" = { fg = "string-green", weight = "bold" }
+"string.regexp" = { fg = "string-green", weight = "bold" }
+tag = { fg = "tag-magenta" }
+attribute = { fg = "attribute-orange" }
+heading = { fg = "heading-grey", bg = "header-grey", weight = "bold" }
+
+# -- the modeline --
+modeline = { fg = "modeline-sky", bg = "modeline-blue", box = "modeline-edge" }
+modeline-bar = { fg = "modeline-sky", bg = "modeline-blue", box = "modeline-edge" }
+modeline-name = { fg = "white", weight = "bold" }
+
+# -- the workbench --
+statusbar = { fg = "legible(inactive-text, inactive-grey, fg)", bg = "inactive-grey", box = "inactive-edge" }
+metabar = { fg = "black", bg = "header-grey", box = "black" }
+# The package sets tab-line alone, and gives it tabline-blue for both of its
+# colours: a bar never written on.  It is not taken, and the tabs are base's.
+hover = { bg = "highlight-yellow" }
+list-selected = { bg = "highlight-blue" }
+accent = { fg = "link-blue" }
+input = { fg = "text", bg = "x-gray85" }
+button = { fg = "black", bg = "x-lightgrey", box = true }
+# diff-hl's three faces; ours are a file's name, so the foreground of each.
+git-modified = { fg = "x-blue3" }
+git-staged = { fg = "x-green4" }
+git-deleted = { fg = "x-red3" }
+hue-yellow = { fg = "x-yellow3" }
+hue-grey = { fg = "shadow-blue" }
+
+# -- prompts, popups and notices --
+popup = { fg = "black", bg = "tooltip-grey" }
+toast = { fg = "black", bg = "tooltip-grey" }
+popup-selected = { fg = "black", bg = "tooltip-blue", weight = "bold" }
+popup-note = { fg = "annotation-grey" }
+prompt = { fg = "black", bg = "x-gold", weight = "bold" }

@@ -1,0 +1,92 @@
+# Doom Nord Light: a port of the theme doom-nord-light of the Emacs package doom-themes.
+# The faces are in doom-base.toml; here are the palette, and the faces this
+# theme gives differently from the package's base.
+
+[theme]
+title = "Doom Nord Light"
+family = "Doom"
+appearance = "light"
+extends = "doom-base"
+
+[source]
+package = "doom-themes"
+url = "https://github.com/doomemacs/themes"
+version = "2.3.0"
+commit = "a592029"
+author = "fuxialexander <https://github.com/fuxialexander>"
+copyright = "Copyright (c) 2016-2026 Henrik Lissner."
+licence = "MIT"
+ported = "2026-11-29"
+notes = "A port of themes/doom-nord-light-theme.el, whose header names fuxialexander as the author; the package, doom-themes, is Henrik Lissner's. Source: https://github.com/arcticicestudio/nord. doom-nord-light-region-highlight is at its default (t, so the region is base4 and its text keeps its colours), and doom-nord-light-brighter-modeline, -brighter-comments, -comment-bg and -padded-modeline at theirs (nil)."
+
+[palette]
+# The package's names (doom-nord-light-theme.el, lines 59 to 132).
+bg = "#E5E9F0"
+"bg-alt" = "#D8DEE9"
+base0 = "#F0F4FC"
+base1 = "#E3EAF5"
+base2 = "#D8DEE9"
+base3 = "#C2D0E7"
+base4 = "#B8C5DB"
+base5 = "#AEBACF"
+base6 = "#A1ACC0"
+base7 = "#60728C"
+base8 = "#485163"
+fg = "#3B4252"
+"fg-alt" = "#2E3440"
+grey = "base4"
+red = "#99324B"
+orange = "#AC4426"
+green = "#4F894C"
+teal = "#29838D"
+yellow = "#9A7500"
+blue = "#3B6EA8"
+"dark-blue" = "#5272AF"
+magenta = "#97365B"
+violet = "#842879"
+cyan = "#398EAC"
+"dark-cyan" = "#2C7088"
+highlight = "blend(blue, bg, 0.8)"
+"vertical-bar" = "darken(bg, 0.15)"
+selection = "blend(blue, bg, 0.5)"
+builtin = "teal"
+comments = "darken(base5, 0.2)"
+"doc-comments" = "darken(base5, 0.25)"
+constants = "magenta"
+functions = "teal"
+keywords = "blue"
+methods = "teal"
+operators = "blue"
+type = "yellow"
+strings = "green"
+variables = "violet"
+numbers = "magenta"
+region = "base4"
+error = "red"
+warning = "yellow"
+success = "green"
+"vc-modified" = "orange"
+"vc-added" = "green"
+"vc-deleted" = "red"
+hidden = "bg"
+# modeline-fg is `unspecified' in the package: the mode line's text is the
+# default's, which is what doom-base.toml gives the name.
+"modeline-fg-alt" = "base6"
+"modeline-bg" = "darken(bg, 0.02)"
+"modeline-bg-l" = "darken(bg, 0.03)"
+"modeline-bg-inactive" = "bg"
+"modeline-bg-inactive-l" = "darken(bg, 0.01)"
+# Muted text that the package has no face for (see doom-base.toml).
+"fg-dim" = "base7"
+"fg-faint" = "base7"
+
+[faces]
+gutter = { fg = "lighten(base5, 0.2)" }                         # line-number, line 138
+"bracket-match" = { fg = "red", bg = "base3", weight = "bold" } # paren-face-match, line 176
+# lazy-highlight and isearch as doom-themes-base.el has them for a light
+# theme.  Its foreground, base0, is so near this ground that Emacs draws the
+# face's :distant-foreground, base8, in its place; that is what is written.
+# "Near" is by the distance and threshold (30000) of Emacs's xfaces.c as
+# remembered, not read from its source.
+match = { fg = "base8", bg = "blend(bg, highlight, 0.7)" }
+"match-current" = { fg = "base8", bg = "blend(bg, highlight, 0.7)", weight = "bold" }

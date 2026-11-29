@@ -1,0 +1,205 @@
+# The faces of Solarized, for its four variants.  A port of solarized.el and
+# solarized-faces.el of the Emacs package solarized-theme.  It is not offered:
+# each variant extends it and gives the palette.
+
+[theme]
+title = "Solarized Base"
+family = "Solarized"
+abstract = true
+
+[source]
+package = "solarized-theme"
+url = "https://github.com/bbatsov/solarized-emacs"
+version = "2.2.0"
+commit = "b213a83"
+author = "Bozhidar Batsov <bozhidar@batsov.dev>; Thomas Frössman <thomasf@jossystem.se>"
+copyright = "Copyright (C) 2011-2025 Bozhidar Batsov"
+licence = "GPL-3.0-or-later"
+ported = "2026-11-29"
+notes = "The Solarized palette is by Ethan Schoonover. A port of solarized-faces.el, which defines the faces once for every variant, with the options of solarized.el at their defaults (no distinct fringe, no high-contrast mode line, numbers not highlighted, bold where the package has it). Left out: the palettes the package bundles from other projects; the mode line's and header line's underline and box, which are lines in the ground's own colours; the faces' heights and variable pitch."
+
+# A variant gives s-base03 to s-base3, the eight accents (yellow, orange, red,
+# magenta, violet, blue, cyan, green), for each accent its -d, -l, -1bg, -1fg,
+# -2bg and -2fg, and the two computed colours s-line and solaire-bg.
+#
+# Here: the roles, in terms of the package's names.
+[palette]
+bg = "base03"            # default
+fg = "base0"             # default
+# red, orange, yellow, green, cyan, blue and magenta are the package's own
+# names (ansi-color-red and the rest), and each variant gives them.
+accent = "yellow"        # link
+"bg-alt" = "solaire-bg"  # solaire-default-face
+"bg-raised" = "base02"   # widget-field, company-tooltip
+"bg-hover" = "base02"    # hl-line
+"bg-selected" = "base02" # highlight
+# fg-dim and fg-faint are in the two sets below.
+border = "s-line"        # vertical-border, child-frame-border
+divider = "base02"       # window-divider (s-mode-line-bg)
+cursor = "base0"         # cursor
+error = "orange"         # error
+warning = "yellow"       # warning
+success = "green"        # success
+
+# solarized-with-color-variables (solarized.el, lines 285 to 330): the names
+# the faces use are the alist's as they are in a dark variant, and turned
+# round in a light one.
+#
+# fg-dim and fg-faint: the package's muted text (shadow, line-number,
+# comments) is base01, and the faces that come from those are given it below.
+# It is under 3 to 1 on the ground in three of the four variants, so what base
+# draws with these roles (a sidebar's heading, an ignored file) has the
+# package's next colour that can be read: base00 on a dark ground, and base0,
+# the text's own, on a light one, where base00 is under 3 to 1 as well.
+# The ground and the text of the modeline, from which base works out the
+# dim text on it (the package has no colour for that pair).
+"modeline-fg" = "base0"
+"modeline-bg" = "base02"
+[palette-dark]
+"fg-dim" = "base00"
+"fg-faint" = "base00"
+base03 = "s-base03"
+base02 = "s-base02"
+base01 = "s-base01"
+base00 = "s-base00"
+base0 = "s-base0"
+base1 = "s-base1"
+base2 = "s-base2"
+base3 = "s-base3"
+"yellow-hc" = "yellow-l"
+"yellow-lc" = "yellow-d"
+"orange-hc" = "orange-l"
+"orange-lc" = "orange-d"
+"red-hc" = "red-l"
+"red-lc" = "red-d"
+"magenta-hc" = "magenta-l"
+"magenta-lc" = "magenta-d"
+"violet-hc" = "violet-l"
+"violet-lc" = "violet-d"
+"blue-hc" = "blue-l"
+"blue-lc" = "blue-d"
+"cyan-hc" = "cyan-l"
+"cyan-lc" = "cyan-d"
+"green-hc" = "green-l"
+"green-lc" = "green-d"
+
+[palette-light]
+"fg-dim" = "base0"
+"fg-faint" = "base0"
+base03 = "s-base3"
+base02 = "s-base2"
+base01 = "s-base1"
+base00 = "s-base0"
+base0 = "s-base00"
+base1 = "s-base01"
+base2 = "s-base02"
+base3 = "s-base03"
+"yellow-hc" = "yellow-d"
+"yellow-lc" = "yellow-l"
+"orange-hc" = "orange-d"
+"orange-lc" = "orange-l"
+"red-hc" = "red-d"
+"red-lc" = "red-l"
+"magenta-hc" = "magenta-d"
+"magenta-lc" = "magenta-l"
+"violet-hc" = "violet-d"
+"violet-lc" = "violet-l"
+"blue-hc" = "blue-d"
+"blue-lc" = "blue-l"
+"cyan-hc" = "cyan-d"
+"cyan-lc" = "cyan-l"
+"green-hc" = "green-d"
+"green-lc" = "green-l"
+
+[faces]
+# -- text --
+default = { fg = "base0", bg = "base03" }
+cursor = { fg = "base03", bg = "base0" }
+selection = { fg = "base03", bg = "base1" }             # region
+gutter = { fg = "base01", bg = "base03" }               # line-number: s-fringe-fg on s-fringe-bg
+placeholder = { fg = "base01" }                         # shadow
+dim = { fg = "base01" }                                 # shadow
+match = { fg = "base03", bg = "yellow" }                # lazy-highlight
+"match-current" = { fg = "base03", bg = "magenta" }     # isearch
+"bracket-match" = { fg = "magenta", weight = "bold" }   # show-paren-match
+error = { fg = "orange" }
+warning = { fg = "yellow" }
+added = { fg = "green" }                                # success
+link = { fg = "yellow", underline = true, weight = "bold" }
+breakpoint = { fg = "orange" }                          # error
+# diff-added and diff-removed: s-diff-B-bg and s-diff-A-bg.  The package
+# sets diff-changed to nothing, so that a changed line has the face
+# diff-changed-unspecified, whose background (s-diff-C-bg) is the one here.
+"diff-added" = { bg = "green-1bg" }
+"diff-removed" = { bg = "red-1bg" }
+"diff-changed" = { bg = "blue-1bg" }
+
+# -- syntax --
+keyword = { fg = "green", weight = "bold" }
+string = { fg = "cyan" }
+comment = { fg = "base01" }
+"comment.doc" = { fg = "cyan" }
+function = { fg = "blue" }
+variable = { fg = "blue" }
+type = { fg = "yellow" }
+constant = { fg = "blue", weight = "bold" }
+# font-lock-number-face is set with no colour (solarized-highlight-numbers is
+# nil by default).
+number = {}
+builtin = { fg = "base0", weight = "bold" }
+preprocessor = { fg = "blue" }
+decorator = { fg = "blue" }                             # font-lock-preprocessor-face
+"string.escape" = { fg = "green", weight = "bold" }     # font-lock-regexp-grouping-backslash
+"string.regexp" = { fg = "yellow", weight = "bold" }    # font-lock-regexp-grouping-construct
+tag = { fg = "green" }                                  # web-mode-html-tag-face
+attribute = { fg = "blue" }                             # web-mode-html-attr-name-face
+heading = { fg = "orange" }                             # outline-1
+
+# -- the modeline --
+modeline = { fg = "base0", bg = "base02" }              # mode-line: s-mode-line-fg on s-mode-line-bg
+"modeline-bar" = { fg = "base0", bg = "base02" }
+"modeline-name" = { fg = "base1", weight = "bold" }     # mode-line-buffer-id
+
+# -- the workbench --
+metabar = { fg = "base0", bg = "base03" }               # header-line
+sidebar = { fg = "base0", bg = "solaire-bg" }           # solaire-default-face
+statusbar = { fg = "legible(base01, base03, fg)", bg = "base03" }            # mode-line-inactive
+tabbar = { fg = "base0", bg = "base03" }                # tab-line
+tab = { fg = "base01", bg = "base02" }                  # tab-line-tab-inactive
+"tab-active" = { fg = "base1", bg = "base03" }          # tab-line-tab-current (tab-line-tab)
+hover = { bg = "base02" }                               # hl-line
+"list-selected" = { bg = "base02" }                     # highlight
+input = { bg = "base02" }                               # widget-field
+button = { fg = "base1", bg = "base02", box = true }    # custom-button; its box names no colour
+accent = { fg = "yellow" }                              # link
+"chrome-border" = { fg = "base02" }                     # window-divider (s-mode-line-bg)
+divider = { fg = "base02" }                             # window-divider
+# diff-hl-change, diff-hl-insert and diff-hl-delete: their foregrounds
+# (s-diff-C-fg, s-diff-B-fg, s-diff-A-fg).  Their backgrounds fill a mark in
+# the fringe and are not put behind a file's name.
+"git-modified" = { fg = "blue-1fg" }
+"git-staged" = { fg = "green-1fg" }
+"git-deleted" = { fg = "red-1fg" }
+# magit-section-heading, magit-hash, magit-tag, magit-branch-local and
+# magit-branch-remote.  The package does not set magit-branch-current, so the
+# current branch is as a local one.
+"git-heading" = { fg = "yellow", weight = "bold" }
+"git-hash" = { fg = "base01" }
+"git-tag" = { fg = "cyan", weight = "bold" }
+"git-branch-local" = { fg = "blue", weight = "bold" }
+"git-branch-remote" = { fg = "green", weight = "bold" }
+"git-branch-current" = { fg = "blue", weight = "bold" }
+# The ansi-color-* and term-color-* faces have the same colour for fg and bg,
+# so the seven hue-* faces are left to base, which draws them with the roles
+# red to magenta: the same colours.
+"hue-orange" = { fg = "orange" }
+"hue-grey" = { fg = "base01" }                          # shadow
+
+# -- prompts, popups and notices --
+popup = { fg = "base1", bg = "base02" }                 # company-tooltip
+toast = { fg = "base1", bg = "base02" }                 # company-tooltip
+# company-tooltip-selection is bold and nothing else, so the row is that of
+# corfu-current: corfu-default (base1 on base02) turned round, and bold.
+"popup-selected" = { fg = "base02", bg = "base1", weight = "bold" }
+"popup-note" = { fg = "cyan" }                          # company-tooltip-annotation
+prompt = { fg = "base0" }                               # minibuffer-prompt

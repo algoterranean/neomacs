@@ -2659,7 +2659,7 @@ export async function runSmoke(
       const rgb = (hex: string) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
       // What each theme says, from the engine: the page is checked against it.
       const said = await pyJson<Record<string, { frame: string; text: string; sidebar: string; status: string; meta: string; popup: string; keyword: string }>>(
-        `{n: (lambda f: {'frame': f['default']['bg'], 'text': f['default']['fg'], 'sidebar': f['sidebar']['bg'], 'status': f['statusbar']['bg'], 'meta': f['metabar']['bg'], 'popup': f['popup']['bg'], 'keyword': f['keyword'].get('fg', f['default']['fg'])})(__import__('neomacs.display.themes').display.themes.resolve(n).faces) for n in __import__('neomacs.display.themes').display.themes.names()}`,
+        `{n: (lambda f: {'frame': f['default']['bg'], 'text': f['default']['fg'], 'sidebar': f['sidebar'].get('bg', f['default']['bg']), 'status': f['statusbar'].get('bg', f['default']['bg']), 'meta': f['metabar'].get('bg', f['default']['bg']), 'popup': f['popup'].get('bg', f['default']['bg']), 'keyword': f['keyword'].get('fg', f['default']['fg'])})(__import__('neomacs.display.themes').display.themes.resolve(n).faces) for n in __import__('neomacs.display.themes').display.themes.names()}`,
       );
       const names = Object.keys(said);
       // The chooser, open: each theme is shown as the highlight comes to it.
@@ -2714,6 +2714,37 @@ export async function runSmoke(
         whenLight.told === "'light'" && whenLight.frame === "rgb(255, 255, 255)" && whenLight.sidebar === "rgb(243, 244, 246)" &&
           whenDark.told === "'dark'" && whenDark.frame === "rgb(30, 30, 30)" && whenDark.sidebar === "rgb(37, 37, 38)" && (await grounds()).frame === "rgb(30, 30, 30)",
         { whenLight, whenDark },
+      );
+
+      // A theme whose current row is a strong colour with its own text colour (Doom's): what a
+      // line of the git panel says in a colour of its own is in the row's text colour while the
+      // keyboard is on that line, or a heading in the row's own colour could not be read.
+      await control.eval("ed.options.theme = 'doom-one'");
+      await settle();
+      const onPoint = () =>
+        js<{ heading: string; ground: string; row: string; wanted: string } | null>(
+          `(() => { const row = document.querySelector('.nm-git-panel.nm-keyboard .nm-git-line.nm-point'); const h = row?.querySelector('.nm-git-heading');
+            if (!row || !h) return null; const r = getComputedStyle(row);
+            return { heading: getComputedStyle(h).color, ground: r.backgroundColor, row: r.color, wanted: getComputedStyle(document.documentElement).getPropertyValue('--nm-list-selected-fg').trim() }; })()`,
+        );
+      // A click on a section's heading gives the panel the keyboard, on that line.
+      const headingRect = await js<number[]>(
+        "(() => { const h = document.querySelector('.nm-git-line .nm-git-heading'); const r = h.closest('.nm-git-line').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()",
+      );
+      await mouseAt(headingRect[0]! + 30, headingRect[1]! + headingRect[3]! / 2);
+      await settle();
+      const pointed = await onPoint();
+      const apart = await js<string>("getComputedStyle(document.querySelector('.nm-git-line:not(.nm-point) .nm-git-heading')).color");
+      // (A press of the mouse in the text takes the keyboard back.)
+      const textRect = await js<number[]>("(() => { const r = document.querySelector('.nm-main-area').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()");
+      await mouseAt(textRect[0]! + textRect[2]! / 2, textRect[1]! + textRect[3]! - 60);
+      await settle();
+      await control.eval("ed.options.theme = 'dark'");
+      await settle();
+      check(
+        "themes.a_selected_line_of_the_git_panel_can_be_read",
+        pointed !== null && pointed.wanted !== "" && pointed.heading === pointed.row && pointed.heading !== pointed.ground && apart !== pointed.heading,
+        { pointed, apart },
       );
 
       // Put everything back as the checks after this expect it.

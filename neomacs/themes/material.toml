@@ -1,0 +1,145 @@
+# Material: a port of the dark theme of the Emacs package material-theme.
+
+[theme]
+title = "Material"
+family = "Material"
+appearance = "dark"
+
+[source]
+package = "material-theme"
+url = "https://github.com/cpaulik/emacs-material-theme"
+version = "2015"
+commit = "6823009"
+author = "Christoph Paulik <cpaulik@gmail.com>"
+copyright = "Copyright (C) 2014 Paulik Christoph"
+licence = "MIT"
+ported = "2026-11-29"
+notes = "After the colours of Google's Material Design. The header thanks Bruce Williams, whose Spacegray theme was the boilerplate. The LICENSE.txt file's line is: Copyright (c) 2015 Christoph Paulik. The colours for 256-colour terminals, the heights and boxes of headings, and the faces of modes this editor does not have are left out. The X11 colour names of the source are written as their hex values."
+
+[palette]
+# The package's own names.
+background = "#263238"
+"current-line" = "#37474f"
+"far-background" = "#1c1f26"
+"diff-nonactive-bg" = "#2F3D41"
+"diff-current-A-bg" = "#40393D"
+"diff-fine-A-bg" = "#784948"
+"diff-current-B-bg" = "#203B4A"
+"diff-fine-B-bg" = "#155378"
+"diff-current-C-bg" = "#33453A"
+"diff-fine-C-bg" = "#4F6C3F"
+"diff-current-ancestor-bg" = "#203B4A"
+"diff-fine-ancestor-bg" = "#155378"
+"inactive-gray" = "#78909c"
+"header-color" = "#455A64"
+subtle = "#a7adba"
+selection = "#555555"
+"secondary-selection" = "#bf616a"
+foreground = "#ffffff"
+comment = "#b0bec5"
+red = "#f36c60"
+orange = "#ff9800"
+yellow = "#fff59d"
+green = "#8bc34a"
+aqua = "#81d4fa"
+blue = "#4dd0e1"
+purple = "#b39ddb"
+# The roles.  Red, orange, yellow, green and blue are the package's names
+# above; cyan and magenta are its term-color-cyan and term-color-magenta.
+bg = "background"
+fg = "foreground"
+cyan = "aqua"
+magenta = "purple"
+"bg-alt" = "far-background"    # mode-line, header-line: its darker ground
+"bg-raised" = "current-line"   # widget-field
+"bg-hover" = "current-line"    # hl-line
+"bg-selected" = "selection"    # region
+"fg-dim" = "comment"           # shadow
+"fg-faint" = "subtle"          # linum
+border = "selection"           # vertical-border
+divider = "selection"
+cursor = "orange"
+error = "red"
+warning = "orange"
+success = "#4eee94"            # SeaGreen2
+# The ground and the text of the modeline, from which base works out the
+# dim text on it (the package has no colour for that pair).
+"modeline-fg" = "foreground"
+"modeline-bg" = "far-background"
+
+[faces]
+# -- text --
+default = { fg = "foreground", bg = "background" }
+cursor = { fg = "background", bg = "orange" }
+selection = { bg = "selection" }
+gutter = { fg = "subtle", bg = "background" }
+placeholder = { fg = "comment" }
+dim = { fg = "comment" }
+match = { fg = "background", bg = "green" }
+"match-current" = { fg = "foreground", bg = "green" }
+# show-paren-match-face, the older name of show-paren-match.
+"bracket-match" = { fg = "#000000", bg = "aqua" }
+error = { fg = "red" }
+warning = { fg = "orange" }
+added = { fg = "#4eee94" }
+link = { underline = true }
+breakpoint = { fg = "red" }
+# The package gives the three of a diff a foreground only.
+"diff-added" = { bg = "blend(green, bg, 0.20)" }
+"diff-removed" = { bg = "blend(orange, bg, 0.20)" }
+"diff-changed" = { bg = "blend(aqua, bg, 0.20)" }
+
+# -- syntax --
+keyword = { fg = "yellow" }
+string = { fg = "#9ccc65" }
+comment = { fg = "comment" }
+"comment.doc" = { fg = "#ffe4b5" }      # moccasin
+function = { fg = "#84ffff" }
+variable = { fg = "#ffcc80" }
+type = { fg = "#84ffff" }
+constant = { fg = "green" }
+number = { fg = "#9ccc65" }
+builtin = { fg = "#ff8A65" }
+preprocessor = { fg = "#ffd700" }       # gold
+decorator = { fg = "#ffd700" }
+"string.escape" = { fg = "yellow" }
+"string.regexp" = { fg = "purple" }
+heading = { fg = "#eceff1" }
+
+# -- the modeline --
+modeline = { fg = "foreground", bg = "far-background" }
+"modeline-bar" = { fg = "foreground", bg = "far-background" }
+"modeline-name" = { fg = "foreground", weight = "bold" }
+
+# -- the workbench --
+statusbar = { fg = "legible(subtle, far-background, fg)", bg = "far-background" }
+metabar = { fg = "purple", bg = "far-background" }
+hover = { bg = "current-line" }
+"list-selected" = { bg = "current-line" }
+input = { fg = "foreground", bg = "current-line", box = "foreground" }
+"chrome-border" = { fg = "selection" }
+divider = { fg = "selection" }
+"git-modified" = { fg = "aqua" }
+"git-staged" = { fg = "green" }
+"git-deleted" = { fg = "orange" }
+"git-heading" = { fg = "yellow", weight = "bold" }
+"git-hash" = { fg = "comment" }
+"git-tag" = { fg = "orange", weight = "bold" }
+"git-branch-local" = { fg = "blue", weight = "bold" }
+"git-branch-remote" = { fg = "green", weight = "bold" }
+"git-branch-current" = "git-branch-local"
+"hue-red" = { fg = "red" }
+"hue-orange" = { fg = "orange" }
+"hue-yellow" = { fg = "yellow" }
+"hue-green" = { fg = "green" }
+"hue-cyan" = { fg = "aqua" }
+"hue-blue" = { fg = "blue" }
+"hue-magenta" = { fg = "purple" }
+"hue-grey" = { fg = "comment" }
+
+# -- prompts, popups and notices --
+popup = { fg = "far-background", bg = "inactive-gray", weight = "bold" }
+toast = { fg = "far-background", bg = "inactive-gray", weight = "bold" }
+"popup-selected" = { fg = "foreground", bg = "current-line", weight = "bold" }
+"popup-note" = { fg = "comment", bg = "inactive-gray" }
+prompt = { fg = "blue" }

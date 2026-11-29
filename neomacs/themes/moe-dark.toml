@@ -1,0 +1,200 @@
+# Moe Dark, the dark theme of moe-theme for Emacs.  This file is a port.
+
+[theme]
+title = "Moe Dark"
+family = "Moe"
+appearance = "dark"
+
+[source]
+package = "moe-theme"
+url = "https://github.com/kuanyui/moe-theme.el"
+version = "1.1.0"
+commit = "6a5c85c"
+author = "kuanyui"
+copyright = "Copyright (C) 2013-2022 kuanyui"
+licence = "GPL-3.0-or-later"
+ported = "2026-11-29"
+notes = "Ported from moe-dark-theme.el on the branch dev, which says it is based on tango-dark-theme. The accent flavours of moe-theme-flavours.el and the switcher of moe-theme-switcher.el are not ported: this is the theme in its default blue. Its faces for Org, Magit and the other packages are not ported."
+
+[palette]
+# The package's own names, as moe-dark-theme.el has them.
+yellow-1 = "#fce94f"
+yellow-2 = "#ffd700"
+yellow-3 = "#c4a000"
+yellow-3-5 = "#aaaa11"
+yellow-4 = "#875f00"
+orange-1 = "#ffaf5f"
+orange-2 = "#ff8700"
+orange-3 = "#ff5d17"
+orange-4 = "#d75f00"
+orange-5 = "#af5f00"
+magenta-1 = "#ff7bbb"
+magenta-2 = "#ff4ea3"
+magenta-3 = "#ff1f8b"
+green-1 = "#afff00"
+green-2 = "#a1db00"
+green-3 = "#5faf00"
+green-4 = "#008700"
+green-5 = "#005f00"
+cyan-1 = "#87ffff"
+cyan-2 = "#87d7af"
+cyan-3 = "#00d7af"
+cyan-4 = "#00ac8a"
+cyan-5 = "#5faf87"
+cyan-6 = "#005f5f"
+cyan-7 = "#236f73"
+blue-1 = "#5fafd7"
+blue-2 = "#1f5bff"
+blue-3 = "#005f87"
+blue-4 = "#005faf"
+blue-5 = "#0000af"
+blue-6 = "#00005f"
+purple-1 = "#d18aff"
+purple-2 = "#af5fff"
+purple-3 = "#9a08ff"
+purple-4 = "#6c0099"
+red-1 = "#ef2929"
+red-2 = "#dd0000"
+red-3 = "#a40000"
+red-4 = "#5f0000"
+white-1 = "#c6c6c6"
+white-2 = "#c6c6c6"
+white-3 = "#b2b2b2"
+black-1 = "#a8a8a8"
+black-2 = "#8a8a8a"
+black-2-5 = "#6c6c6c"
+black-3 = "#4e4e4e"
+black-4 = "#3a3a3a"
+black-5 = "#303030"
+black-6 = "#000000"
+LIGHT_BG = "#fdfde7"
+white-0 = "#eeeeee"
+green-02 = "#5fd700"
+green-01 = "#d7ff00"
+green-0 = "#d7ff5f"
+green-00 = "#d7ff87"
+cyan-0 = "#d7ffd7"
+blue-01 = "#c3c9f8"
+blue-0 = "#afd7ff"
+blue-00 = "#d7d7ff"
+yellow-0 = "#ffff87"
+yellow-00 = "#ffffaf"
+purple-0 = "#af87ff"
+purple-00 = "#e6a8df"
+red-0 = "#ff4b4b"
+red-00 = "#ffafaf"
+magenta-0 = "#ffafd7"
+magenta-00 = "#ffd7ff"
+orange-0 = "#ffaf87"
+orange-00 = "#ffd787"
+orange-000 = "#ffd7af"
+linum-dark = "#87875f"
+linum-light = "#d7d7af"
+
+# The roles.  The hues are the package's ansi-color faces, in which magenta
+# is purple-1 and cyan is blue-0; it has no ANSI orange, and orange-2 is the
+# one it writes names in.
+bg = "black-5"
+fg = "white-1"
+red = "red-0"
+orange = "orange-2"
+yellow = "yellow-1"
+green = "green-0"
+cyan = "blue-0"
+blue = "blue-1"
+magenta = "purple-1"
+accent = "blue-1"
+bg-alt = "black-4"
+# Ours, not the package's: it has no colour between black-4 and black-3, and
+# base's own hover is one step from the sidebars' ground.
+bg-hover = "blend(fg, bg-alt, 0.12)"
+bg-selected = "green-0"
+fg-faint = "white-3"
+border = "black-3"
+divider = "black-3"
+cursor = "white-0"
+error = "red-0"
+warning = "orange-1"
+success = "green-1"
+# The ground and the text of the modeline, from which base works out the
+# dim text on it (the package has no colour for that pair).
+"modeline-fg" = "blue-3"
+"modeline-bg" = "blue-0"
+
+[faces]
+# -- text --
+default = { fg = "white-1", bg = "black-5" }
+cursor = { fg = "black-5", bg = "white-0" }
+selection = { fg = "black-3", bg = "green-0" }
+gutter = { fg = "white-3", bg = "black-3" }
+match = { fg = "white-1", bg = "magenta-3" }
+match-current = { fg = "white-1", bg = "orange-3" }
+bracket-match = { bg = "blue-3" }
+error = { fg = "red-0" }
+warning = { fg = "orange-1" }
+added = { fg = "green-1" }
+link = { fg = "blue-1", underline = true }
+breakpoint = { fg = "red-0" }
+# The package gives the three rows one background, black-4, and tells them
+# apart by their foregrounds.  Ours are backgrounds alone, so each is worked
+# out from its foreground, as for a package that gives no background.
+diff-added = { bg = "blend(green-0, bg, 0.20)" }
+diff-removed = { bg = "blend(red-0, bg, 0.20)" }
+diff-changed = { bg = "blend(yellow-2, bg, 0.20)" }
+
+# -- syntax --
+keyword = { fg = "green-2" }
+string = { fg = "magenta-2" }
+comment = { fg = "black-2-5", slant = "italic" }
+"comment.doc" = { fg = "red-0" }
+function = { fg = "yellow-2" }
+variable = { fg = "orange-2" }
+type = { fg = "cyan-3" }
+constant = { fg = "blue-1" }
+number = { fg = "blue-1" }
+builtin = { fg = "purple-1" }
+preprocessor = { fg = "purple-1" }
+decorator = { fg = "purple-1" }
+"string.escape" = { fg = "yellow-1" }
+"string.regexp" = { fg = "purple-1" }
+heading = { fg = "blue-1" }
+
+# -- the modeline --
+modeline = { fg = "blue-3", bg = "blue-0" }
+modeline-bar = { fg = "blue-3", bg = "blue-0" }
+modeline-name = { fg = "black-5", weight = "bold" }
+
+# -- the workbench --
+statusbar = { fg = "legible(white-1, black-2-5, fg)", bg = "black-2-5" }
+metabar = { fg = "white-0", bg = "blue-3" }
+tabbar = { fg = "white-0", bg = "black-3" }
+tab = { fg = "white-3", bg = "black-3" }
+tab-active = { fg = "white-0", bg = "black-2-5", underline = "green-1" }
+# hl-line is black-4, which is the sidebars' ground here; `hover` is left to
+# base, so that it is not the very colour of the row it is on.
+list-selected = { bg = "black-3" }
+accent = { fg = "blue-1" }
+input = { fg = "green-0", bg = "black-3" }
+button = { fg = "blue-3", bg = "blue-0", box = true }
+chrome-border = { fg = "black-3" }
+divider = { fg = "black-3" }
+# diff-hl's three faces are blocks of the colour of their background, with a
+# dark mark on it.  Ours are a file's name on a dark ground, so the block's
+# colour is the name's.
+git-modified = { fg = "blue-1" }
+git-staged = { fg = "green-2" }
+git-deleted = { fg = "red-1" }
+# Magit's faces, foreground and weight alone.
+git-heading = { fg = "orange-3", weight = "bold" }
+git-hash = { fg = "orange-2" }
+# The package draws a tag and the other branches as chips, dark text on a
+# bright ground; the text's colour alone cannot be read here, so those three
+# are base's.
+git-branch-current = { fg = "white-0", weight = "bold" }
+
+# -- prompts, popups and notices --
+popup = { fg = "blue-1", bg = "black-3" }
+toast = { fg = "blue-1", bg = "black-3" }
+popup-selected = { fg = "blue-0", bg = "blue-3" }
+popup-note = { fg = "red-1", bg = "black-4" }
+prompt = { fg = "black-3", bg = "green-2" }

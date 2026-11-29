@@ -1,0 +1,116 @@
+# Doom Gruvbox Light: a port of the theme doom-gruvbox-light of the Emacs package doom-themes.
+# The faces are in doom-base.toml; here are the palette, and the faces this
+# theme gives differently from the package's base.
+
+[theme]
+title = "Doom Gruvbox Light"
+family = "Doom"
+appearance = "light"
+extends = "doom-base"
+
+[source]
+package = "doom-themes"
+url = "https://github.com/doomemacs/themes"
+version = "2.3.0"
+commit = "a592029"
+author = "jsoa <https://github.com/jsoa>"
+copyright = "Copyright (c) 2016-2026 Henrik Lissner."
+licence = "MIT"
+ported = "2026-11-29"
+notes = "A port of themes/doom-gruvbox-light-theme.el, whose header names jsoa as the author; the package, doom-themes, is Henrik Lissner's. Source: https://github.com/morhetz/gruvbox. doom-gruvbox-light-variant is at its default (nil, the medium ground), and doom-gruvbox-light-brighter-modeline, -brighter-comments, -comment-bg and -padded-modeline at theirs (nil). The file gives dark-blue twice (#2b3c44 and #2B3C44); the second is the one in force."
+
+[palette]
+# The package's names (doom-gruvbox-light-theme.el, lines 59 to 154).
+bg = "#fbf1c7"
+"bg-alt" = "#f2e5bc"
+base0 = "#f0f0f0"
+base1 = "#ebdbb2"
+base2 = "#d5c4a1"
+base3 = "#bdae93"
+base4 = "#a89984"
+base5 = "#504945"
+base6 = "#3c3836"
+base7 = "#282828"
+base8 = "#1d2021"
+fg = "#282828"
+"fg-alt" = "#1c1c1c"
+grey = "#928374"
+red = "#9d0006"
+orange = "#af3a03"
+green = "#79740e"
+teal = "#4db5bd"
+yellow = "#b57614"
+blue = "#076678"
+magenta = "#b16286"
+violet = "#8f3f71"
+cyan = "#427b58"
+"dark-cyan" = "#36473a"
+"delimiter-3" = "#8ec07c"
+light3 = "#665c54"
+light4 = "#7c6f64"
+"faded-red" = "#cc241d"
+"faded-green" = "#98971a"
+"faded-yellow" = "#d79921"
+"faded-blue" = "#458588"
+"faded-orange" = "#d65d0e"
+"faded-aqua" = "#689d6a"
+"dark-red" = "#421E1E"
+"dark-blue" = "#2B3C44"
+"dark-aqua" = "#36473A"
+sienna = "#dd6f48"
+lightblue4 = "#66999D"
+burlywood4 = "#BBAA97"
+aquamarine4 = "#83af98"
+turquoise4 = "#61ACBB"
+highlight = "base4"
+"vertical-bar" = "darken(base1, 0.1)"
+selection = "base3"
+builtin = "orange"
+comments = "base4"
+"doc-comments" = "green"
+constants = "violet"
+functions = "yellow"
+keywords = "red"
+methods = "cyan"
+operators = "blue"
+type = "violet"
+strings = "green"
+variables = "blue"
+numbers = "violet"
+region = "darken(bg-alt, 0.1)"
+error = "red"
+warning = "orange"
+success = "green"
+"vc-modified" = "orange"
+"vc-added" = "green"
+"vc-deleted" = "red"
+# modeline-fg is `unspecified' in the package: the mode line's text is the
+# default's, which is what doom-base.toml gives the name.
+"modeline-fg-alt" = "blend(violet, base4, 0.2)"
+"modeline-bg" = "base1"
+"modeline-bg-l" = "base2"
+"modeline-bg-inactive" = "darken(bg, 0.1)"
+"modeline-bg-inactive-l" = "darken(bg-alt, 0.05)"
+# The roles, where this theme's faces differ from the base's.
+cursor = "base4"            # cursor, line 158
+# Muted text that the package has no face for (see doom-base.toml).
+"fg-dim" = "light3"
+"fg-faint" = "light4"
+
+[faces]
+"comment.doc" = { fg = "doc-comments", slant = "italic" }       # font-lock-doc-face, line 160
+"match-current" = { fg = "#000000", bg = "orange" }             # isearch, line 161 ("black")
+match = { fg = "base8", bg = "base2", weight = "bold" }         # lazy-highlight, line 163
+gutter = { fg = "base4" }                                       # line-number, line 164
+"popup-note" = { fg = "green" }                                 # company-tooltip-annotation, line 188
+"popup-selected" = { fg = "violet", bg = "base2" }              # company-tooltip-selection, line 190
+# diff-changed (line 239) and diff-removed (line 240) are foregrounds only.
+"diff-changed" = { bg = "blend(base6, bg, 0.20)" }
+"diff-removed" = { bg = "blend(red, bg, 0.20)" }
+"git-branch-local" = { fg = "blue" }                            # magit-branch-local, line 339
+"git-branch-current" = { fg = "blue" }                          # magit-branch-current inherits it, line 340
+"git-branch-remote" = { fg = "green" }                          # magit-branch-remote, line 341
+"git-hash" = { fg = "blue" }                                    # magit-hash, line 359
+"git-heading" = { fg = "yellow", weight = "bold" }              # magit-section-heading, line 375
+"git-tag" = { fg = "yellow" }                                   # magit-tag, line 388
+heading = { fg = "red", weight = "bold" }                       # outline-1, line 412

@@ -1,0 +1,99 @@
+# Solarized Light High Contrast: a port of the theme `solarized-light-high-contrast` of the Emacs package
+# solarized-theme (the light variant with slightly higher text contrast).  The faces are in solarized-base.
+
+[theme]
+title = "Solarized Light High Contrast"
+family = "Solarized"
+appearance = "light"
+extends = "solarized-base"
+
+[source]
+package = "solarized-theme"
+url = "https://github.com/bbatsov/solarized-emacs"
+version = "2.2.0"
+commit = "b213a83"
+author = "Bozhidar Batsov <bozhidar@batsov.dev>; Thomas Frössman <thomasf@jossystem.se>"
+copyright = "Copyright (C) 2011-2025 Bozhidar Batsov"
+licence = "GPL-3.0-or-later"
+ported = "2026-11-29"
+notes = "The Solarized palette is by Ethan Schoonover. The palette here is solarized-light-high-contrast-palette-alist of solarized-palettes.el; the faces are those of solarized-faces.el, in solarized-base. s-line and solaire-bg are computed (see the comments)."
+
+# solarized-light-high-contrast-palette-alist of solarized-palettes.el, as it has it.  The eight
+# base colours have the names solarized.el gives the alist's values (s-base03
+# for the alist's base03, and so on); solarized-base turns them into base03 to
+# base3 by the appearance, as solarized-with-color-variables does.
+[palette]
+"s-base03" = "#001f29"
+"s-base02" = "#002935"
+"s-base01" = "#5e747b"
+"s-base00" = "#576c74"
+"s-base0" = "#899a9c"
+"s-base1" = "#99a7a7"
+"s-base2" = "#f5efdc"
+"s-base3" = "#fffdea"
+"yellow" = "#a57a00"
+"orange" = "#ba3a00"
+"red" = "#ca1a1e"
+"magenta" = "#c12173"
+"violet" = "#5e62b4"
+"blue" = "#097cc1"
+"cyan" = "#0a9189"
+"green" = "#768a00"
+"yellow-1bg" = "#f4eccf"
+"yellow-1fg" = "#756129"
+"yellow-2bg" = "#e6d2a2"
+"yellow-2fg" = "#6a5f36"
+"yellow-d" = "#725100"
+"yellow-l" = "#d3a857"
+"orange-1bg" = "#fbe4cd"
+"orange-1fg" = "#863b23"
+"orange-2bg" = "#f6bb9d"
+"orange-2fg" = "#7a4130"
+"orange-d" = "#831300"
+"orange-l" = "#ec714e"
+"red-1bg" = "#ffe2ce"
+"red-1fg" = "#912f2c"
+"red-2bg" = "#ffb6a1"
+"red-2fg" = "#833936"
+"red-d" = "#900000"
+"red-l" = "#fd6651"
+"magenta-1bg" = "#fde2da"
+"magenta-1fg" = "#8b2f5e"
+"magenta-2bg" = "#fbb5c3"
+"magenta-2fg" = "#7e395e"
+"magenta-d" = "#8b0048"
+"magenta-l" = "#f56497"
+"violet-1bg" = "#e8e8e6"
+"violet-1fg" = "#43508a"
+"violet-2bg" = "#c3c8e4"
+"violet-2fg" = "#405082"
+"violet-d" = "#212689"
+"violet-l" = "#7180e4"
+"blue-1bg" = "#e2ede8"
+"blue-1fg" = "#086193"
+"blue-2bg" = "#b1d4e9"
+"blue-2fg" = "#165e89"
+"blue-d" = "#004e8f"
+"blue-l" = "#5ea8ea"
+"cyan-1bg" = "#e4efde"
+"cyan-1fg" = "#096f6d"
+"cyan-2bg" = "#b5dccd"
+"cyan-2fg" = "#19696a"
+"cyan-d" = "#006762"
+"cyan-l" = "#66c1b5"
+"green-1bg" = "#eceecf"
+"green-1fg" = "#536b29"
+"green-2bg" = "#d0d9a2"
+"green-2fg" = "#4d6736"
+"green-d" = "#486100"
+"green-l" = "#a5ba57"
+
+# Computed for this port, with the formulas of solarized-color-blend and of
+# Emacs's color.el (a blend in CIE L*a*b*, D65); the package works these out
+# when the theme is loaded.  They have not been checked against a running
+# Emacs.
+# s-line: (solarized-color-blend base01 base02 0.35 2), solarized.el line 310.
+"s-line" = "#d4d5c9"
+# The background of solaire-default-face: (solarized-color-blend base02 base03
+# 0.5), solarized-faces.el line 2203; 16 bits a channel, of which the high 8.
+"solaire-bg" = "#faf6e3"
