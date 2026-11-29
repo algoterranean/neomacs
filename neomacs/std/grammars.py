@@ -112,14 +112,16 @@ async def toggle_tree_sitter() -> None:
             return
         buffer.options.tree_sitter = "always"
     syntax.reconsider_tree()
-    if syntax.tree is None:
-        raise NeomacsError(f"No parse tree for {grammar}: {tree_module.failure(grammar)}")
-    if not loaded:
+    found = syntax.tree
+    if not loaded and "tree_sitter" in sys.modules:
         # The parser is in now, and nothing is saved by doing without it:
-        # buffers that were waiting on the lock look again.
+        # buffers that were waiting on the lock look again.  That is so even
+        # if this buffer's own grammar then failed to load.
         for other in ed.buffers:
             if other is not buffer and getattr(other.mode, "grammar", None):
                 if other.syntax.tree is None:
                     other.syntax.reconsider_tree()
         ed.update_frames()
+    if found is None:
+        raise NeomacsError(f"No parse tree for {grammar}: {tree_module.failure(grammar)}")
     ed.message("Tree-sitter is on in this buffer")

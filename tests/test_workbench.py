@@ -320,6 +320,43 @@ def test_a_buffer_of_code_has_a_tree_sitter_item_in_the_status_bar(
         assert value(ui, "_f.window.buffer.option_values") == {"tree_sitter": "never"}
 
 
+def test_a_parser_loaded_for_a_grammar_that_fails_still_serves_the_other_buffers(
+    ui: HeadlessUI, tmp_path: Path
+) -> None:
+    ui.eval("from neomacs.syntax import tree as _tm")
+    if not value(ui, "_tm.why_not('auto') is not None"):
+        pytest.skip("needs a Python whose lock is off, where the parser waits to be asked for")
+    (tmp_path / "code.py").write_text("import os\n")
+    (tmp_path / "data.json").write_text("{}\n")
+    ui.open(tmp_path / "code.py")
+    ui.eval("_py = _f.window.buffer")
+    assert value(ui, "_py.syntax.tree is None")  # waiting on the lock
+    # JSON's grammar is not to be had, whatever is installed here.
+    ui.eval(
+        "_real = _tm._language_handle\n"
+        "def _no_json(grammar):\n"
+        "    if grammar == 'json':\n"
+        "        raise LookupError('its grammar is not built')\n"
+        "    return _real(grammar)\n"
+        "_tm._language_handle = _no_json"
+    )
+    ui.open(tmp_path / "data.json")
+    item = tree_item(ui)
+    assert item is not None
+    ui.client.notify("ui.status", "right", ui.model.status[1].index(item))
+    ui.idle()
+    assert ui.prompt is not None and ui.prompt.startswith("Loading tree-sitter turns")
+    ui.type("y")
+    ui.keys("<return>")
+    assert ui.message == "No parse tree for json: LookupError: its grammar is not built"
+    if not value(ui, "'tree_sitter' in __import__('sys').modules"):
+        pytest.skip("tree-sitter is not installed")
+    # The parser is loaded and the lock is back: the Python buffer has no
+    # reason left to do without its tree, and looked again.
+    state, why = value(ui, "_py.syntax.tree_state()")
+    assert state == "on" or "global interpreter lock" not in why
+
+
 def test_a_click_on_the_bar_gives_up_a_search_in_a_place_of_its_own(tmp_path: Path) -> None:
     """A box in a named place is not among the frame's prompts; it is given
     up all the same, or it would stay open with the keyboard elsewhere."""
