@@ -784,6 +784,10 @@ def test_the_same_stash_of_two_repositories_is_two_buffers(
     ui.call("git.show_commit", "stash@{0}")
     assert value(ui, "ed.buffer.name") == second
     assert value(ui, "len([b for b in ed.buffers if b.name.startswith('*commit')])") == 2
+    # With the first one's buffer gone, the second is still found under its own name.
+    ui.eval(f"ed.buffers.kill(ed.buffers.get({first!r}))")
+    ui.call("git.show_commit", "stash@{0}")
+    assert value(ui, "[b.name for b in ed.buffers if b.name.startswith('*commit')]") == [second]
 
 
 @pytest.mark.parametrize(

@@ -267,12 +267,11 @@ async def show_commit(commit: str = "") -> None:
         f"*commit {commit} ({repository.top.name})*",
         f"*commit {commit} ({top})*",
     )
-    buffer = None
-    name = names[-1]
-    for name in names:
-        buffer = ed.buffers.get(name)
-        if buffer is None or buffer.locals.get("git_top") == top:
-            break
+    held = [ed.buffers.get(candidate) for candidate in names]
+    # The one this repository has already, under whichever name; failing
+    # that, the first name that nothing has.
+    buffer = next((b for b in held if b is not None and b.locals.get("git_top") == top), None)
+    name = next((n for n, b in zip(names, held, strict=True) if b is None), names[-1])
     if buffer is None:
         buffer = ed.buffers.new(name, "")
         buffer.set_mode(modes.mode_for("commit.diff"))
