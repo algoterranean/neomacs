@@ -46,6 +46,9 @@ class Session:
         self.on_redraw: Callable[[], None] | None = None
         self._reported: dict[int, tuple[int, int, int]] = {}
         self.arrangement = Arrangement()
+        # Faces laid one over another (`combine`): the ids, and what each stands for.
+        self._combined: dict[tuple[int, ...], int] = {}
+        self._parts: dict[int, tuple[int, ...]] = {}
         self.placed: dict[int, Rect] = {}
         client.on_notification = self._notified
         client.request_handlers.update(
@@ -197,7 +200,8 @@ class Session:
         """The screen above the prompt rows, as rows of (text, face id) cells.
 
         A face id below zero is one of the frontend's own: -1 for the active
-        tab, -2 for other tabs and rules.  A wide character is followed by a
+        tab, -2 for other tabs, -3 for rules and the edges of boxes, and one
+        under -100 for faces laid over one another (`combine`).  A wide character is followed by a
         cell with no text.
         """
         with self.lock:
@@ -218,23 +222,57 @@ class Session:
                     return
                 layout = self.layout(view)
                 gutter_face = self.model.ui_faces.get("gutter", 0)
+                selection_face = self.model.ui_faces.get("selection", 0)
+                # What is selected, as ((line, offset), (line, offset)) pairs.
+                selected = [
+                    tuple(sorted(((sel[0], sel[1]), (sel[2], sel[3]))))
+                    for sel in view.selections
+                    if len(sel) >= 4 and (sel[0], sel[1]) != (sel[2], sel[3])
+                ]
+                right = min(cols, rect.x + rect.w)
                 for dy, row in enumerate(layout.visible()[: rect.h]):
                     y = rect.y + dy
-                    for x in range(rect.x, min(cols, rect.x + rect.w)):
+                    # A face for the whole row (a row of a diff) is under its text.
+                    line = view.line(row.line) if row is not None else None
+                    under = line[0].get("face", 0) if line is not None else 0
+                    under = under if isinstance(under, int) else 0
+                    for x in range(rect.x, right):
                         if 0 <= y < rows:
                             grid[y][x] = (" ", 0)
                     if row is None:
                         continue
-                    x = put(rect.x, y, layout.gutter_text(row), gutter_face, rect.x + rect.w)
+                    x = rect.x
+                    for text, mark_face in layout.gutter_cells(row):
+                        face = gutter_face if mark_face is None else mark_face
+                        x = put(x, y, text, face, rect.x + rect.w)
                     for cell in row.cells:
                         if x + cell.width > rect.x + rect.w or not 0 <= y < rows:
                             break
                         if cell.width > 0 and x < cols:
-                            grid[y][x] = (cell.text, cell.face)
+                            at = (row.line, cell.offset if cell.offset is not None else -1)
+                            chosen = cell.offset is not None and any(
+                                low <= at < high for low, high in selected
+                            )
+                            face = self.combine(under, cell.face, selection_face if chosen else 0)
+                            grid[y][x] = (cell.text, face)
                             for extra in range(1, cell.width):
                                 if x + extra < cols:
-                                    grid[y][x + extra] = ("", cell.face)
+                                    grid[y][x + extra] = ("", face)
                             x += cell.width
+                    if not 0 <= y < rows:
+                        continue
+                    # The end of a line that is selected is a cell of its own:
+                    # an empty line that is selected would otherwise show nothing.
+                    if (
+                        row.last
+                        and x < right
+                        and any(low <= (row.line, row.end) < high for low, high in selected)
+                    ):
+                        grid[y][x] = (" ", self.combine(under, selection_face))
+                        x += 1
+                    if under:
+                        for fill in range(x, right):
+                            grid[y][fill] = (" ", under)
 
             arrangement = self.arrangement
             floating = {view_id for _, ids in arrangement.boxes for view_id in ids}
@@ -268,7 +306,7 @@ class Session:
                     x += cell_width
             for x, y, height in arrangement.rules:
                 for dy in range(height):
-                    put(x, y + dy, "│", -2, x + 1)
+                    put(x, y + dy, "│", -3, x + 1)
             boxed = {
                 id(panel) for panel, *_ in arrangement.tablines if panel.get("mode") != "docked"
             }
@@ -286,7 +324,7 @@ class Session:
                         line = "└" + "─" * (box.w - 2) + "┘"
                     else:
                         line = "│" + " " * (box.w - 2) + "│"
-                    put(box.x, y, line, -2, box.x + box.w)
+                    put(box.x, y, line, -3, box.x + box.w)
                 for panel, x, y, width in arrangement.tablines:
                     if id(panel) in boxed and panel.get("active") in view_ids:
                         for text, active in tab_line(panel, width):
@@ -312,6 +350,43 @@ class Session:
             if rect is None or cell[0] >= rect.h:
                 return None
             return rect.y + cell[0], rect.x + cell[1]
+
+    # -- faces ----------------------------------------------------------------
+
+    def combine(self, *faces: int) -> int:
+        """An id that stands for FACES laid one over another, the later over
+        the earlier: a row's face, the text's, the selection's.  Ids made
+        here are under -100, and mean something to `face_attrs` only."""
+        key = tuple(face for face in faces if face)
+        if len(key) < 2:
+            return key[0] if key else 0
+        found = self._combined.get(key)
+        if found is None:
+            found = self._combined[key] = -100 - len(self._combined)
+            self._parts[found] = key
+        return found
+
+    def face_attrs(self, face: int) -> dict[str, Any]:
+        """The attributes of a face the engine defined, or of one `combine` made."""
+        parts = self._parts.get(face)
+        if parts is None:
+            return self.model.faces.get(face, {})
+        merged: dict[str, Any] = {}
+        for part in parts:
+            merged.update(self.model.faces.get(part, {}))
+        return merged
+
+    def named_face(self, name: str) -> dict[str, Any] | None:
+        """The attributes of the face the engine names NAME (`ui_faces`), if it names one."""
+        face = self.model.ui_faces.get(name)
+        return self.model.faces.get(face) if face is not None else None
+
+    def bottom_kind(self) -> str:
+        """The face of what the message row shows: "error", "warning", or "" for neither."""
+        if self.model.prompt is not None or self.model.keys or not self.model.message:
+            return ""
+        kind = self.model.message[1]
+        return kind if kind in ("error", "warning") else ""
 
     def bottom_text(self) -> str:
         """What the message row shows when there is no prompt."""

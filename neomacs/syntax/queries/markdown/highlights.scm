@@ -6,7 +6,7 @@
 
 (block_quote) @comment
 
-[(atx_heading) (setext_heading)] @keyword
+[(atx_heading) (setext_heading)] @heading
 
 [
   (list_marker_minus) (list_marker_plus) (list_marker_star)

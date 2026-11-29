@@ -14,6 +14,7 @@ import signal
 import sys
 import termios
 import tty
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -96,6 +97,8 @@ def parse_keys(data: bytes) -> tuple[list[str], bytes]:
 
 
 def _rgb(colour: str) -> tuple[int, int, int] | None:
+    if len(colour) == 4 and colour[0] == "#":
+        colour = "#" + "".join(ch * 2 for ch in colour[1:])
     if len(colour) == 7 and colour[0] == "#":
         try:
             return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
@@ -104,16 +107,58 @@ def _rgb(colour: str) -> tuple[int, int, int] | None:
     return None
 
 
-def sgr(attrs: dict[str, Any], base: dict[str, Any]) -> str:
+TRUECOLOR, INDEXED = "truecolor", "256"
+# The six levels of each channel in the 256 colours' cube, and its 24 greys.
+_CUBE = (0, 95, 135, 175, 215, 255)
+_GREYS = tuple(8 + 10 * step for step in range(24))
+
+
+def colour_depth(environ: Mapping[str, str]) -> str:
+    """What the terminal this process is in can show (doc/THEMES.md T17):
+    every colour, or the nearest of 256.  `NEOMACS_COLOURS` says, where it is
+    set; otherwise `COLORTERM`, which a terminal with every colour sets."""
+    said = environ.get("NEOMACS_COLOURS", "").lower()
+    if said in (TRUECOLOR, "24bit"):
+        return TRUECOLOR
+    if said == INDEXED:
+        return INDEXED
+    return TRUECOLOR if environ.get("COLORTERM", "").lower() in (TRUECOLOR, "24bit") else INDEXED
+
+
+def nearest_256(red: int, green: int, blue: int) -> int:
+    """The index, of the 256 colours, of the one nearest to a colour.  The
+    first sixteen are left out: they are whatever the terminal's user made them."""
+
+    def level(channel: int) -> int:
+        return min(range(6), key=lambda index: abs(_CUBE[index] - channel))
+
+    r, g, b = level(red), level(green), level(blue)
+    cube = (_CUBE[r], _CUBE[g], _CUBE[b])
+    step = min(range(24), key=lambda index: abs(_GREYS[index] - (red + green + blue) / 3))
+    grey = (_GREYS[step], _GREYS[step], _GREYS[step])
+
+    def distance(colour: tuple[int, int, int]) -> int:
+        return (colour[0] - red) ** 2 + (colour[1] - green) ** 2 + (colour[2] - blue) ** 2
+
+    return 232 + step if distance(grey) < distance(cube) else 16 + 36 * r + 6 * g + b
+
+
+def _colour_code(which: int, rgb: tuple[int, int, int], depth: str) -> str:
+    if depth == INDEXED:
+        return f"{which};5;{nearest_256(*rgb)}"
+    return "{};2;{};{};{}".format(which, *rgb)
+
+
+def sgr(attrs: dict[str, Any], base: dict[str, Any], depth: str = TRUECOLOR) -> str:
     """The escape sequence that selects a face, over the default face BASE."""
     merged = {**base, **attrs}
     codes = ["0"]
     fg = _rgb(str(merged.get("fg", "")))
     bg = _rgb(str(merged.get("bg", "")))
     if fg is not None:
-        codes.append("38;2;{};{};{}".format(*fg))
+        codes.append(_colour_code(38, fg, depth))
     if bg is not None:
-        codes.append("48;2;{};{};{}".format(*bg))
+        codes.append(_colour_code(48, bg, depth))
     if merged.get("weight") == "bold":
         codes.append("1")
     if merged.get("slant") == "italic":
@@ -158,6 +203,8 @@ class Tui:
     def __init__(self, session: Session, terminal: Terminal) -> None:
         self.session = session
         self.terminal = terminal
+        # What this terminal can show, which only this process can tell.
+        self.depth = colour_depth(os.environ)
         self._wake_r, self._wake_w = os.pipe()
         os.set_blocking(self._wake_w, False)
         session.on_redraw = self.wake
@@ -173,20 +220,35 @@ class Tui:
         with session.lock:
             if session.model.main_view is None:
                 return
-            faces = session.model.faces
-            base = faces.get(0, {})
+            base = session.model.faces.get(0, {})
             width = session.cols
             main_rows = session.main_rows
+            depth = self.depth
             out: list[str] = ["\x1b[?25l\x1b[H"]
-            plain = sgr({}, base)
-            own = {-1: plain + "\x1b[7m", -2: plain + "\x1b[2m"}  # the active tab; other chrome
+            plain = sgr({}, base, depth)
+
+            def named(name: str, otherwise: str, over: str = "") -> str:
+                """The style of the face the engine names NAME; or, from an
+                engine that names none, what was drawn before there was one."""
+                found = session.named_face(name)
+                if found is None:
+                    return plain + otherwise
+                under = session.named_face(over) if over else None
+                return sgr({**(under or {}), **found}, base, depth)
+
+            # The current tab of a panel; its other tabs; the lines around things.
+            own = {
+                -1: named("tab-active", "\x1b[7m"),
+                -2: named("tab", "\x1b[2m"),
+                -3: named("chrome-border", "\x1b[2m"),
+            }
             for y, cells in enumerate(session.compose()):
                 out.append(f"\x1b[{y + 1};1H")
                 current: int | None = None
                 for text, face in cells:
                     if face != current:
                         current = face
-                        style = own[face] if face < 0 else sgr(faces.get(face, {}), base)
+                        style = own.get(face) or sgr(session.face_attrs(face), base, depth)
                         out.append("\x1b[0m" + style)
                     out.append(text)
             out.append("\x1b[0m")
@@ -200,21 +262,39 @@ class Tui:
                 bottom = [
                     (label if i == 0 else " " * len(label)) + r for i, r in enumerate(rendered)
                 ]
+                first_style = named("prompt", "")
             else:
                 bottom = [session.bottom_text()]
+                # A message is in the face of its kind: an error's, a warning's.
+                first_style = named(session.bottom_kind(), "") if session.bottom_kind() else plain
             for i in range(session.prompt_rows):
-                text = bottom[i] if i < len(bottom) else ""
-                out.append(f"\x1b[{main_rows + 1 + i};1H" + plain + text[:width].ljust(width))
+                text = (bottom[i] if i < len(bottom) else "")[:width].ljust(width)
+                at = f"\x1b[{main_rows + 1 + i};1H"
+                if i == 0 and prompt is not None:
+                    cut = min(len(label), width)
+                    out.append(at + first_style + text[:cut] + "\x1b[0m" + plain + text[cut:])
+                else:
+                    out.append(at + (first_style if i == 0 else plain) + text + "\x1b[0m")
 
-            # Completion candidates, drawn over the last rows of the main area.
+            # Completion candidates, drawn over the last rows of the main
+            # area: as many as fit, with the one that is highlighted among them.
             popup = session.model.popup
             if popup is not None and popup["items"]:
-                items = popup["items"][: max(1, min(8, main_rows - 2))]
+                room = max(1, min(8, main_rows - 2))
+                selected = int(popup["selected"])
+                start = max(0, min(selected - room + 1, len(popup["items"]) - room))
+                items = popup["items"][start : start + room]
                 first_row = main_rows - len(items) + 1
+                row_style = named("popup", "")
+                chosen_style = named("popup-selected", "\x1b[7m", over="popup")
                 for i, item in enumerate(items):
-                    line = f" {item[0]}  {item[1]}"[:width].ljust(width)
-                    style = "\x1b[7m" if i == popup["selected"] else ""
-                    out.append(f"\x1b[{first_row + i};1H" + plain + style + line + "\x1b[0m")
+                    text, note = f" {item[0]}  "[:width], str(item[1])
+                    is_chosen = start + i == selected
+                    style = chosen_style if is_chosen else row_style
+                    note_style = style if is_chosen else named("popup-note", "", over="popup")
+                    note = note[: width - len(text)].ljust(width - len(text))
+                    at = f"\x1b[{first_row + i};1H"
+                    out.append(at + style + text + "\x1b[0m" + note_style + note + "\x1b[0m")
 
             cursor = session.cursor_position()
             if cursor is not None:

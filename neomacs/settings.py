@@ -322,6 +322,9 @@ def describe(frame: Frame) -> dict[str, Any]:
         choices = option.allowed()
         if choices is not None:
             entry["choices"] = [_plain(choice)[1] for choice in choices]
+            if option.choice_info is not None:
+                # Beside each choice: what it is called, and its heading.
+                entry["choices_shown"] = [list(option.choice_info(choice)) for choice in choices]
         if option.minimum is not None:
             entry["minimum"] = option.minimum
         if option.maximum is not None:
@@ -381,6 +384,11 @@ def _write(frame: Frame, scope: str, name: str, value: Any) -> None:
             value = option.check(value)
         except (TypeError, ValueError) as exc:
             raise SettingsError(_sentence(str(exc), option)) from None
+        # An option that takes a value it does not offer (a theme that is yet
+        # to be defined) takes it from a file written by hand, not from here.
+        allowed = option.allowed()
+        if allowed is not None and value not in allowed:
+            raise SettingsError(f"{title(option.name)} has no choice called {value}")
     file = _real(file)
     buffer = _buffer_of(editor, file)
     if buffer is not None and buffer.modified:

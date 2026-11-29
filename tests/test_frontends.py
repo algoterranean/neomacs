@@ -201,12 +201,14 @@ def test_tui_in_a_pseudo_terminal(tmp_path: Path) -> None:
     proc = subprocess.Popen(
         [sys.executable, "-m", "neomacs", "--tui", str(path)],
         stdin=slave, stdout=slave, stderr=slave, start_new_session=True,
-        env={**os.environ, "TERM": "xterm-256color"},
+        env={**os.environ, "TERM": "xterm-256color", "NEOMACS_COLOURS": "256"},
     )  # fmt: skip
     os.close(slave)
     try:
         out = read_until(fd, "poem.txt")  # the modeline is drawn last
         assert "\x1b[?1049h" in out and "first line" in out and "second line" in out
+        # In a terminal of 256 colours: the nearest of them to the theme's, and no other kind.
+        assert "\x1b[0;38;5;188;48;5;234m" in out and "38;2;" not in out
         os.write(fd, b"\x1b[B\x1b[F")  # down, end
         os.write(fd, b" edited in a terminal")
         read_until(fd, "second line edited in a terminal")
@@ -215,7 +217,8 @@ def test_tui_in_a_pseudo_terminal(tmp_path: Path) -> None:
         os.write(fd, b"\x1bx")  # M-x: a prompt, with completion
         read_until(fd, "M-x")
         os.write(fd, b"buffer_st")
-        read_until(fd, "buffer_start")
+        listed = read_until(fd, "buffer_start")
+        assert "48;5;235m buffer_start" in listed  # a candidate, on the popup's ground
         os.write(fd, b"\r")
         read_until(fd, "L1 C0")
         os.write(fd, b"\x15" + b"3x")  # C-u 3 x
@@ -297,3 +300,113 @@ def test_a_frontend_that_cannot_get_the_lines_gives_up_and_the_engine_falls_back
         assert ui.cursors() == [(2, 0)]  # moved by logical line instead
         assert time.monotonic() - started < 2.0
         ui.client.notify("ui.detach")
+
+
+# -- colours in a terminal (doc/THEMES.md T17) --------------------------------
+
+
+def test_the_terminal_says_what_colours_it_has() -> None:
+    from neomacs.frontends.tui import colour_depth
+
+    assert colour_depth({"COLORTERM": "truecolor"}) == "truecolor"
+    assert colour_depth({"COLORTERM": "24bit"}) == "truecolor"
+    assert colour_depth({"TERM": "xterm-256color"}) == "256"
+    assert colour_depth({}) == "256"
+    # What the user says comes before what the terminal says.
+    assert colour_depth({"COLORTERM": "truecolor", "NEOMACS_COLOURS": "256"}) == "256"
+    assert colour_depth({"NEOMACS_COLOURS": "truecolor"}) == "truecolor"
+    assert colour_depth({"NEOMACS_COLOURS": "nonsense", "COLORTERM": "truecolor"}) == "truecolor"
+
+
+def test_the_nearest_of_256_colours() -> None:
+    from neomacs.frontends.tui import nearest_256
+
+    assert nearest_256(0, 0, 0) == 16 and nearest_256(255, 255, 255) == 231
+    assert nearest_256(255, 0, 0) == 196 and nearest_256(0, 0, 255) == 21
+    assert nearest_256(95, 135, 175) == 67  # a colour of the cube is itself
+    # A grey is one of the greys, which are finer than the cube's.
+    assert nearest_256(30, 30, 30) == 234 and nearest_256(128, 128, 128) == 244
+    assert nearest_256(212, 212, 212) == 188  # here the cube's (215) is the nearer
+    assert nearest_256(63, 63, 63) == 237  # Zenburn's ground
+    assert all(
+        16 <= nearest_256(r, g, b) <= 255 for r in (0, 77, 200) for g in (3, 140) for b in (9, 250)
+    )
+
+
+def test_sgr_in_256_colours() -> None:
+    base = {"fg": "#d4d4d4", "bg": "#1e1e1e"}
+    assert sgr({}, base, "256") == "\x1b[0;38;5;188;48;5;234m"
+    assert sgr({"fg": "#f00", "weight": "bold"}, base, "256") == "\x1b[0;38;5;196;48;5;234;1m"
+    assert sgr({"fg": "#f00"}, base) == "\x1b[0;38;2;255;0;0;48;2;30;30;30m"  # three digits too
+
+
+def test_the_selection_a_rows_face_and_a_gutter_mark_are_drawn(engine_path: Path) -> None:
+    from neomacs.testing.headless import HeadlessUI
+
+    with HeadlessUI(engine_path, rows=8, cols=40) as ui:
+        ui.eval(
+            f"_w = ed.frames[{ui.frame_id}].window; _b = ed.buffers.new('faces.txt'); "
+            "_b.insert(0, 'one two\\nthree\\nfour\\n'); _w.show(_b); ed.options.theme = 'dark'"
+        )
+        ui.keys("C-a", "S-<right>", "S-<right>", "S-<right>")
+        selection = ui.model.faces[ui.model.ui_faces["selection"]]
+        assert selection == {"bg": "#264f78"}
+        row = ui.compose()[0]
+        drawn = [(text, ui.face_attrs(face).get("bg")) for text, face in row]
+        # The line number in the gutter's face, then "one" on the selection's ground.
+        assert [text for text, _ in drawn[:10]] == list(" 1 one two")
+        assert [bg for _, bg in drawn[3:6]] == ["#264f78"] * 3
+        assert [bg for _, bg in drawn[6:10]] == ["#1e1e1e"] * 4  # the default face's
+        assert ui.face_attrs(row[1][1]) == ui.model.faces[ui.model.ui_faces["gutter"]]
+        # An empty line that is selected shows it: the end of a line is a cell.
+        ui.eval("_b.insert(_b.line_end(1), '\\n'); ed.update_frames()")
+        ui.keys("C-a", "S-<down>", "S-<down>")
+        ui.idle()
+        first, blank, after = (
+            [(text, ui.face_attrs(face).get("bg")) for text, face in line]
+            for line in ui.compose()[:3]
+        )
+        assert first[10] == (" ", "#264f78") and first[11][1] == "#1e1e1e"  # after "one two"
+        assert blank[3] == (" ", "#264f78") and blank[4][1] == "#1e1e1e"
+        assert after[3] == ("t", "#1e1e1e")  # the cursor's line, not selected
+        ui.eval("_b.delete(_b.line_end(1), _b.line_end(1) + 1); ed.update_frames()")
+        ui.keys("C-a")
+        # A row of a diff: its face is under the text and runs to the edge of
+        # the window, and the mark in the gutter is in its own face.
+        ui.eval(
+            "ed.options.gutter_columns = ['signs', 'numbers']\n"
+            "_b.layer('test').add(_b.line_start(2), _b.line_end(2), line={'face': 'diff-added'},"
+            " gutter={'column': 'signs', 'text': '+', 'face': 'added'})\ned.update_frames()"
+        )
+        ui.idle()
+        row = ui.compose()[1]
+        texts = "".join(text for text, _ in row)
+        assert texts.rstrip() == "+  2 three"
+        assert ui.face_attrs(row[0][1]) == {"fg": "#73c991"}
+        at = texts.index("three")
+        assert all(ui.face_attrs(face).get("bg") == "#203a26" for _, face in row[at:])
+        assert ui.face_attrs(ui.compose()[2][at][1]).get("bg") != "#203a26"
+        ui.eval("ed.options.gutter_columns = ['numbers']; _b.layer('test').clear()")
+        ui.client.notify("ui.detach")
+
+
+def test_faces_laid_over_one_another() -> None:
+    from neomacs.frontends.session import Session
+
+    session = Session.__new__(Session)
+    session._combined, session._parts = {}, {}  # pyright: ignore[reportPrivateUsage]
+
+    class Model:
+        faces = {
+            0: {"fg": "#000000"},
+            1: {"bg": "#111111"},
+            2: {"fg": "#222222"},
+            3: {"bg": "#333333"},
+        }
+
+    session.model = Model()  # type: ignore[assignment]
+    assert session.combine(0, 2, 0) == 2 and session.combine(0, 0) == 0
+    both = session.combine(1, 2, 3)
+    assert both < -99 and session.combine(1, 2, 3) == both and session.combine(1, 2) != both
+    assert session.face_attrs(both) == {"bg": "#333333", "fg": "#222222"}
+    assert session.face_attrs(2) == {"fg": "#222222"}

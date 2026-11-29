@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any, cast
 from neomacs import commands as commands_module
 from neomacs import modes as modes_module
 from neomacs import paths
+from neomacs.display import themes as themes_module
 from neomacs.errors import NeomacsError
 from neomacs.ext.wheel import normalize
 from neomacs.keymap import global_map
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
 
 GROUP = "neomacs.extensions"
 DECLARATIONS = "neomacs_extension.toml"
-INDEX_FORMAT = 1
+INDEX_FORMAT = 2
 USER_PACKAGE = "neomacs_user"
 
 
@@ -52,6 +53,9 @@ class Extension:
     commands: list[list[str]] = field(default_factory=list[list[str]])
     modes: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     requires_restart: bool = False
+    # The directory of theme files it declares (doc/THEMES.md 6), or "".
+    themes: str = ""
+    themes_error: str = ""  # why what it declared as that directory is not looked in
     needs: list[str] = field(default_factory=list[str])  # distributions it depends on
     # "known" (declared, not loaded), "loaded", "disabled", "failed", or
     # "restart" (changed on disk in a way a running editor cannot take up).
@@ -66,6 +70,10 @@ class Extension:
     @property
     def stub_owner(self) -> str:
         return f"autoload:{self.name}"
+
+    @property
+    def themes_owner(self) -> str:
+        return f"themes:{self.name}"
 
 
 def _gil_enabled() -> bool:
@@ -87,7 +95,7 @@ def _declarations(module: str) -> dict[str, Any]:
         file = Path(location) / DECLARATIONS
         if file.is_file():
             try:
-                return tomllib.loads(file.read_text(encoding="utf-8"))
+                return tomllib.loads(file.read_text(encoding="utf-8")) | {"_directory": location}
             except OSError, UnicodeDecodeError, tomllib.TOMLDecodeError:
                 return {"_error": f"{file} could not be read"}
     return {}
@@ -98,6 +106,14 @@ def _declared(extension: Extension, declared: dict[str, Any]) -> None:
         extension.error = str(declared["_error"])
         return
     extension.requires_restart = bool(declared.get("requires_restart", False))
+    themes = declared.get("themes")
+    if isinstance(themes, str) and themes:
+        # A directory inside the package, and nowhere else.
+        inside = Path(themes)
+        if inside.is_absolute() or ".." in inside.parts:
+            extension.themes_error = f"themes = {themes!r} is not a directory inside the package"
+        else:
+            extension.themes = str(Path(str(declared.get("_directory", ""))) / inside)
     autoload = declared.get("autoload", {})
     if not isinstance(autoload, dict):
         return
@@ -269,11 +285,21 @@ class Extensions:
 
     def make_available(self, extension: Extension) -> None:
         """Register stand-ins for what EXTENSION declares, or import it if it declares nothing."""
+        self._themes(extension)
         if extension.lazy:
             self._stubs(extension)
             extension.state = "known"
         else:
             self.load(extension)
+
+    def _themes(self, extension: Extension) -> None:
+        """EXTENSION's themes can be chosen, whether or not it has been imported."""
+        if extension.themes:
+            themes_module.add_directory(Path(extension.themes), extension.themes_owner)
+        if extension.themes_error:
+            problem = f"extension {extension.name}: {extension.themes_error}"
+            if problem not in self.editor.startup_problems:
+                self.editor.startup_problems.append(problem)
 
     def _stubs(self, extension: Extension) -> None:
         owner = extension.stub_owner
@@ -385,7 +411,7 @@ class Extensions:
 
     def _discard(self, extension: Extension) -> None:
         """Release everything EXTENSION's modules registered, and forget the modules."""
-        for owner in (*self._owners(extension), extension.stub_owner):
+        for owner in (*self._owners(extension), extension.stub_owner, extension.themes_owner):
             ownership.release(owner)
         for module in self._owners(extension):
             if sys.modules.pop(module, None) is None:
@@ -444,6 +470,7 @@ class Extensions:
         extension = self.get(name)
         if extension.state == "loaded":
             return extension
+        self._themes(extension)
         if extension.kind == "file":
             await self.load_file(extension)
         else:
@@ -542,12 +569,18 @@ class Extensions:
                 done.append(f"added {name} {new.version}")
                 continue
             replaced = normalize(new.distribution) in changed or old.version != new.version
-            declared = old.commands != new.commands or old.modes != new.modes
+            declared = (
+                old.commands != new.commands or old.modes != new.modes or old.themes != new.themes
+            )
             uses = sorted(libraries & set(new.needs))
             if not (replaced or declared or uses):
                 continue
             new.state, new.gil, new.error = old.state, old.gil, old.error
             self.known[name] = new
+            if old.themes != new.themes and old.state != "disabled":
+                # Its themes are where the new version says, loaded or not.
+                ownership.release(old.themes_owner)
+                self._themes(new)
             if old.state == "known":
                 ownership.release(old.stub_owner)
                 self.make_available(new)

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { display, inScope, notes, search, type SettingEntry, type SettingsScope, shown } from "../src/renderer/settings.ts";
+import { choiceGroups, display, inScope, notes, search, type SettingEntry, type SettingsScope, shown } from "../src/renderer/settings.ts";
 
 const entry = (name: string, more: Partial<SettingEntry> = {}): SettingEntry => ({
   name,
@@ -73,4 +73,22 @@ test("what else sets a value is said", () => {
   assert.deepEqual(notes({ ...tab, code: 5 }, "user", scopes), ["Set by init.py to 5, which is the value in force."]);
   assert.equal(display("plain"), "plain");
   assert.equal(display(["a", 1]), '["a",1]');
+});
+
+test("a drop-down lists its choices under their headings", () => {
+  // (doc/THEMES.md 7: themes by family, each saying dark or light.)
+  const themed: SettingEntry = {
+    ...entry("theme", { kind: "choice", default: "dark", group: "Appearance", doc: "The theme." }),
+    choices: ["solarized-dark", "dark", "solarized-light", "light"],
+    choices_shown: [["solarized-dark (dark)", "Solarized"], ["dark (dark)", "Neomacs"], ["solarized-light (light)", "Solarized"], ["light (light)", "Neomacs"]],
+  };
+  assert.deepEqual(choiceGroups(themed, "dark"), [
+    { heading: "Solarized", items: [{ value: "solarized-dark", label: "solarized-dark (dark)" }, { value: "solarized-light", label: "solarized-light (light)" }] },
+    { heading: "Neomacs", items: [{ value: "dark", label: "dark (dark)" }, { value: "light", label: "light (light)" }] },
+  ]);
+  // One the file names and that is not there (yet) is still shown, under no heading.
+  assert.deepEqual(choiceGroups(themed, "mine").at(-1), { heading: "", items: [{ value: "mine", label: "mine" }] });
+  // Choices that say no more than their values are under no heading, as before.
+  const plain: SettingEntry = { ...entry("line_numbers", { kind: "choice", default: "absolute" }), choices: ["off", "absolute"] };
+  assert.deepEqual(choiceGroups(plain, "off"), [{ heading: "", items: [{ value: "off", label: "off" }, { value: "absolute", label: "absolute" }] }]);
 });

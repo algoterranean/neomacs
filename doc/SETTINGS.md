@@ -63,7 +63,10 @@ Option(
 ```
 
 - `choices`: the values it may have, or a function that returns them (the
-  themes there are now).
+  themes there are now). With `strict=False` another value is not refused:
+  the choices are what is offered. `choice_info` gives each choice what it
+  is called and a heading, and the drop-down then lists the choices under
+  their headings (`choices_shown` in the description; `doc/THEMES.md` 7).
 - `minimum`, `maximum`: for a number.
 - `group`: the heading it is listed under. One an extension declares
   without a group is under "Extensions".

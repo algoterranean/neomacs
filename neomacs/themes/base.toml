@@ -1,0 +1,164 @@
+# The theme every other extends (doc/THEMES.md T5).  It is not offered.
+#
+# It names the standard palette, and gives every face in terms of it.  The
+# faces here are the faces a theme is expected to set: one added here is at
+# once expected of every theme, checked for every theme, and has a value in
+# every theme.
+
+[theme]
+title = "Base"
+abstract = true
+
+[source]
+licence = "MIT"
+
+# The colours a theme does not give.  `bg` and `fg` it must give.
+[palette]
+accent = "blue"
+"accent-fg" = "contrast(accent)"
+"bg-alt" = "blend(fg, bg, 0.04)"
+"bg-raised" = "blend(fg, bg, 0.10)"
+"bg-hover" = "blend(fg, bg, 0.08)"
+"bg-selected" = "blend(accent, bg, 0.35)"
+"fg-dim" = "blend(fg, bg, 0.65)"
+"fg-faint" = "blend(fg, bg, 0.40)"
+border = "blend(fg, bg, 0.25)"
+divider = "blend(fg, bg, 0.15)"
+cursor = "fg"
+error = "red"
+warning = "yellow"
+success = "green"
+info = "blue"
+"diff-added-bg" = "blend(green, bg, 0.20)"
+"diff-removed-bg" = "blend(red, bg, 0.20)"
+"diff-changed-bg" = "blend(yellow, bg, 0.20)"
+"match-bg" = "blend(yellow, bg, 0.30)"
+shadow = "#000000"
+
+[palette-dark]
+red = "#f44747"
+orange = "#f0a030"
+yellow = "#cca700"
+green = "#73c991"
+cyan = "#4ec9b0"
+blue = "#569cd6"
+magenta = "#c586c0"
+
+[palette-light]
+red = "#cf222e"
+orange = "#bc4c00"
+yellow = "#9a6700"
+green = "#1a7f37"
+cyan = "#0e7490"
+blue = "#0550ae"
+magenta = "#a626a4"
+
+# Faces whose colour is a line or a fill, and not text to be read.  They are
+# neither repaired nor held to a contrast.
+[check]
+not-text = [
+    "accent", "chrome-border", "divider", "scrollbar", "shadow", "hover",
+    "list-selected", "media-backdrop",
+]
+
+[faces]
+# -- text (THEMES 5.1) --
+default = { fg = "fg", bg = "bg" }
+cursor = { fg = "bg", bg = "cursor" }
+selection = { bg = "bg-selected" }
+gutter = { fg = "fg-faint" }
+placeholder = { fg = "fg-faint" }
+match = { bg = "match-bg" }
+"match-current" = { fg = "bg", bg = "yellow" }
+"bracket-match" = { bg = "bg-raised", weight = "bold" }
+error = { fg = "error" }
+warning = { fg = "warning" }
+added = { fg = "success" }
+info = { fg = "fg" }
+link = { fg = "accent", underline = true }
+dim = { fg = "fg-dim" }
+breakpoint = { fg = "error" }
+"debug-line" = { bg = "diff-changed-bg" }
+"diff-added" = { bg = "diff-added-bg" }
+"diff-removed" = { bg = "diff-removed-bg" }
+"diff-changed" = { bg = "diff-changed-bg" }
+
+# -- syntax (5.2) --
+keyword = { fg = "magenta" }
+string = { fg = "green" }
+comment = { fg = "fg-dim", slant = "italic" }
+function = { fg = "blue" }
+type = { fg = "cyan" }
+number = { fg = "orange" }
+constant = { fg = "orange" }
+decorator = { fg = "yellow" }
+variable = {}
+builtin = "constant"
+preprocessor = "keyword"
+operator = {}
+punctuation = {}
+property = "variable"
+attribute = "variable"
+tag = "keyword"
+heading = { fg = "magenta", weight = "bold" }
+"comment.doc" = "comment"
+"string.escape" = "constant"
+"string.regexp" = "string"
+
+# -- the modeline (5.3) --
+modeline = { fg = "bg", bg = "fg-dim" }
+"modeline-bar" = { fg = "fg", bg = "bg-raised" }
+"modeline-name" = { fg = "fg", weight = "bold" }
+"modeline-dim" = { fg = "fg-dim" }
+"modeline-modified" = { fg = "warning" }
+"modeline-alert" = { fg = "orange", weight = "bold" }
+
+# -- the workbench (5.4) --
+metabar = { fg = "fg", bg = "bg-raised" }
+sidebar = { fg = "fg", bg = "bg-alt" }
+"sidebar-heading" = { fg = "fg-dim" }
+statusbar = { fg = "fg", bg = "bg-raised" }
+tabbar = { fg = "fg-dim", bg = "bg-alt" }
+tab = { fg = "fg-dim", bg = "bg-alt" }
+"tab-active" = { fg = "fg", bg = "bg", weight = "bold" }
+hover = { bg = "bg-hover" }
+"list-selected" = { bg = "bg-selected" }
+input = { fg = "fg", bg = "bg-raised" }
+button = { fg = "accent-fg", bg = "accent" }
+accent = { fg = "accent" }
+"chrome-border" = { fg = "border" }
+divider = { fg = "divider" }
+scrollbar = { fg = "border" }
+"git-modified" = { fg = "warning" }
+"git-staged" = { fg = "success" }
+"git-untracked" = { fg = "success" }
+"git-conflicted" = { fg = "error" }
+"git-deleted" = { fg = "error" }
+"git-renamed" = { fg = "warning" }
+"git-ignored" = { fg = "fg-faint" }
+# The pieces of a line of the git panel (WORKSPACE 5.5).
+"git-heading" = { fg = "fg", weight = "bold" }
+"git-hash" = { fg = "yellow" }
+"git-branch-local" = { fg = "blue" }
+"git-branch-remote" = { fg = "magenta" }
+"git-branch-current" = { fg = "blue" }
+"git-tag" = { fg = "orange" }
+"hue-red" = { fg = "red" }
+"hue-orange" = { fg = "orange" }
+"hue-yellow" = { fg = "yellow" }
+"hue-green" = { fg = "green" }
+"hue-cyan" = { fg = "cyan" }
+"hue-blue" = { fg = "blue" }
+"hue-magenta" = { fg = "magenta" }
+"hue-grey" = { fg = "fg-dim" }
+
+# -- prompts, popups and notices (5.5) --
+popup = { fg = "fg", bg = "bg-alt" }
+"popup-selected" = { bg = "bg-selected" }
+"popup-note" = { fg = "fg-dim" }
+prompt = { fg = "accent", weight = "bold" }
+toast = { fg = "fg", bg = "bg-raised" }
+shadow = { fg = "shadow" }
+
+# -- the media view (5.6) --
+"media-backdrop" = { bg = "bg-alt" }

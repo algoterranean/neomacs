@@ -8,29 +8,58 @@ import { colour } from "./faces.ts";
 import type { FaceAttrs } from "./model.ts";
 
 // Custom property -> [the face it comes from, which of its colours].  The
-// face "default" is face 0.
+// face "default" is face 0.  The faces are those of doc/THEMES.md 5; the
+// stylesheet has no colour of its own, so every one it uses is here.
 const SOURCES: [string, string, "fg" | "bg"][] = [
   ["--nm-bg", "default", "bg"],
   ["--nm-fg", "default", "fg"],
+  ["--nm-dim", "dim", "fg"],
+  ["--nm-placeholder", "placeholder", "fg"],
+  ["--nm-link", "link", "fg"],
+  ["--nm-info", "info", "fg"],
+  ["--nm-error", "error", "fg"],
+  ["--nm-warning", "warning", "fg"],
+  ["--nm-added", "added", "fg"],
   ["--nm-surface", "popup", "bg"],
   ["--nm-surface-fg", "popup", "fg"],
   ["--nm-selected", "popup-selected", "bg"],
+  ["--nm-popup-note", "popup-note", "fg"],
+  ["--nm-prompt", "prompt", "fg"],
   ["--nm-raised", "toast", "bg"],
+  ["--nm-raised-fg", "toast", "fg"],
+  ["--nm-shadow", "shadow", "fg"],
   ["--nm-border", "chrome-border", "fg"],
   ["--nm-divider", "divider", "fg"],
   ["--nm-accent", "accent", "fg"],
   ["--nm-scroll", "scrollbar", "fg"],
-  ["--nm-error", "error", "fg"],
-  ["--nm-warning", "warning", "fg"],
-  ["--nm-added", "added", "fg"],
+  ["--nm-hover", "hover", "bg"],
+  ["--nm-list-selected", "list-selected", "bg"],
+  ["--nm-input", "input", "bg"],
+  ["--nm-input-fg", "input", "fg"],
+  ["--nm-button", "button", "bg"],
+  ["--nm-button-fg", "button", "fg"],
   ["--nm-modeline", "modeline-bar", "bg"],
   ["--nm-modeline-fg", "modeline-bar", "fg"],
   ["--nm-meta", "metabar", "bg"],
   ["--nm-meta-fg", "metabar", "fg"],
   ["--nm-sidebar", "sidebar", "bg"],
   ["--nm-sidebar-fg", "sidebar", "fg"],
+  ["--nm-sidebar-heading", "sidebar-heading", "fg"],
   ["--nm-status", "statusbar", "bg"],
   ["--nm-status-fg", "statusbar", "fg"],
+  ["--nm-tabbar", "tabbar", "bg"],
+  ["--nm-tabbar-fg", "tabbar", "fg"],
+  ["--nm-tab", "tab", "bg"],
+  ["--nm-tab-fg", "tab", "fg"],
+  ["--nm-tab-active", "tab-active", "bg"],
+  ["--nm-tab-active-fg", "tab-active", "fg"],
+  ["--nm-git-modified", "git-modified", "fg"],
+  ["--nm-git-staged", "git-staged", "fg"],
+  ["--nm-git-untracked", "git-untracked", "fg"],
+  ["--nm-git-conflicted", "git-conflicted", "fg"],
+  ["--nm-git-deleted", "git-deleted", "fg"],
+  ["--nm-git-renamed", "git-renamed", "fg"],
+  ["--nm-git-ignored", "git-ignored", "fg"],
   // The pieces of a line of the git panel (WORKSPACE 5.5).
   ["--nm-git-heading", "git-heading", "fg"],
   ["--nm-git-hash", "git-hash", "fg"],
@@ -38,6 +67,21 @@ const SOURCES: [string, string, "fg" | "bg"][] = [
   ["--nm-git-remote", "git-branch-remote", "fg"],
   ["--nm-git-current", "git-branch-current", "fg"],
   ["--nm-git-tag", "git-tag", "fg"],
+  ["--nm-hue-red", "hue-red", "fg"],
+  ["--nm-hue-orange", "hue-orange", "fg"],
+  ["--nm-hue-yellow", "hue-yellow", "fg"],
+  ["--nm-hue-green", "hue-green", "fg"],
+  ["--nm-hue-cyan", "hue-cyan", "fg"],
+  ["--nm-hue-blue", "hue-blue", "fg"],
+  ["--nm-hue-magenta", "hue-magenta", "fg"],
+  ["--nm-hue-grey", "hue-grey", "fg"],
+  ["--nm-media-backdrop", "media-backdrop", "bg"],
+];
+
+// Custom property -> the face whose weight it is, where a face may be bold.
+const WEIGHTS: [string, string][] = [
+  ["--nm-prompt-weight", "prompt"],
+  ["--nm-tab-active-weight", "tab-active"],
 ];
 
 /** Whether a colour is nearer white than black.  Only #rgb and #rrggbb are judged. */
@@ -58,13 +102,17 @@ export function themeVariables(faces: Map<number, FaceAttrs>, uiFaces: Record<st
     const value = colour(faces.get(id)?.[which]);
     if (value) out[property] = value;
   }
+  for (const [property, face] of WEIGHTS) {
+    const weight = faces.get(uiFaces[face] ?? -1)?.weight;
+    if (weight === "bold" || weight === "normal") out[property] = weight;
+  }
   const background = out["--nm-bg"];
   if (background) out["color-scheme"] = isLight(background) ? "light" : "dark";
   return out;
 }
 
 export function applyTheme(target: HTMLElement, variables: Record<string, string>): void {
-  for (const [property] of SOURCES) {
+  for (const [property] of [...SOURCES, ...WEIGHTS]) {
     const value = variables[property];
     if (value) target.style.setProperty(property, value);
     else target.style.removeProperty(property);

@@ -190,6 +190,7 @@ timestamp, to a file for debugging.
 | `input.drop(paths, win, line, offset)` | notification | Files were dropped on a view. Handled by the `drop` command. |
 | `input.focus(gained)` | notification | Focus change. |
 | `input.interrupt()` | notification | Out-of-band cancel, handled on the reader thread. |
+| `ui.appearance(which)` | notification | The system the frontend is on is set to `"dark"` or `"light"`. Sent after attaching and when it changes, for a theme that follows the system (`doc/THEMES.md` T15). A frontend that cannot tell sends nothing. |
 
 ### 4.3 Engine to client: redraw
 
@@ -221,7 +222,7 @@ decides how it looks on screen.
 | `["message", runs, kind]` | A transient message for the user. `kind` is `info`, `warning`, `error`, or `keys` for a pending key sequence or prefix argument. The UI chooses where to show it. |
 | `["title", text]`, `["bell"]`, `["busy", bool]` | Window title, alert, busy indicator. |
 | `["reset"]` | Discard everything held for this frame: faces, resources, layout, lines. First event of a full state sync (4.6). |
-| `["ui_faces", names]` | The face ids for what the frontend draws on its own account: `selection`, `cursor`, `gutter`, `placeholder`, `modeline`, and for what a graphical frontend draws around the text: `popup`, `popup-selected`, `toast`, `chrome-border`, `divider`, `accent`, `scrollbar`, `error`, `warning`. Sent on attach and when the theme changes. A frontend uses the ones it has a use for. |
+| `["ui_faces", names]` | The face ids for what the frontend draws on its own account: `selection`, `cursor`, `gutter`, `placeholder`, `modeline`, and for what a graphical frontend draws around the text: the regions of the workbench, tabs, lists, fields and buttons, the states of a file in git, popups and notices. The names are `UI_FACES` in `neomacs/display/faces.py`, and what each is for is in `doc/THEMES.md` 5. Sent on attach and when the theme changes. A frontend uses the ones it has a use for. |
 | `["flush", seq]` | End of batch. `seq` increases by one per batch, per frame. |
 
 A line is `[attrs, runs]`. `attrs` holds paragraph-level properties
@@ -1416,12 +1417,14 @@ defined by the active theme with the attributes listed in 4.3. The view
 builder resolves a merged face to an id and sends `face_define` the first
 time an id is used or when the theme changes.
 
-A theme is a name and the attributes of every named face. `dark` and `light`
-come with the editor. The `theme` option selects one, for every frame at
+A theme is a name and the attributes of every named face. It is a TOML
+file: a palette, and faces in terms of it (`doc/THEMES.md`). `dark` and
+`light` come with the editor, and a person's own go in `themes/` in the
+configuration directory. The `theme` option selects one, for every frame at
 once; `theme.select` asks for one by name. Changing it sends `face_define`
 for the ids in use and `ui_faces`, and no text: the lines a frontend holds
 refer to faces by id. `define_theme(name, faces, base="dark")` in
-`neomacs.display.faces` makes another, from an existing one and what
+`neomacs.display.faces` makes one in code, from an existing one and what
 differs. A face the user gave attributes with `ed.faces.define` keeps them
 whatever the theme.
 

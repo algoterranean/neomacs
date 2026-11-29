@@ -22,154 +22,91 @@ BASE: dict[str, Attrs] = {
     "underline": {"underline": True},
 }
 
-DARK: dict[str, Attrs] = {
-    "default": {"fg": "#d4d4d4", "bg": "#1e1e1e"},
-    "modeline": {"fg": "#1e1e1e", "bg": "#a8a8a8"},
-    # The modeline as a frontend that draws the workbench shows it: a bar
-    # like the status bar, each thing it says in a face of its own.
-    "modeline-bar": {"fg": "#b4b4b4", "bg": "#333334"},
-    "modeline-name": {"fg": "#e6e6e6", "weight": "bold"},
-    "modeline-dim": {"fg": "#8c8c8c"},
-    "modeline-modified": {"fg": "#cca700"},
-    "modeline-alert": {"fg": "#f0a030", "weight": "bold"},
-    "selection": {"bg": "#264f78"},
-    "cursor": {"fg": "#1e1e1e", "bg": "#d4d4d4"},
-    "gutter": {"fg": "#6e7681"},
-    "placeholder": {"fg": "#4b5563"},
-    "keyword": {"fg": "#c586c0"},
-    "string": {"fg": "#ce9178"},
-    "comment": {"fg": "#6a9955", "slant": "italic"},
-    "function": {"fg": "#dcdcaa"},
-    "type": {"fg": "#4ec9b0"},
-    "number": {"fg": "#b5cea8"},
-    "constant": {"fg": "#569cd6"},
-    "decorator": {"fg": "#c8a35f"},
-    "match": {"bg": "#613214"},
-    "match-current": {"fg": "#1e1e1e", "bg": "#f8c555"},
-    "bracket-match": {"bg": "#3f4f5f", "weight": "bold"},
-    "tab-active": {"fg": "#ffffff", "bg": "#3c3c3c", "weight": "bold"},
-    "tab": {"fg": "#a0a0a0", "bg": "#2a2a2a"},
-    "border": {"fg": "#5a5a5a"},
-    "error": {"fg": "#f44747"},
-    "breakpoint": {"fg": "#f44747"},
-    "debug-line": {"bg": "#3a3d16"},
-    "warning": {"fg": "#cca700"},
-    "added": {"fg": "#73c991"},  # a file git has not seen, or has staged
-    # The rows of a diff (WORKSPACE 8).
-    "diff-added": {"bg": "#203a26"},
-    "diff-removed": {"bg": "#472424"},
-    "diff-changed": {"bg": "#3b3a1c"},
-    # What a graphical frontend draws around the text: lists and boxes that
-    # float over it, notices, the lines between things, what is picked out.
-    "popup": {"fg": "#d4d4d4", "bg": "#252526"},
-    "popup-selected": {"bg": "#094771"},
-    "toast": {"bg": "#3c3c3c"},
-    "chrome-border": {"fg": "#454545"},
-    "divider": {"fg": "#333333"},
-    "accent": {"fg": "#0e639c"},
-    "scrollbar": {"fg": "#4a4a4a"},
-    # The regions of the workbench (WORKSPACE 5).
-    "metabar": {"fg": "#cccccc", "bg": "#323233"},
-    "sidebar": {"fg": "#cccccc", "bg": "#252526"},
-    "statusbar": {"fg": "#c8c8c8", "bg": "#2d2d2d"},
-    # The pieces of a line of the git panel (WORKSPACE 5.5).
-    "git-heading": {"fg": "#e6e6e6", "weight": "bold"},
-    "git-hash": {"fg": "#d7ba7d"},
-    "git-branch-local": {"fg": "#6cb6d9"},
-    "git-branch-remote": {"fg": "#c49ac4"},
-    "git-branch-current": {"fg": "#6cb6d9"},
-    "git-tag": {"fg": "#e2c08d"},
-}
-
-LIGHT: dict[str, Attrs] = {
-    "default": {"fg": "#1f2328", "bg": "#ffffff"},
-    "modeline": {"fg": "#1f2328", "bg": "#d0d7de"},
-    "modeline-bar": {"fg": "#424a53", "bg": "#dfe3e8"},
-    "modeline-name": {"fg": "#1f2328", "weight": "bold"},
-    "modeline-dim": {"fg": "#6e7781"},
-    "modeline-modified": {"fg": "#9a6700"},
-    "modeline-alert": {"fg": "#bc4c00", "weight": "bold"},
-    "selection": {"bg": "#b6d7ff"},
-    "cursor": {"fg": "#ffffff", "bg": "#1f2328"},
-    "gutter": {"fg": "#8c959f"},
-    "placeholder": {"fg": "#afb8c1"},
-    "keyword": {"fg": "#a626a4"},
-    "string": {"fg": "#0a7d33"},
-    "comment": {"fg": "#6e7781", "slant": "italic"},
-    "function": {"fg": "#6f42c1"},
-    "type": {"fg": "#0e7490"},
-    "number": {"fg": "#0550ae"},
-    "constant": {"fg": "#0550ae"},
-    "decorator": {"fg": "#953800"},
-    "match": {"bg": "#fff3b0"},
-    "match-current": {"fg": "#1f2328", "bg": "#ffd33d"},
-    "bracket-match": {"bg": "#d0d7de", "weight": "bold"},
-    "tab-active": {"fg": "#1f2328", "bg": "#ffffff", "weight": "bold"},
-    "tab": {"fg": "#57606a", "bg": "#eaeef2"},
-    "border": {"fg": "#afb8c1"},
-    "error": {"fg": "#cf222e"},
-    "breakpoint": {"fg": "#cf222e"},
-    "debug-line": {"bg": "#fff8c5"},
-    "warning": {"fg": "#9a6700"},
-    "added": {"fg": "#1a7f37"},
-    "diff-added": {"bg": "#dafbe1"},
-    "diff-removed": {"bg": "#ffebe9"},
-    "diff-changed": {"bg": "#fff8c5"},
-    "popup": {"fg": "#1f2328", "bg": "#f6f8fa"},
-    "popup-selected": {"bg": "#b6d7ff"},
-    "toast": {"bg": "#eaeef2"},
-    "chrome-border": {"fg": "#d0d7de"},
-    "divider": {"fg": "#d8dee4"},
-    "accent": {"fg": "#0969da"},
-    "scrollbar": {"fg": "#c1c7cd"},
-    "metabar": {"fg": "#1f2328", "bg": "#dfe3e8"},
-    "sidebar": {"fg": "#1f2328", "bg": "#f3f4f6"},
-    "statusbar": {"fg": "#1f2328", "bg": "#e6e9ed"},
-    "git-heading": {"fg": "#1f2328", "weight": "bold"},
-    "git-hash": {"fg": "#7d5a00"},
-    "git-branch-local": {"fg": "#0969da"},
-    "git-branch-remote": {"fg": "#8250df"},
-    "git-branch-current": {"fg": "#0969da"},
-    "git-tag": {"fg": "#9a6700"},
-}
-
-# Every theme, by name.  Evaluating this module again must not lose the ones
-# other modules defined.
-themes: dict[str, dict[str, Attrs]] = globals().get("themes", {})
-themes.setdefault("dark", DARK)
-themes.setdefault("light", LIGHT)
+# The themes made in code, by name: what `define_theme` was given, as a
+# `themes.Raw`.  The ones that are files are found by `neomacs.display.themes`.
+# Evaluating this module again must not lose them.
+themes: dict[str, Any] = globals().get("themes", {})
 DEFAULT_THEME = "dark"
 
-# Faces the frontend draws with on its own account, sent as `ui_faces`.
+# Faces the frontend draws with on its own account, sent as `ui_faces`
+# (doc/THEMES.md 5.7): the text's own, then what is around it.
 UI_FACES = (
-    "selection", "cursor", "gutter", "placeholder", "modeline", "modeline-bar",
-    "popup", "popup-selected", "toast", "chrome-border", "divider", "accent", "scrollbar",
-    "error", "warning", "added", "metabar", "sidebar", "statusbar",
+    "selection", "cursor", "gutter", "placeholder", "error", "warning", "added", "info",
+    "link", "dim",
+    "modeline", "modeline-bar",
+    "metabar", "sidebar", "sidebar-heading", "statusbar", "tabbar", "tab", "tab-active",
+    "hover", "list-selected", "input", "button", "accent", "chrome-border", "divider",
+    "scrollbar",
+    "git-modified", "git-staged", "git-untracked", "git-conflicted", "git-deleted",
+    "git-renamed", "git-ignored",
     "git-heading", "git-hash", "git-branch-local", "git-branch-remote", "git-branch-current",
     "git-tag",
+    "hue-red", "hue-orange", "hue-yellow", "hue-green", "hue-cyan", "hue-blue",
+    "hue-magenta", "hue-grey",
+    "popup", "popup-selected", "popup-note", "prompt", "toast", "shadow",
+    "media-backdrop",
 )  # fmt: skip
 
 
 @provisional("0.1")
-def define_theme(name: str, faces: dict[str, Attrs], *, base: str = "dark") -> None:
+def define_theme(
+    name: str,
+    faces: dict[str, Attrs],
+    *,
+    base: str = "dark",
+    appearance: str | None = None,
+    family: str | None = None,
+    title: str | None = None,
+) -> None:
     """Define the theme NAME: BASE's faces, with FACES over them.
 
-    A theme gives every named face its attributes.  Defining an existing name
-    again replaces it; an editor showing that theme takes it up when the
-    theme is next selected.
+    A theme gives every named face its attributes.  A colour may be written
+    as a theme file writes it (doc/THEMES.md 4): `#rrggbb`, a name from the
+    palette of BASE, or a function of colours.  APPEARANCE is "dark" or
+    "light", and is BASE's when it is left out; FAMILY is the heading NAME is
+    listed under.  Defining an existing name again replaces it; an editor
+    showing that theme takes it up at once.
     """
-    if base not in themes:
+    from neomacs.display import themes as themes_module
+    from neomacs.ownership import caller_module, ownership
+
+    if not themes_module.exists(base):
         raise KeyError(f"no theme called {base}")
-    merged = {face: dict(attrs) for face, attrs in themes[base].items()}
+    if appearance is not None and appearance not in themes_module.APPEARANCES:
+        raise ValueError(f'appearance must be "dark" or "light", not {appearance!r}')
     for face, attrs in faces.items():
         unknown = set(attrs) - ATTRIBUTES
         if unknown:
             raise ValueError(f"unknown face attributes in {face}: {sorted(unknown)}")
-        merged[face] = dict(attrs)
-    themes[name] = merged
-    from neomacs.ownership import caller_module, ownership
+    made = themes_module.Raw(
+        name=name,
+        origin="code",
+        title=title or name,
+        family=family or title or name,
+        appearance=appearance,
+        extends=base,
+        faces={face: dict(attrs) for face, attrs in faces.items()},
+        lenient=True,
+    )
+    if base == name:
+        # NAME over itself: what it is now, with FACES over that.  It cannot
+        # extend itself, so what it is now is written out: its palette, for
+        # FACES to name colours of, and every face as it was worked out.
+        now = themes_module.resolve(name)
+        made.extends = themes_module.ROOT
+        made.appearance = appearance or now.appearance
+        made.palette = dict(now.palette)
+        made.faces = {face: dict(attrs) for face, attrs in now.faces.items()} | made.faces
+        if title is None and family is None:
+            made.title, made.family = now.title, now.family
+    themes[name] = made
 
-    ownership.record(caller_module(), "theme", name, lambda: themes.pop(name, None))
+    def remove() -> None:
+        if themes.pop(name, None) is not None:
+            themes_module.invalidate()
+
+    ownership.record(caller_module(), "theme", name, remove)
+    themes_module.invalidate()
 
 
 @provisional("0.1")
@@ -182,6 +119,7 @@ class FaceTable:
 
     def __init__(self) -> None:
         self.theme = DEFAULT_THEME
+        self.appearance = "dark"  # of the theme whose faces these are
         # Faces defined with `define`.  They stay when the theme changes.
         self.own: dict[str, Attrs] = {}
         self.named: dict[str, Attrs] = {}
@@ -202,7 +140,16 @@ class FaceTable:
         self._changed()
 
     def _compose(self) -> None:
-        chosen = themes.get(self.theme) or themes[DEFAULT_THEME]
+        from neomacs.display import themes as themes_module
+
+        chosen: dict[str, Attrs] = {}
+        for name in (self.theme, "light" if self.appearance == "light" else DEFAULT_THEME):
+            try:
+                theme = themes_module.resolve(name)
+            except themes_module.ThemeError:
+                continue  # it was taken away, or its file is wrong
+            chosen, self.appearance = theme.faces, theme.appearance
+            break
         self.named = {name: dict(attrs) for name, attrs in (BASE | chosen | self.own).items()}
 
     def _changed(self) -> None:
@@ -215,11 +162,31 @@ class FaceTable:
         """Give every named face the attributes the theme NAME has for it.
         Faces defined with `define` keep what they were given.  Frames are
         sent the new attributes; no text is sent again."""
-        if name not in themes:
-            raise KeyError(f"no theme called {name}")
+        from neomacs.display import themes as themes_module
+
+        try:
+            themes_module.resolve(name)  # one that is wrong raises, and nothing changes
+        except themes_module.NoTheme:
+            raise KeyError(f"no theme called {name}") from None
         self.theme = name
         self._compose()
         self._changed()
+
+    def refresh(self) -> None:
+        """The theme in use may say something else now: take its faces again.
+        If it cannot be worked out now, ThemeError says why, and the faces
+        stay as they were; if it is no longer there, they are those of
+        `dark` or `light`, whichever it was."""
+        from neomacs.display import themes as themes_module
+
+        try:
+            themes_module.resolve(self.theme)
+        except themes_module.NoTheme:
+            pass
+        before = self.named
+        self._compose()
+        if self.named != before:
+            self._changed()
 
     @provisional("0.1")
     def id_for(self, names: tuple[str, ...] | str) -> int:

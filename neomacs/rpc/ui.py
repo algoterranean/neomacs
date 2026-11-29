@@ -193,6 +193,21 @@ def drop(conn: Connection, paths: list[str], view: int, line: int = 1, offset: i
     _input(conn, "drop", {"paths": paths, "view": view, "line": line, "offset": offset})
 
 
+@method("ui.appearance")
+def appearance(conn: Connection, which: str) -> None:
+    """The system the frontend is on is set to dark or to light (doc/THEMES.md T15).
+    Sent after attaching and when it changes; a frontend that cannot tell sends nothing."""
+    if which not in ("dark", "light"):
+        return
+    editor = conn.editor
+    if editor.system_appearance != which:
+        editor.system_appearance = which
+        from neomacs.hooks import system_appearance_changed
+
+        system_appearance_changed.run(which)
+        editor.update_frames()
+
+
 @method("input.focus")
 def focus(conn: Connection, gained: bool) -> None:
     """The frontend's window gained or lost focus."""

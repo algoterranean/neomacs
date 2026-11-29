@@ -1,0 +1,328 @@
+{
+ "dark": {
+  "accent": {
+   "fg": "#0e639c"
+  },
+  "added": {
+   "fg": "#73c991"
+  },
+  "bracket-match": {
+   "bg": "#3f4f5f",
+   "weight": "bold"
+  },
+  "breakpoint": {
+   "fg": "#f44747"
+  },
+  "chrome-border": {
+   "fg": "#454545"
+  },
+  "comment": {
+   "fg": "#6a9955",
+   "slant": "italic"
+  },
+  "constant": {
+   "fg": "#569cd6"
+  },
+  "cursor": {
+   "bg": "#d4d4d4",
+   "fg": "#1e1e1e"
+  },
+  "debug-line": {
+   "bg": "#3a3d16"
+  },
+  "decorator": {
+   "fg": "#c8a35f"
+  },
+  "default": {
+   "bg": "#1e1e1e",
+   "fg": "#d4d4d4"
+  },
+  "diff-added": {
+   "bg": "#203a26"
+  },
+  "diff-changed": {
+   "bg": "#3b3a1c"
+  },
+  "diff-removed": {
+   "bg": "#472424"
+  },
+  "divider": {
+   "fg": "#333333"
+  },
+  "error": {
+   "fg": "#f44747"
+  },
+  "function": {
+   "fg": "#dcdcaa"
+  },
+  "git-branch-current": {
+   "fg": "#6cb6d9"
+  },
+  "git-branch-local": {
+   "fg": "#6cb6d9"
+  },
+  "git-branch-remote": {
+   "fg": "#c49ac4"
+  },
+  "git-hash": {
+   "fg": "#d7ba7d"
+  },
+  "git-heading": {
+   "fg": "#e6e6e6",
+   "weight": "bold"
+  },
+  "git-tag": {
+   "fg": "#e2c08d"
+  },
+  "gutter": {
+   "fg": "#6e7681"
+  },
+  "keyword": {
+   "fg": "#c586c0"
+  },
+  "match": {
+   "bg": "#613214"
+  },
+  "match-current": {
+   "bg": "#f8c555",
+   "fg": "#1e1e1e"
+  },
+  "metabar": {
+   "bg": "#323233",
+   "fg": "#cccccc"
+  },
+  "modeline": {
+   "bg": "#a8a8a8",
+   "fg": "#1e1e1e"
+  },
+  "modeline-alert": {
+   "fg": "#f0a030",
+   "weight": "bold"
+  },
+  "modeline-bar": {
+   "bg": "#333334",
+   "fg": "#b4b4b4"
+  },
+  "modeline-dim": {
+   "fg": "#8c8c8c"
+  },
+  "modeline-modified": {
+   "fg": "#cca700"
+  },
+  "modeline-name": {
+   "fg": "#e6e6e6",
+   "weight": "bold"
+  },
+  "number": {
+   "fg": "#b5cea8"
+  },
+  "placeholder": {
+   "fg": "#4b5563"
+  },
+  "popup": {
+   "bg": "#252526",
+   "fg": "#d4d4d4"
+  },
+  "popup-selected": {
+   "bg": "#094771"
+  },
+  "scrollbar": {
+   "fg": "#4a4a4a"
+  },
+  "selection": {
+   "bg": "#264f78"
+  },
+  "sidebar": {
+   "bg": "#252526",
+   "fg": "#cccccc"
+  },
+  "statusbar": {
+   "bg": "#2d2d2d",
+   "fg": "#c8c8c8"
+  },
+  "string": {
+   "fg": "#ce9178"
+  },
+  "tab": {
+   "bg": "#2a2a2a",
+   "fg": "#a0a0a0"
+  },
+  "tab-active": {
+   "bg": "#3c3c3c",
+   "fg": "#ffffff",
+   "weight": "bold"
+  },
+  "toast": {
+   "bg": "#3c3c3c"
+  },
+  "type": {
+   "fg": "#4ec9b0"
+  },
+  "warning": {
+   "fg": "#cca700"
+  }
+ },
+ "light": {
+  "accent": {
+   "fg": "#0969da"
+  },
+  "added": {
+   "fg": "#1a7f37"
+  },
+  "bracket-match": {
+   "bg": "#d0d7de",
+   "weight": "bold"
+  },
+  "breakpoint": {
+   "fg": "#cf222e"
+  },
+  "chrome-border": {
+   "fg": "#d0d7de"
+  },
+  "comment": {
+   "fg": "#6e7781",
+   "slant": "italic"
+  },
+  "constant": {
+   "fg": "#0550ae"
+  },
+  "cursor": {
+   "bg": "#1f2328",
+   "fg": "#ffffff"
+  },
+  "debug-line": {
+   "bg": "#fff8c5"
+  },
+  "decorator": {
+   "fg": "#953800"
+  },
+  "default": {
+   "bg": "#ffffff",
+   "fg": "#1f2328"
+  },
+  "diff-added": {
+   "bg": "#dafbe1"
+  },
+  "diff-changed": {
+   "bg": "#fff8c5"
+  },
+  "diff-removed": {
+   "bg": "#ffebe9"
+  },
+  "divider": {
+   "fg": "#d8dee4"
+  },
+  "error": {
+   "fg": "#cf222e"
+  },
+  "function": {
+   "fg": "#6f42c1"
+  },
+  "git-branch-current": {
+   "fg": "#0969da"
+  },
+  "git-branch-local": {
+   "fg": "#0969da"
+  },
+  "git-branch-remote": {
+   "fg": "#8250df"
+  },
+  "git-hash": {
+   "fg": "#7d5a00"
+  },
+  "git-heading": {
+   "fg": "#1f2328",
+   "weight": "bold"
+  },
+  "git-tag": {
+   "fg": "#9a6700"
+  },
+  "gutter": {
+   "fg": "#8c959f"
+  },
+  "keyword": {
+   "fg": "#a626a4"
+  },
+  "match": {
+   "bg": "#fff3b0"
+  },
+  "match-current": {
+   "bg": "#ffd33d",
+   "fg": "#1f2328"
+  },
+  "metabar": {
+   "bg": "#dfe3e8",
+   "fg": "#1f2328"
+  },
+  "modeline": {
+   "bg": "#d0d7de",
+   "fg": "#1f2328"
+  },
+  "modeline-alert": {
+   "fg": "#bc4c00",
+   "weight": "bold"
+  },
+  "modeline-bar": {
+   "bg": "#dfe3e8",
+   "fg": "#424a53"
+  },
+  "modeline-dim": {
+   "fg": "#6e7781"
+  },
+  "modeline-modified": {
+   "fg": "#9a6700"
+  },
+  "modeline-name": {
+   "fg": "#1f2328",
+   "weight": "bold"
+  },
+  "number": {
+   "fg": "#0550ae"
+  },
+  "placeholder": {
+   "fg": "#afb8c1"
+  },
+  "popup": {
+   "bg": "#f6f8fa",
+   "fg": "#1f2328"
+  },
+  "popup-selected": {
+   "bg": "#b6d7ff"
+  },
+  "scrollbar": {
+   "fg": "#c1c7cd"
+  },
+  "selection": {
+   "bg": "#b6d7ff"
+  },
+  "sidebar": {
+   "bg": "#f3f4f6",
+   "fg": "#1f2328"
+  },
+  "statusbar": {
+   "bg": "#e6e9ed",
+   "fg": "#1f2328"
+  },
+  "string": {
+   "fg": "#0a7d33"
+  },
+  "tab": {
+   "bg": "#eaeef2",
+   "fg": "#57606a"
+  },
+  "tab-active": {
+   "bg": "#ffffff",
+   "fg": "#1f2328",
+   "weight": "bold"
+  },
+  "toast": {
+   "bg": "#eaeef2"
+  },
+  "type": {
+   "fg": "#0e7490"
+  },
+  "warning": {
+   "fg": "#9a6700"
+  }
+ }
+}

@@ -35,6 +35,8 @@ class Option:
         minimum: float | None = None,
         maximum: float | None = None,
         group: str = "",
+        strict: bool = True,
+        choice_info: Callable[[Any], tuple[str, str]] | None = None,
     ) -> None:
         self.name = name
         self.type = type
@@ -45,6 +47,13 @@ class Option:
         # set (doc/SETTINGS.md 3): the values it may have, or a function that
         # gives them; the least and the most a number may be; its heading.
         self.choices = choices
+        # Whether a value that is not one of the choices is refused.  Where it
+        # is not, the choices are what is offered and no more: the themes
+        # there are, to which another may be added later.
+        self.strict = strict
+        # For a choice: (what it is called where it is offered, the heading
+        # it is offered under), where that is more than the value itself.
+        self.choice_info = choice_info
         self.minimum = minimum
         self.maximum = maximum
         self.owner = caller_module()
@@ -69,7 +78,7 @@ class Option:
         if not ok:
             names = " or ".join(t.__name__ for t in types)
             raise TypeError(f"option {self.name} must be {names}, not {value!r}")
-        choices = self.allowed()
+        choices = self.allowed() if self.strict else None
         if choices is not None and value not in choices:
             said = ", ".join(str(choice) for choice in choices)
             raise ValueError(f"option {self.name} must be one of: {said}")

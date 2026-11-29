@@ -10,8 +10,8 @@ body {
   height: 100%;
   display: flex;
   flex-direction: column;
-  color: var(--nm-fg, #d4d4d4);
-  background: var(--nm-bg, #1e1e1e);
+  color: var(--nm-fg);
+  background: var(--nm-bg);
   font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
   font-size: 14px;
   line-height: 1.4;
@@ -91,9 +91,9 @@ body {
   box-sizing: border-box;
   white-space: pre;
   overflow: hidden;
-  background: var(--nm-modeline, #333334);
-  color: var(--nm-modeline-fg, #b4b4b4);
-  border-top: 1px solid var(--nm-divider, #333);
+  background: var(--nm-modeline);
+  color: var(--nm-modeline-fg);
+  border-top: 1px solid var(--nm-divider);
   font-family: system-ui, sans-serif;
   font-size: 0.9em;
   cursor: default;
@@ -172,8 +172,8 @@ body {
   /* Tall enough that the field in its middle has room above and below it. */
   height: 2.9em;
   padding: 0 0.6em;
-  background: var(--nm-meta, #323233);
-  color: var(--nm-meta-fg, #cccccc);
+  background: var(--nm-meta);
+  color: var(--nm-meta-fg);
   font-family: system-ui, sans-serif;
   font-size: 0.9em;
   cursor: default;
@@ -207,13 +207,14 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-color: var(--nm-border, #454545) !important;
-  background: color-mix(in srgb, var(--nm-meta-fg, #cccccc) 8%, transparent) !important;
+  border-color: var(--nm-border) !important;
+  color: var(--nm-input-fg) !important;
+  background: var(--nm-input) !important;
 }
 
 .nm-meta-centre:hover,
 .nm-meta-toggle:hover {
-  background: color-mix(in srgb, var(--nm-meta-fg, #cccccc) 16%, transparent) !important;
+  background: var(--nm-hover) !important;
 }
 
 .nm-meta-toggles {
@@ -267,8 +268,8 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--nm-sidebar, #252526);
-  color: var(--nm-sidebar-fg, #cccccc);
+  background: var(--nm-sidebar);
+  color: var(--nm-sidebar-fg);
   font-family: system-ui, sans-serif;
   font-size: 0.9em;
   cursor: default;
@@ -287,12 +288,12 @@ body {
   z-index: 5;
   cursor: col-resize;
   background: transparent;
-  border-left: 1px solid var(--nm-divider, #333);
+  border-left: 1px solid var(--nm-divider);
   box-sizing: border-box;
 }
 
 .nm-sidebar-resizer:hover {
-  background: var(--nm-accent, #0e639c);
+  background: var(--nm-accent);
 }
 
 .nm-sidebar-heading {
@@ -301,7 +302,7 @@ body {
   font-size: 0.8em;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  opacity: 0.7;
+  color: var(--nm-sidebar-heading);
 }
 
 .nm-project-list {
@@ -321,12 +322,12 @@ body {
 }
 
 .nm-project:hover {
-  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 10%, transparent);
+  background: var(--nm-hover);
 }
 
 .nm-project.nm-current {
-  background: var(--nm-selected, #094771);
-  border-left-color: var(--nm-accent, #0e639c);
+  background: var(--nm-list-selected);
+  border-left-color: var(--nm-accent);
 }
 
 /* A project's open buffers, under it. */
@@ -342,14 +343,14 @@ body {
 }
 
 .nm-project-buffer:hover {
-  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 10%, transparent);
+  background: var(--nm-hover);
   opacity: 1;
 }
 
 /* The one the window with the keyboard is showing. */
 .nm-project-buffer.nm-active {
   opacity: 1;
-  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 14%, transparent);
+  background: var(--nm-list-selected);
 }
 
 .nm-project-buffer-name {
@@ -372,22 +373,25 @@ body {
 }
 
 .nm-git-modified > .nm-buffer-name {
-  color: var(--nm-warning, #cca700);
+  color: var(--nm-git-modified);
 }
 
-.nm-git-staged > .nm-buffer-name,
+.nm-git-staged > .nm-buffer-name {
+  color: var(--nm-git-staged);
+}
+
 .nm-git-untracked > .nm-buffer-name {
-  color: var(--nm-added, #73c991);
+  color: var(--nm-git-untracked);
 }
 
 .nm-git-conflicted > .nm-buffer-name {
-  color: var(--nm-error, #f14c4c);
+  color: var(--nm-git-conflicted);
 }
 
 /* The dot of one that is not saved. */
 .nm-unsaved > .nm-project-unsaved,
 .nm-unsaved > .nm-tab-dot {
-  color: var(--nm-warning, #cca700);
+  color: var(--nm-warning);
 }
 
 .nm-project-unsaved {
@@ -435,12 +439,12 @@ body {
 }
 
 .nm-pane-tool:hover {
-  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 15%, transparent);
+  background: var(--nm-hover);
 }
 
 .nm-pane-hint {
   padding: 0.6em 0.9em;
-  opacity: 0.6;
+  color: var(--nm-dim);
   white-space: normal;
 }
 
@@ -462,17 +466,17 @@ body {
 }
 
 .nm-file:hover {
-  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 10%, transparent);
+  background: var(--nm-hover);
 }
 
 .nm-file.nm-selected {
-  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 16%, transparent);
+  background: var(--nm-hover);
 }
 
 /* The tree has the keyboard: the row the arrows are on stands out. */
 .nm-file-tree.nm-keyboard .nm-file.nm-selected {
-  background: var(--nm-selected, #094771);
-  outline: 1px solid var(--nm-accent, #0e639c);
+  background: var(--nm-list-selected);
+  outline: 1px solid var(--nm-accent);
   outline-offset: -1px;
 }
 
@@ -494,7 +498,7 @@ body {
 
 /* One with no colour of its own has the row's, a little quieter. */
 .nm-file-icon.nm-icon-plain {
-  color: color-mix(in srgb, currentColor 70%, transparent);
+  color: var(--nm-hue-grey);
 }
 
 .nm-file-name {
@@ -513,22 +517,30 @@ body {
 
 .nm-file.nm-git-modified .nm-file-name,
 .nm-file.nm-git-modified .nm-file-mark {
-  color: var(--nm-warning, #cca700);
+  color: var(--nm-git-modified);
 }
 
 .nm-file.nm-git-staged .nm-file-name,
-.nm-file.nm-git-staged .nm-file-mark,
+.nm-file.nm-git-staged .nm-file-mark {
+  color: var(--nm-git-staged);
+}
+
 .nm-file.nm-git-untracked .nm-file-name,
 .nm-file.nm-git-untracked .nm-file-mark {
-  color: var(--nm-added, #73c991);
+  color: var(--nm-git-untracked);
 }
 
 .nm-file.nm-git-conflicted .nm-file-name,
 .nm-file.nm-git-conflicted .nm-file-mark {
-  color: var(--nm-error, #f14c4c);
+  color: var(--nm-git-conflicted);
 }
 
+/* An ignored file: its name in the theme's colour for one, and its icon faint. */
 .nm-file.nm-file-ignored {
+  color: var(--nm-git-ignored);
+}
+
+.nm-file.nm-file-ignored .nm-file-icon {
   opacity: 0.5;
 }
 
@@ -576,13 +588,13 @@ body {
 }
 
 .nm-git-line:hover {
-  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 10%, transparent);
+  background: var(--nm-hover);
 }
 
 /* The panel has the keyboard: the line the keys are about stands out. */
 .nm-git-panel.nm-keyboard .nm-git-line.nm-point {
-  background: var(--nm-selected, #094771);
-  outline: 1px solid var(--nm-accent, #0e639c);
+  background: var(--nm-list-selected);
+  outline: 1px solid var(--nm-accent);
   outline-offset: -1px;
 }
 
@@ -594,7 +606,7 @@ body {
 }
 
 .nm-git-heading {
-  color: var(--nm-git-heading, inherit);
+  color: var(--nm-git-heading);
   font-weight: bold;
 }
 
@@ -609,25 +621,25 @@ body {
 }
 
 .nm-git-hash {
-  color: var(--nm-git-hash, #d7ba7d);
+  color: var(--nm-git-hash);
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   font-size: 0.95em;
 }
 
 .nm-git-ref-local {
-  color: var(--nm-git-local, #6cb6d9);
+  color: var(--nm-git-local);
 }
 
 /* The branch that is checked out has a box around it. */
 .nm-git-ref-current {
-  color: var(--nm-git-current, #6cb6d9);
+  color: var(--nm-git-current);
   border: 1px solid currentColor;
   padding: 0 0.15em;
 }
 
 .nm-git-ref-remote,
 .nm-git-ref-remote-head {
-  color: var(--nm-git-remote, #c49ac4);
+  color: var(--nm-git-remote);
 }
 
 /* The branch a remote's HEAD points at. */
@@ -636,7 +648,7 @@ body {
 }
 
 .nm-git-ref-tag {
-  color: var(--nm-git-tag, #e2c08d);
+  color: var(--nm-git-tag);
 }
 
 /* What has happened to a file, in a column before its path. */
@@ -646,20 +658,29 @@ body {
   opacity: 0.85;
 }
 
-.nm-git-is-modified .nm-git-state,
+.nm-git-is-modified .nm-git-state {
+  color: var(--nm-git-modified);
+}
+
 .nm-git-is-renamed .nm-git-state {
-  color: var(--nm-warning, #cca700);
+  color: var(--nm-git-renamed);
 }
 
 .nm-git-is-added .nm-git-state,
-.nm-git-is-copied .nm-git-state,
-.nm-git-is-untracked .nm-git-path {
-  color: var(--nm-added, #73c991);
+.nm-git-is-copied .nm-git-state {
+  color: var(--nm-git-staged);
 }
 
-.nm-git-is-deleted .nm-git-state,
+.nm-git-is-untracked .nm-git-path {
+  color: var(--nm-git-untracked);
+}
+
+.nm-git-is-deleted .nm-git-state {
+  color: var(--nm-git-deleted);
+}
+
 .nm-git-is-conflicted .nm-git-state {
-  color: var(--nm-error, #f14c4c);
+  color: var(--nm-git-conflicted);
 }
 
 .nm-git-is-deleted .nm-git-path {
@@ -677,7 +698,7 @@ body {
   align-items: center;
   gap: 0.1em;
   padding-left: 0.4em;
-  background: var(--nm-sidebar, #252526);
+  background: var(--nm-sidebar);
 }
 
 .nm-git-line:hover .nm-git-actions {
@@ -695,13 +716,13 @@ body {
 }
 
 .nm-git-action:hover {
-  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 20%, transparent);
+  background: var(--nm-hover);
 }
 
 .nm-pane-divider {
   flex: none;
   height: 1px;
-  background: var(--nm-divider, #333);
+  background: var(--nm-divider);
 }
 
 .nm-status-bar {
@@ -711,8 +732,8 @@ body {
   gap: 2ch;
   padding: 0 1ch;
   min-height: 1.6em;
-  background: var(--nm-status, #2d2d2d);
-  color: var(--nm-status-fg, #c8c8c8);
+  background: var(--nm-status);
+  color: var(--nm-status-fg);
   font-size: 0.9em;
   cursor: default;
 }
@@ -737,7 +758,7 @@ body {
 }
 
 .nm-status-button:hover {
-  background: color-mix(in srgb, var(--nm-status-fg, #c8c8c8) 16%, transparent);
+  background: var(--nm-hover);
 }
 
 /* With the status bar hidden, the strip is as it was before there was one:
@@ -768,11 +789,11 @@ body {
 }
 
 .nm-message[data-kind="error"] {
-  color: var(--nm-error, #f44747);
+  color: var(--nm-error);
 }
 
 .nm-message[data-kind="warning"] {
-  color: var(--nm-warning, #cca700);
+  color: var(--nm-warning);
 }
 
 .nm-toasts {
@@ -787,17 +808,17 @@ body {
 }
 
 .nm-toast {
-  color: var(--nm-surface-fg, inherit);
+  color: var(--nm-raised-fg);
   max-width: 60ch;
   padding: 0.4em 0.8em;
   border-radius: 4px;
-  background: var(--nm-raised, #3c3c3c);
-  border-left: 3px solid var(--nm-warning, #cca700);
+  background: var(--nm-raised);
+  border-left: 3px solid var(--nm-warning);
   white-space: pre-wrap;
 }
 
 .nm-toast-error {
-  border-left-color: var(--nm-error, #f44747);
+  border-left-color: var(--nm-error);
 }
 
 /* -- selections and cursors ----------------------------------------------- */
@@ -866,24 +887,24 @@ body {
 
 .nm-preedit {
   text-decoration: underline;
-  background: var(--nm-bg, #1e1e1e);
+  background: var(--nm-bg);
   white-space: pre;
 }
 
 /* -- the prompt palette ----------------------------------------------------- */
 
 .nm-palette {
-  color: var(--nm-surface-fg, inherit);
+  color: var(--nm-surface-fg);
   position: absolute;
   top: 12%;
   left: 50%;
   transform: translateX(-50%);
   width: min(720px, 86%);
   z-index: 20;
-  background: var(--nm-surface, #252526);
-  border: 1px solid var(--nm-border, #454545);
+  background: var(--nm-surface);
+  border: 1px solid var(--nm-border);
   border-radius: 6px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--nm-shadow) 50%, transparent);
   overflow: hidden;
 }
 
@@ -917,9 +938,9 @@ body {
   display: flex;
   min-width: 0;
   min-height: 0;
-  border-left: 1px solid var(--nm-border, #454545);
-  background: var(--nm-bg, #1e1e1e);
-  color: var(--nm-fg, #d4d4d4);
+  border-left: 1px solid var(--nm-border);
+  background: var(--nm-bg);
+  color: var(--nm-fg);
   padding: 0.4em 0 0 0.7em;
 }
 
@@ -941,7 +962,8 @@ body {
 .nm-palette-label {
   flex: none;
   white-space: pre;
-  opacity: 0.8;
+  color: var(--nm-prompt);
+  font-weight: var(--nm-prompt-weight, normal);
 }
 
 .nm-palette-input {
@@ -957,7 +979,7 @@ body {
 .nm-popup {
   max-height: 16em;
   overflow-y: auto;
-  border-top: 1px solid var(--nm-border, #454545);
+  border-top: 1px solid var(--nm-border);
 }
 
 .nm-popup-item {
@@ -969,11 +991,11 @@ body {
 }
 
 .nm-popup-item.nm-selected {
-  background: var(--nm-selected, #094771);
+  background: var(--nm-selected);
 }
 
 .nm-popup-note {
-  opacity: 0.6;
+  color: var(--nm-popup-note);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1020,7 +1042,7 @@ body {
 
 .nm-divider {
   flex: 0 0 5px;
-  background: var(--nm-divider, #333);
+  background: var(--nm-divider);
   z-index: 3;
 }
 
@@ -1034,7 +1056,7 @@ body {
 
 .nm-divider:hover,
 .nm-panel-grip:hover {
-  background: var(--nm-accent, #0e639c);
+  background: var(--nm-accent);
 }
 
 .nm-panel {
@@ -1044,23 +1066,23 @@ body {
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
-  background: var(--nm-bg, #1e1e1e);
+  background: var(--nm-bg);
 }
 
 .nm-panel-bottom {
-  border-top: 1px solid var(--nm-border, #454545);
+  border-top: 1px solid var(--nm-border);
 }
 
 .nm-panel-top {
-  border-bottom: 1px solid var(--nm-border, #454545);
+  border-bottom: 1px solid var(--nm-border);
 }
 
 .nm-panel-left {
-  border-right: 1px solid var(--nm-border, #454545);
+  border-right: 1px solid var(--nm-border);
 }
 
 .nm-panel-right {
-  border-left: 1px solid var(--nm-border, #454545);
+  border-left: 1px solid var(--nm-border);
 }
 
 .nm-panel-body {
@@ -1112,11 +1134,11 @@ body {
 }
 
 .nm-tabs {
-  color: var(--nm-surface-fg, inherit);
+  color: var(--nm-tabbar-fg);
   flex: none;
   display: flex;
   align-items: stretch;
-  background: var(--nm-surface, #252526);
+  background: var(--nm-tabbar);
   white-space: pre;
   overflow: hidden;
   cursor: default;
@@ -1127,13 +1149,15 @@ body {
   align-items: center;
   gap: 1ch;
   padding: 0.1em 1ch;
-  opacity: 0.65;
-  border-right: 1px solid var(--nm-bg, #1e1e1e);
+  color: var(--nm-tab-fg);
+  background: var(--nm-tab);
+  border-right: 1px solid var(--nm-divider);
 }
 
 .nm-tab-active {
-  opacity: 1;
-  background: var(--nm-bg, #1e1e1e);
+  color: var(--nm-tab-active-fg);
+  background: var(--nm-tab-active);
+  font-weight: var(--nm-tab-active-weight, normal);
 }
 
 .nm-tab-close,
@@ -1146,7 +1170,7 @@ body {
 .nm-tab-close:hover,
 .nm-tab-tool:hover {
   opacity: 1;
-  background: var(--nm-border, #454545);
+  background: var(--nm-border);
 }
 
 /* A window's tabs (WORKSPACE 7): more than fit can be scrolled along. */
@@ -1156,8 +1180,7 @@ body {
   /* The face of the project sidebar, whose rows these tabs are the same list as. */
   font-family: system-ui, sans-serif;
   font-size: calc(0.9em * 0.95);
-  color: var(--nm-sidebar-fg, #cccccc);
-  border-bottom: 1px solid var(--nm-border, #454545);
+  border-bottom: 1px solid var(--nm-border);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1177,19 +1200,14 @@ body {
   padding: 0.3em 1ch;
   cursor: default;
   border-top: 2px solid transparent;
-  opacity: 0.8; /* as a row of the project sidebar that is not the one showing */
-}
-
-.nm-window-tabs .nm-tab.nm-tab-active {
-  opacity: 1;
 }
 
 .nm-window-tabs .nm-tab-active {
-  border-top-color: var(--nm-accent, #007acc);
+  border-top-color: var(--nm-accent);
 }
 
-.nm-window-tabs .nm-tab:hover {
-  opacity: 1;
+.nm-window-tabs .nm-tab:hover:not(.nm-tab-active) {
+  color: var(--nm-tab-active-fg);
 }
 
 .nm-window-tabs .nm-tab.nm-dragging {
@@ -1237,16 +1255,16 @@ body {
   position: absolute;
   pointer-events: auto;
   min-height: 6em;
-  border: 1px solid var(--nm-border, #454545);
+  border: 1px solid var(--nm-border);
   border-radius: 6px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--nm-shadow) 50%, transparent);
   overflow: hidden;
 }
 
 /* A view that does not have the keyboard is a little quieter. */
 /* The window with the keyboard is marked along the top of its modeline. */
 .nm-window .nm-view.nm-focused .nm-modeline {
-  border-top-color: var(--nm-accent, #0e639c);
+  border-top-color: var(--nm-accent);
 }
 
 .nm-window .nm-view:not(.nm-focused) .nm-modeline > * {
@@ -1283,7 +1301,7 @@ body {
 .nm-inline-minibuffer {
   min-width: 12ch;
   vertical-align: top;
-  border: 1px solid var(--nm-border, #454545);
+  border: 1px solid var(--nm-border);
   border-radius: 3px;
 }
 
@@ -1305,21 +1323,21 @@ body {
 
 .nm-scroller::-webkit-scrollbar-thumb,
 .nm-popup::-webkit-scrollbar-thumb {
-  background: var(--nm-scroll, #4a4a4a);
+  background: var(--nm-scroll);
   border-radius: 5px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 .nm-scroller::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--nm-scroll, #4a4a4a) 70%, var(--nm-fg, #d4d4d4));
+  background: color-mix(in srgb, var(--nm-scroll) 70%, var(--nm-fg));
   background-clip: content-box;
 }
 
 /* -- the search box -------------------------------------------------------------- */
 
 .nm-searchbox {
-  color: var(--nm-surface-fg, inherit);
+  color: var(--nm-surface-fg);
   position: absolute;
   top: 6px;
   right: 22px;
@@ -1328,10 +1346,10 @@ body {
   display: flex;
   align-items: flex-start;
   padding: 0.35em 0.7em;
-  background: var(--nm-surface, #252526);
-  border: 1px solid var(--nm-border, #454545);
+  background: var(--nm-surface);
+  border: 1px solid var(--nm-border);
   border-radius: 6px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--nm-shadow) 45%, transparent);
 }
 
 .nm-searchbox-label {
@@ -1346,11 +1364,11 @@ body {
 }
 
 .nm-searchbox-failing {
-  border-color: var(--nm-error, #f44747);
+  border-color: var(--nm-error);
 }
 
 .nm-searchbox-failing .nm-searchbox-label {
-  color: var(--nm-error, #f44747);
+  color: var(--nm-error);
   opacity: 1;
 }
 
@@ -1372,7 +1390,7 @@ body {
 }
 
 .nm-meta-settings:hover {
-  background: color-mix(in srgb, var(--nm-meta-fg, #cccccc) 16%, transparent) !important;
+  background: var(--nm-hover) !important;
 }
 
 .nm-meta-settings.nm-on {
@@ -1384,7 +1402,7 @@ body {
 }
 
 .nm-gear-ring {
-  fill: var(--nm-meta, #323233);
+  fill: var(--nm-meta);
   stroke: currentColor;
   stroke-width: 1.7;
 }
@@ -1396,8 +1414,8 @@ body {
   z-index: 12;
   display: flex;
   flex-direction: column;
-  background: var(--nm-bg, #1e1e1e);
-  color: var(--nm-fg, #d4d4d4);
+  background: var(--nm-bg);
+  color: var(--nm-fg);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 13px;
   line-height: 1.45;
@@ -1428,9 +1446,9 @@ body {
 .nm-settings input,
 .nm-settings select {
   font: inherit;
-  color: var(--nm-fg, #d4d4d4);
-  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 7%, var(--nm-bg, #1e1e1e));
-  border: 1px solid var(--nm-border, #454545);
+  color: var(--nm-input-fg);
+  background: var(--nm-input);
+  border: 1px solid var(--nm-border);
   border-radius: 3px;
   padding: 0.3em 0.5em;
   box-sizing: border-box;
@@ -1441,7 +1459,7 @@ body {
 .nm-settings input:focus,
 .nm-settings select:focus,
 .nm-settings button:focus-visible {
-  outline: 1px solid var(--nm-accent, #0e639c);
+  outline: 1px solid var(--nm-accent);
   outline-offset: -1px;
 }
 
@@ -1453,7 +1471,7 @@ body {
 
 .nm-settings-count {
   flex: none;
-  opacity: 0.7;
+  color: var(--nm-dim);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1462,7 +1480,7 @@ body {
   align-items: flex-end;
   gap: 0.6em;
   margin-top: 0.7em;
-  border-bottom: 1px solid var(--nm-border, #454545);
+  border-bottom: 1px solid var(--nm-border);
 }
 
 .nm-settings-tab-strip {
@@ -1492,11 +1510,11 @@ body {
 
 .nm-settings-tab.nm-on {
   opacity: 1;
-  border-bottom-color: var(--nm-accent, #0e639c) !important;
+  border-bottom-color: var(--nm-accent) !important;
 }
 
 .nm-settings-link {
-  color: var(--nm-accent, #3794ff) !important;
+  color: var(--nm-link) !important;
   padding: 0.45em 0.2em;
 }
 
@@ -1519,7 +1537,7 @@ body {
   margin-top: 0.7em;
   padding-top: 0.5em;
   padding-bottom: 0.5em;
-  color: var(--nm-warning, #cca700);
+  color: var(--nm-warning);
   overflow-wrap: anywhere;
 }
 
@@ -1555,11 +1573,11 @@ body {
 
 .nm-settings-toc-item:hover {
   opacity: 1;
-  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 9%, transparent) !important;
+  background: var(--nm-hover) !important;
 }
 
 .nm-settings-toc-count {
-  opacity: 0.55;
+  color: var(--nm-dim);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1578,7 +1596,7 @@ body {
 
 .nm-settings-empty {
   padding: 2em 0.75em;
-  opacity: 0.7;
+  color: var(--nm-dim);
 }
 
 /* A setting.  The bar at its left says the file of this tab sets it. */
@@ -1591,11 +1609,11 @@ body {
 
 .nm-setting:hover,
 .nm-setting:focus-within {
-  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 5%, transparent);
+  background: color-mix(in srgb, var(--nm-fg) 5%, transparent);
 }
 
 .nm-setting.nm-modified {
-  border-left-color: var(--nm-accent, #0e639c);
+  border-left-color: var(--nm-accent);
 }
 
 .nm-setting-title {
@@ -1606,7 +1624,7 @@ body {
 }
 
 .nm-setting-group {
-  opacity: 0.6;
+  color: var(--nm-dim);
   font-weight: 400;
   white-space: pre;
 }
@@ -1648,7 +1666,7 @@ body {
   height: 1.15em;
   margin: 0.15em 0 0;
   padding: 0 !important;
-  accent-color: var(--nm-accent, #0e639c);
+  accent-color: var(--nm-accent);
   cursor: pointer;
 }
 
@@ -1678,12 +1696,12 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0.2em 0.3em 0.2em 0.6em;
-  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 6%, transparent);
+  background: color-mix(in srgb, var(--nm-fg) 6%, transparent);
   border-radius: 3px;
 }
 
 .nm-setting-item:hover {
-  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 11%, transparent);
+  background: var(--nm-hover);
 }
 
 .nm-setting-remove {
@@ -1710,8 +1728,8 @@ body {
 
 .nm-setting-add-button {
   flex: none;
-  color: #ffffff !important;
-  background: var(--nm-accent, #0e639c) !important;
+  color: var(--nm-button-fg) !important;
+  background: var(--nm-button) !important;
   border-radius: 3px;
   padding: 0.3em 1em;
 }
@@ -1725,7 +1743,7 @@ body {
 .nm-setting-value {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.92em;
-  opacity: 0.75;
+  color: var(--nm-dim);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1735,7 +1753,7 @@ body {
 .nm-setting-note {
   margin-top: 0.4em;
   font-size: 0.92em;
-  opacity: 0.7;
+  color: var(--nm-dim);
 }
 
 .nm-setting-error {
@@ -1743,9 +1761,9 @@ body {
   padding: 0.3em 0.6em;
   max-width: 34em;
   box-sizing: border-box;
-  color: var(--nm-fg, #d4d4d4);
-  background: color-mix(in srgb, var(--nm-error, #f14c4c) 18%, transparent);
-  border: 1px solid var(--nm-error, #f14c4c);
+  color: var(--nm-fg);
+  background: color-mix(in srgb, var(--nm-error) 18%, transparent);
+  border: 1px solid var(--nm-error);
   border-radius: 3px;
 }
 
@@ -1765,8 +1783,8 @@ body {
   z-index: 6;
   display: flex;
   flex-direction: column;
-  background: var(--nm-bg, #1e1e1e);
-  color: var(--nm-fg, #d4d4d4);
+  background: var(--nm-bg);
+  color: var(--nm-fg);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 12.5px;
 }
@@ -1788,13 +1806,14 @@ body {
   display: block;
   max-width: none;
   /* What is transparent in it is seen to be: a chequered ground. */
-  background-color: #ffffff;
+  --nm-chequer: color-mix(in srgb, var(--nm-fg) 18%, var(--nm-media-backdrop));
+  background-color: var(--nm-media-backdrop);
   background-image:
-    linear-gradient(45deg, #d0d0d0 25%, transparent 25%, transparent 75%, #d0d0d0 75%),
-    linear-gradient(45deg, #d0d0d0 25%, transparent 25%, transparent 75%, #d0d0d0 75%);
+    linear-gradient(45deg, var(--nm-chequer) 25%, transparent 25%, transparent 75%, var(--nm-chequer) 75%),
+    linear-gradient(45deg, var(--nm-chequer) 25%, transparent 25%, transparent 75%, var(--nm-chequer) 75%);
   background-size: 16px 16px;
   background-position: 0 0, 8px 8px;
-  box-shadow: 0 0 0 1px var(--nm-border, #454545);
+  box-shadow: 0 0 0 1px var(--nm-border);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1808,7 +1827,7 @@ body {
   min-width: min(100%, 22em);
   max-width: 100%;
   max-height: 100%;
-  background: #000000;
+  background: var(--nm-media-backdrop);
 }
 
 .nm-media-card {
@@ -1819,9 +1838,9 @@ body {
   padding: 1.8em 2.2em;
   max-width: 90%;
   box-sizing: border-box;
-  border: 1px solid var(--nm-border, #454545);
+  border: 1px solid var(--nm-border);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 5%, transparent);
+  background: color-mix(in srgb, var(--nm-fg) 5%, transparent);
 }
 
 .nm-media-card-name {
@@ -1842,7 +1861,7 @@ body {
   width: 100%;
   height: 100%;
   border: 0;
-  background: #525659;
+  background: var(--nm-media-backdrop);
 }
 
 .nm-media-problem {
@@ -1862,8 +1881,8 @@ body {
   gap: 1.5em;
   min-height: 2.2em;
   padding: 0 0.9em;
-  border-top: 1px solid var(--nm-divider, #333333);
-  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 4%, var(--nm-bg, #1e1e1e));
+  border-top: 1px solid var(--nm-divider);
+  background: color-mix(in srgb, var(--nm-fg) 4%, var(--nm-bg));
 }
 
 .nm-media-facts {
@@ -1894,7 +1913,7 @@ body {
 }
 
 .nm-media-tool:hover {
-  background: color-mix(in srgb, var(--nm-fg, #d4d4d4) 12%, transparent);
+  background: var(--nm-hover);
 }
 
 .nm-media-zoom {
@@ -1902,4 +1921,11 @@ body {
   text-align: center;
   font-variant-numeric: tabular-nums;
   opacity: 0.85;
+}
+
+/* What an empty field says. */
+.nm-frame ::placeholder,
+.nm-settings ::placeholder {
+  color: var(--nm-placeholder);
+  opacity: 1;
 }

@@ -461,9 +461,9 @@ def test_markdown_from_three_kinds_of_parse_tree() -> None:
     )  # fmt: skip
     # A heading keeps its face around what is marked in it.
     assert lines[0] == [
-        ("# Title ", "keyword"),
+        ("# Title ", "heading"),
         ("*x*", "italic"),
-        (" and ", "keyword"),
+        (" and ", "heading"),
         ("`c`", "string"),
     ]
     assert lines[1] == [

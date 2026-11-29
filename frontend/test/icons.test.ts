@@ -29,7 +29,8 @@ test("a file of a language has its letters", () => {
   for (const name of ["a.py", "a.tsx", "a.cpp", "a.hpp", "a.xml", "a.graphql", "a.pdf", "a.woff2"]) {
     const icon = iconFor(name, false);
     assert.ok(icon.shape === "letters" && (icon.letters ?? "").length >= 1 && (icon.letters ?? "").length <= 3, name);
-    assert.ok(typeof icon.colour === "string" && /^#[0-9a-f]{6}$/.test(icon.colour), name);
+    // Its colour is one of the theme's hues (doc/THEMES.md 5.4), not one of its own.
+    assert.ok(typeof icon.colour === "string" && /^(var\(--nm-hue-[a-z]+\)|color-mix\(in srgb, var\(--nm-hue-[a-z]+\) \d+%, var\(--nm-hue-[a-z]+\)\))$/.test(icon.colour), name);
   }
 });
 

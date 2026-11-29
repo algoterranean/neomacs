@@ -1,0 +1,778 @@
+# Colour themes
+
+Status: stages 1 to 3 are built (ALG-14): the format, the faces, both
+frontends, choosing, and following the system. Section 15 says what was
+built and what was not. Stage 4, the themes ported from Emacs, is not
+started: it waits for the licence question of section 13 (T19).
+
+The ticket: give the editor proper support for colour themes, and port the
+fourteen most used theme packages of Emacs with their variants.
+
+## 1. What is there already
+
+- A theme is a Python dictionary from face names to attributes, in
+  `neomacs/display/faces.py`. There are two, `dark` and `light`, of about 45
+  faces each. `define_theme(name, faces, base=...)` makes another in code.
+- The option `theme` chooses one for every frame at once. `theme.select`
+  asks for a name and shows nothing until Return is pressed.
+- The Electron frontend takes the colours of what it draws around the text
+  from the faces sent as `ui_faces` (`frontend/src/renderer/theme.ts`).
+- The terminal frontend writes every colour as 24-bit, whatever the terminal
+  is.
+
+What is missing, found by reading the code for this design:
+
+- **Some surfaces have no face.** The window tabs, the text of a button, a
+  field's background, muted text, a row under the pointer, each state of a
+  file in git, the file tree's icons, the shadows and the backdrops of the
+  media view are literal colours or an opacity in `styles.css`. Muted text
+  alone is about forty opacities.
+- **Three faces are defined and drawn by nothing**: `tab`, `tab-active` and
+  `border`.
+- **The terminal frontend draws less than it is sent.** It draws no
+  selection, no face for a whole row (so a diff has no colour), no face for
+  a mark in the gutter, and its popup and messages are in the default face.
+- **A theme defined by code cannot be named in `settings.toml`.** The file
+  is read before `init.py` and the extensions run, and the value is refused
+  because the theme does not exist yet.
+- **Syntax has eight faces.** A query's capture that is not one of them is
+  dropped (`TREE_FACES`, `neomacs/syntax/highlight.py`). Emacs themes colour
+  more kinds of text than that: variables, builtins, documentation,
+  preprocessor lines.
+
+## 2. Decisions
+
+| # | Decision | Reason |
+|---|---|---|
+| T1 | A theme is a TOML file named `<name>.toml`: a table about the theme, where it came from, a palette of named colours, and faces given in terms of the palette. | The ticket: data, not code, and TOML as the settings are. The file's name is the theme's, so the themes there are can be listed without reading one. |
+| T2 | Themes are looked for in three places: `neomacs/themes/` in the package, the `themes` directory of each extension that declares one, and `themes/` in the config directory. A name found in more than one place is taken from the last of these that has it. | The person's own file wins, as their settings do. |
+| T3 | A theme may say `extends = "<theme>"`. It then has that theme's palette and faces, with its own over them, and the faces are worked out after the palettes are merged. A theme marked `abstract = true` is only for extending and is not offered. | A family is one abstract theme with the faces, and each variant is a palette and little else. |
+| T4 | A colour is `#rrggbb`, the name of a palette entry, or one of four functions of colours: `blend(a, b, t)`, `darken(c, t)`, `lighten(c, t)`, `contrast(c)`. | Doom's themes are written with the first three, so a port can say what the original says. `contrast` gives the text for a coloured button. Six hex digits are the one form that both frontends take. |
+| T5 | Every theme extends `base`, directly or through what it extends. `base` is abstract. It names a standard palette (section 4.2) and gives every face in terms of it. | One place lists the faces. A theme that gives twelve colours and no face is complete and coherent, because the chrome is worked out from its own background and foreground and not from another theme's. |
+| T6 | The colours of the standard palette that a theme does not give come from `base`, which has a set for dark themes and a set for light ones. The theme's `appearance` chooses. | The ticket: what is unset comes from `dark` or `light`. |
+| T7 | After a theme is worked out, each face that has a foreground from one source and a background from another is measured. If the contrast is under 3 to 1, the attribute that came from `base` is replaced. What the theme itself wrote is never changed. | The ticket: never an unreadable pair. A theme's own low contrast (comments in Solarized) is its author's choice and is reported, not repaired. |
+| T8 | The faces a theme is expected to set are the faces of `base` (section 5). There is no second list. | A face added to `base` is at once expected of every theme, checked for every theme, and has a value in every theme. |
+| T9 | New faces are added for every surface that has none (section 5), and the stylesheet's literal colours and opacities are replaced by them. | The ticket: every surface. |
+| T10 | A syntax capture may have dots in it (`function.method`). The face is the longest prefix that is a face (`function.method`, then `function`). `base` adds a small set of finer faces. | It is what tree-sitter's queries do elsewhere, and it gives the faces of Emacs's font-lock somewhere to go. The queries are not rewritten in this ticket. |
+| T11 | `dark` and `light` become files that extend `base`, and look as they do now. | The ticket. |
+| T12 | `define_theme` stays, for a theme made in code. It gains `appearance` and `family`. | `init.py` and one-file extensions use it; it is in the API manifest. |
+| T13 | The option `theme` takes a name that no theme has yet. It keeps the name, says that there is no such theme, leaves the colours as they are, and shows the theme when one of that name appears. The settings view and `theme.select` offer only the themes there are. | `settings.toml` is read before the code that may define the theme. The option cannot tell a value from a file from one set by hand, so both are kept. |
+| T14 | `theme.select` shows each theme as the highlight moves over it, and goes back to the one before if cancelled. | The ticket. The kill-ring chooser (`doc/KILLRING.md` 7.2) already works this way. |
+| T15 | Following the system is three options: `theme_follows_system`, `theme_dark`, `theme_light`. The frontend reports the system's appearance. While following, `theme` is used only when no frontend has reported. | The ticket. The terminal frontend cannot tell and reports nothing. |
+| T16 | A theme file saved from a buffer is read again, and if the theme in use depends on it the colours change at once. A file that is wrong leaves the colours as they were and says what is wrong and on which line. | The ticket, and the way `settings.toml` is read again already. Nothing watches the disk, here as elsewhere. |
+| T17 | The terminal frontend finds out what the terminal can do in its own process: 24-bit colour where `COLORTERM` is `truecolor` or `24bit`, otherwise the nearest of the 256. `NEOMACS_COLOURS` (`truecolor` or `256`) overrides. | The ticket. The engine may be on another machine, so its environment is not the terminal's. |
+| T18 | A ported theme keeps the name of the Emacs theme (`zenburn`, `doom-one`, `sanityinc-tomorrow-night`, `modus-operandi`). | The ticket. Emacs's theme names do not collide, so ours do not, and the two Solarized ports and Doom's Gruvbox stay apart without any rule. |
+| T19 | A ported theme's file is under the licence of the package it was ported from, and says so. The engine stays MIT. **To be confirmed by the user: section 9.** | Nine of the fourteen packages are GPL. A port copies the package's choice of a colour for each face, which is more than a list of colours. |
+| T20 | The Emacs faces are mapped to ours once, in section 8, and every port follows it. | The ticket: all the ports agree. |
+
+## 3. Words
+
+- A **palette** is a table from names to colours in one theme file.
+- A **role** is a palette name that `base` knows and uses: `bg`, `fg-dim`,
+  `accent`. A theme may have any other names beside the roles.
+- A **family** is a set of themes that are shown together in the chooser:
+  Solarized, Doom, Modus. It is a word in each theme's file. Usually the
+  themes of a family extend one abstract theme, but nothing requires it.
+- The **appearance** of a theme is `dark` or `light`.
+
+## 4. The file
+
+```toml
+# neomacs/themes/zenburn.toml
+
+[theme]
+title = "Zenburn"
+family = "Zenburn"
+appearance = "dark"
+# extends = "base"        when left out
+# abstract = false
+
+[source]
+package = "zenburn-theme"
+url = "https://github.com/bbatsov/zenburn-emacs"
+version = "2.11.0"
+commit = "ae3c4d2"
+author = "Bozhidar Batsov"
+copyright = "Copyright (C) 2011-2026 Bozhidar Batsov"
+licence = "GPL-3.0-or-later"
+ported = "2026-12-01"
+notes = "After Jani Nurminen's Zenburn for Vim."
+
+[palette]
+# The package's own names, as it has them.
+"zenburn-fg" = "#dcdccc"
+"zenburn-bg" = "#3f3f3f"
+"zenburn-bg+1" = "#4f4f4f"
+"zenburn-yellow" = "#f0dfaf"
+# The roles, in terms of them.
+bg = "zenburn-bg"
+fg = "zenburn-fg"
+yellow = "zenburn-yellow"
+"bg-alt" = "darken(zenburn-bg, 0.08)"
+
+[faces]
+keyword = { fg = "zenburn-yellow", weight = "bold" }
+comment = { fg = "zenburn-green" }
+selection = { bg = "zenburn-bg-1" }
+"git-untracked" = "added"          # the same as another face
+```
+
+### 4.1 The tables
+
+- **`[theme]`** has `title` (what the chooser shows; the name when left
+  out), `family` (the title when left out), `appearance` (required, unless
+  the theme extends one that has it), `extends` and `abstract`.
+- **`[source]`** is where a port came from. It is not interpreted, but for
+  `licence`, which the check requires of every theme in the package's
+  directory (section 9). A person's own theme needs no `[source]`.
+- **`[palette]`** maps a name to a colour (T4). An entry may name another
+  entry. Names may have any characters that a TOML key may; a name with a
+  `(`, `)` or `,` in it cannot be used inside a function.
+- **`[palette-dark]`** and **`[palette-light]`** are entries for a theme of
+  that appearance only, over the `[palette]` of the same file. `base` keeps
+  its two sets of hues in them (T6). An abstract theme of a family that has
+  dark and light variants may use them too.
+- **`[check]`** has `not-text`, a list of faces whose colour is a line or a
+  fill and not text. They are not repaired (T7) and not held to a contrast
+  (10.1). `base` lists them; a theme with such faces of its own adds them.
+- **`[faces]`** maps a face to its attributes, which are those of ENGINE 4.3
+  (`fg`, `bg`, `weight`, `slant`, `underline`, `strike`, `box`, `size`,
+  `family`, `line_height`). `fg` and `bg` are colours (T4). A face given as
+  a string is the same as the face named. A face given as `{}` has nothing
+  set and takes nothing from `base`.
+
+A face in a theme replaces the face of what it extends whole: attributes are
+not merged between the two. A theme that wants the parent's bold keyword in
+another colour writes both attributes.
+
+### 4.2 The standard palette
+
+`base` uses these names and no others. A theme must give `bg` and `fg`. The
+check warns of each other primary that it leaves to `base`.
+
+| Role | What it is | When the theme does not give it |
+|---|---|---|
+| `bg`, `fg` | The text's background and foreground. | Required. |
+| `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `magenta` | The theme's hues. | From `base`, by appearance (the colours `dark` and `light` have now). |
+| `accent` | What is picked out: focus, the current project, a button. | `blue` |
+| `bg-alt` | Sidebars, popups, the prompt. | `blend(fg, bg, 0.04)` |
+| `bg-raised` | Notices, fields, a tab that is not the current one. | `blend(fg, bg, 0.10)` |
+| `bg-hover` | A row under the pointer. | `blend(fg, bg, 0.08)` |
+| `bg-selected` | The selection, the highlighted row of a list. | `blend(accent, bg, 0.35)` |
+| `fg-dim` | Muted text: annotations, headings of sidebars. | `blend(fg, bg, 0.65)` |
+| `fg-faint` | Line numbers, placeholders, ignored files. | `blend(fg, bg, 0.40)` |
+| `border`, `divider` | Lines around a box; lines between regions. | `blend(fg, bg, 0.25)`, `blend(fg, bg, 0.15)` |
+| `accent-fg` | Text on `accent`. | `contrast(accent)` |
+| `cursor` | The cursor. | `fg` |
+| `error`, `warning`, `success`, `info` | | `red`, `yellow`, `green`, `blue` |
+| `diff-added-bg`, `diff-removed-bg`, `diff-changed-bg` | Rows of a diff. | `blend(green, bg, 0.20)`, and so with `red` and `yellow` |
+| `match-bg` | Other matches of a search. | `blend(yellow, bg, 0.30)` |
+| `shadow` | Under what floats. Drawn half transparent. | `#000000` |
+
+### 4.3 The functions
+
+| Function | Value |
+|---|---|
+| `blend(a, b, t)` | `t` of `a` and `1 - t` of `b`, each channel in sRGB. It is `doom-blend`. |
+| `darken(c, t)` | `blend("#000000", c, t)`. It is `doom-darken`. |
+| `lighten(c, t)` | `blend("#ffffff", c, t)`. It is `doom-lighten`. |
+| `contrast(c)` | `#000000` or `#ffffff`, whichever has the greater contrast with `c`. |
+
+An argument is a colour in any of the three forms, so functions nest. `t` is
+a number from 0 to 1.
+
+### 4.4 Working a theme out
+
+1. The chain of `extends` is followed to `base`. A chain that comes back to
+   a theme it has passed, or that is longer than eight, is an error.
+2. The palettes are merged from `base` outwards, with the dark or light set
+   of `base` under them. Then each entry is evaluated; an entry that names
+   itself through others is an error.
+3. The faces are merged from `base` outwards, face by face (4.1). Faces
+   given as a name are followed. Colours are evaluated in the merged palette
+   and written as `#rrggbb`.
+4. The pairs are repaired (T7). For a face with both colours, the pair is
+   its own. For a face with only a foreground, the background is that of
+   `default`. When the pair is under 3 to 1 and one of the two came from
+   `base`: a foreground from `base` becomes whichever of the theme's `fg`
+   and `bg` contrasts more with the background, and a background from
+   `base` is dropped.
+5. The faces of `BASE` in `faces.py` (`bold`, `italic`, `underline`,
+   `heading-1`), which say what text is, are put under the result as now.
+
+The result is kept until a file it came from is read again. Working out one
+theme is a few hundred small steps, and only the theme chosen is worked out:
+at start-up the other files are not opened.
+
+### 4.5 What can go wrong in a file
+
+Each is an error with the file's name, and the line where TOML gives one:
+the file does not parse; `appearance` is neither word; `extends` names no
+theme; a colour is not one of the three forms; a palette name is not there;
+an attribute is not one a face has. A theme with an error cannot be chosen.
+Choosing it says why and leaves the colours as they are. It is still listed,
+so that a person writing one can see that it was found.
+
+A face that `base` does not have is not an error, since an extension may
+have its own, but the check lists it, as a misspelling looks the same.
+
+## 5. The faces
+
+These are the faces of `base`. "New" faces are added by this ticket; the
+others are there now. Each surface names the faces it is drawn with, so the
+table is also the list of what a frontend must use.
+
+### 5.1 Text
+
+| Face | For | In `base` |
+|---|---|---|
+| `default` | Text. | `fg` on `bg` |
+| `cursor` | The cursor. | `bg` on `cursor` |
+| `selection` | Selected text. | bg `bg-selected` |
+| `gutter` | Line numbers. | `fg-faint` |
+| `placeholder` | What an empty field says. | `fg-faint` |
+| `match`, `match-current` | Search. | bg `match-bg`; `bg` on `yellow` |
+| `bracket-match` | The other bracket. | bg `bg-raised`, bold |
+| `error`, `warning`, `added` | Marks and messages. | `error`, `warning`, `success` |
+| `info` (new) | A message that is neither. | `fg` |
+| `link` (new) | An address that can be followed. | `accent`, underlined |
+| `dim` (new) | Muted text anywhere. | `fg-dim` |
+| `breakpoint`, `debug-line` | The debugger. | `error`; bg `diff-changed-bg` |
+| `diff-added`, `diff-removed`, `diff-changed` | Rows of a diff. | the three `diff-*-bg` |
+
+### 5.2 Syntax
+
+The eight there are now, and the finer ones of T10. A finer face that a
+theme does not set is the same as the face before its last dot, and those
+with no dot are as the table says.
+
+| Face | For | In `base` |
+|---|---|---|
+| `keyword`, `string`, `comment`, `function`, `type`, `number`, `constant`, `decorator` | As now. | `magenta`, `green`, `fg-dim` italic, `blue`, `cyan`, `orange`, `orange`, `yellow` |
+| `variable` (new) | A name being defined. | no colour |
+| `builtin` (new) | What the language provides. | the same as `constant` |
+| `preprocessor` (new) | Lines for a preprocessor; a macro. | the same as `keyword` |
+| `operator`, `punctuation` (new) | | no colour |
+| `property`, `attribute` (new) | A member; an attribute of a tag. | the same as `variable` |
+| `tag` (new) | The name of a tag in markup. | the same as `keyword` |
+| `heading` (new) | A heading in a document. | the same as `keyword`, bold |
+| `comment.doc` (new) | Documentation. | `comment` |
+| `string.escape`, `string.regexp` (new) | | `constant`; `string` |
+
+`dark` and `light` set the eight to their present colours.
+
+The queries under `neomacs/syntax/queries` emit the eight names, `bold`,
+`italic` and `embedded`. In stage 2 the Markdown query's headings become
+`@heading`, so that one new face is seen to work. Bringing the other queries
+to the finer names is not part of this ticket (section 12).
+
+### 5.3 The modeline
+
+`modeline` (the terminal's one-face modeline), `modeline-bar`,
+`modeline-name`, `modeline-dim`, `modeline-modified`, `modeline-alert`, as
+now. In `base`: `bg` on `fg-dim`; `fg` on `bg-raised`; `fg` bold; `fg-dim`;
+`warning`; `orange` bold.
+
+### 5.4 The workbench
+
+| Face | For | In `base` |
+|---|---|---|
+| `metabar` | The meta bar. | `fg` on `bg-raised` |
+| `sidebar` | The three sidebars. | `fg` on `bg-alt` |
+| `sidebar-heading` (new) | A heading in a sidebar. | `fg-dim` |
+| `statusbar` | The status bar. | `fg` on `bg-raised` |
+| `tabbar` (new) | The strip the tabs are in. | `fg-dim` on `bg-alt` |
+| `tab`, `tab-active` | A tab; the current one. Used now for the first time. | `fg-dim` on `bg-alt`; `fg` on `bg`, bold |
+| `hover` (new) | A row or a button under the pointer. | bg `bg-hover` |
+| `list-selected` (new) | The current row of a sidebar: the project, the file. | bg `bg-selected` |
+| `input` (new) | A field: the palette field, the commit message, a setting. | `fg` on `bg-raised` |
+| `button` (new) | A button that does the main thing: Commit, Add. | `accent-fg` on `accent` |
+| `accent` | Focus rings, the grip of a divider, the current tab's edge. | `accent` |
+| `chrome-border`, `divider` | Lines. | `border`; `divider` |
+| `scrollbar` | | `border` |
+| `git-modified`, `git-staged`, `git-untracked`, `git-conflicted`, `git-deleted`, `git-renamed`, `git-ignored` (new) | A file's state, in the file tree, the project sidebar, the tabs and the git panel. | `warning`; `success`; `success`; `error`; `error`; `warning`; `fg-faint` |
+| `git-heading`, `git-hash`, `git-branch-local`, `git-branch-remote`, `git-branch-current`, `git-tag` | The pieces of a line of the git panel (WORKSPACE 5.5): a section's heading, a commit's hash, the names of branches and tags. | `fg` bold; `yellow`; `blue`; `magenta`; `blue`; `orange` |
+| `hue-red`, `hue-orange`, `hue-yellow`, `hue-green`, `hue-cyan`, `hue-blue`, `hue-magenta`, `hue-grey` (new) | The file tree's icons. | the seven hues; `fg-dim` |
+
+`border`, which nothing draws, is removed.
+
+### 5.5 Prompts, popups and notices
+
+| Face | For | In `base` |
+|---|---|---|
+| `popup` | The prompt, a list, a box that floats. | `fg` on `bg-alt` |
+| `popup-selected` | The highlighted row. | bg `bg-selected` |
+| `popup-note` (new) | A candidate's annotation. | `fg-dim` |
+| `prompt` (new) | The prompt's label. | `accent`, bold |
+| `toast` | A notice. | `fg` on `bg-raised` |
+| `shadow` (new) | Under what floats. | fg `shadow` |
+
+### 5.6 The settings view and the media view
+
+The settings view is drawn with `default`, `dim`, `input`, `button`, `link`,
+`accent`, `hover`, `chrome-border`, `warning` and `error`. It needs no face
+of its own.
+
+The media view has one: `media-backdrop` (new), behind a picture, a video
+or a page of a PDF. In `base` it is bg `bg-alt`. The squares behind a
+transparent picture are worked out from it by the frontend.
+
+### 5.7 How a frontend is told
+
+`ui_faces` carries every face of 5.1 and 5.3 to 5.6 that a frontend draws on
+its own account. It is a map, so the additions need no new protocol version
+(STABILITY 5.2). In the Electron frontend each becomes a custom property as
+now (`--nm-hover`, `--nm-git-modified`, `--nm-button`, `--nm-button-fg`).
+The fallback of each property in the stylesheet is removed: the engine
+always sends every face, and a second set of colours in the stylesheet is
+one that can disagree, as it does now in three places.
+
+## 6. The engine
+
+`neomacs/display/themes.py`, new.
+
+- `catalogue()`: the names there are, each with the file it would be read
+  from. It lists directories and reads no file. The title, family and
+  appearance of a theme are read when they are asked for, and kept by the
+  file's time and size.
+- `resolve(name)`: the theme worked out (4.4): its faces, and how each
+  attribute came about (the theme, what it extends, `base`, or a repair).
+- `check(name)`: what the check reports (section 10.1).
+- `define_theme` in `faces.py` enters a theme made in code into the same
+  catalogue. Its faces go over `base` as a file's do, with `base="light"` or
+  `appearance="light"` choosing the light set.
+
+`FaceTable.load_theme(name)` asks `resolve`. `faces.themes`, the dictionary,
+stays as the themes defined in code. A theme made in code may write a colour
+as a file does; one that is not a colour of ours (`"rebeccapurple"`) is
+passed to the frontends as it is, as it always was.
+
+**Extensions.** A packaged extension says `themes = "themes"` in its
+`neomacs_extension.toml`: a directory inside the package. It is read without
+importing the package, as the autoload table is, and is in the autoload
+index, so a theme can be chosen before the extension is loaded. The themes
+are recorded as the extension's (`ownership.record`), and disabling it takes
+them away. If the theme in use is taken away, the editor goes to `dark` or
+`light`, whichever the theme was. A one-file extension or `init.py` uses
+`define_theme`, or `themes.add_directory(path)`.
+
+**Reading again (T16).** An `after_save` function, beside those for the two
+settings files. If the file saved is in a theme directory, what was kept for
+it is dropped. If the theme in use is that file or extends it, it is worked
+out again and the frames are sent the faces. A new file in the config
+directory's `themes/` is in the catalogue the next time it is asked for.
+
+**The option (T13).** `theme` offers the catalogue's names without the
+abstract ones, and does not refuse another: `Option` gains `strict`, which
+is false for it. A name that no theme has is kept and said ("There is no
+theme called NAME"), to whoever is attached or, at start-up, to the first
+frame that attaches. `themes.changed`, a hook, runs when a theme is defined,
+a directory is added or a file is read again, and the theme that the option
+names is then shown if it is there. The settings view refuses a value that
+is not one of the choices, since it offers only those.
+
+**Following the system (T15).**
+
+| Option | Type | Default | |
+|---|---|---|---|
+| `theme_follows_system` | bool | off | Use `theme_dark` or `theme_light`, by the system's appearance. |
+| `theme_dark` | choice | `dark` | |
+| `theme_light` | choice | `light` | |
+
+The theme in force is worked out in one place from the four options and
+what was last reported. `theme.select`, while following, sets the member of
+the pair for the present appearance, so that what was chosen stays chosen.
+
+### Protocol (additions; no version change)
+
+| Direction | Message | Meaning |
+|---|---|---|
+| frontend → engine | `ui.appearance(which)`, a notification | The system is `"dark"` or `"light"`. Sent after attaching and when it changes. A frontend that cannot tell sends nothing. |
+| engine → frontend | `ui_faces` | More names (5.7). |
+| engine → frontend | `["settings", description]` | An entry with choices may have `choices_shown`: for each choice, its label and its group. |
+
+The Electron frontend reads `matchMedia("(prefers-color-scheme: dark)")` in
+the page, which follows the system whatever `color-scheme` the page sets.
+The window's colour before the first paint, which is fixed at `#1e1e1e` now,
+is taken from the system's appearance.
+
+## 7. Choosing
+
+`theme.select`:
+
+```
++----------------------------------------------------+
+| Theme: sol                                         |
+|----------------------------------------------------|
+|   solarized-dark                  Solarized · dark |
+| > solarized-light                Solarized · light |
+|   solarized-dark-high-contrast    Solarized · dark |
+|   sanityinc-solarized-dark    Solarized (sanityinc) · dark |
+|   doom-solarized-dark                  Doom · dark |
++----------------------------------------------------+
+```
+
+- The candidates are the themes that are not abstract, in order of family
+  and then of name, with the family and the appearance as the annotation.
+  Typing narrows by name, family and appearance, so `light` lists the light
+  ones. All are listed: the limit of 50 candidates is lifted for this
+  prompt.
+- The theme under the highlight is shown at once, in every frame
+  (`on_select`, with `submit_selects`). Showing does not touch the option.
+- Return sets the option (or the member of the pair, T15), and writes it to
+  the User settings file as the settings view would, so that the theme
+  chosen is the theme next time. `C-g` or Escape shows the theme there was
+  before, and writes nothing.
+- With an argument (`theme.select NAME`, from the palette field or a key)
+  it sets it without asking.
+- The terminal's popup shows eight rows and does not scroll now. It is made
+  to keep the highlighted row in view, or the chooser is no use there.
+
+`theme.next` and `theme.previous` go through the same list without a prompt,
+and write nothing: they are for looking. `theme.check` says the check's
+report for the theme in use.
+
+**The settings view.** The three theme options are drop-downs whose entries
+are grouped by family (`<optgroup>`) and say dark or light. A change is
+written as it is made, as every setting is, so choosing there is its own
+preview. `Option` gains `choice_info`, a function from a choice to its label
+and group; the description carries the result as `choices_shown`.
+
+## 8. From Emacs's faces to ours
+
+A port sets each of our faces from the Emacs face in the second column, as
+the package defines it for a graphical display with full colour. Where the
+package does not set that face, the next one listed is used; where it sets
+none of them, our face is left to `base`. An attribute that we do not have
+(`:inherit` is followed; `:extend`, `:overline` and `:distant-foreground`
+are dropped) is left out. A `:box` becomes `box`. Colours the package works
+out (`doom-darken`) are written with the function, not the result.
+
+| Ours | Emacs's |
+|---|---|
+| `default` | `default` |
+| `cursor` | `cursor` (its background is our background; our foreground is `default`'s background) |
+| `selection` | `region` |
+| `gutter` | `line-number`, then `linum`, then `fringe` |
+| `placeholder`, `dim` | `shadow` |
+| `match` | `lazy-highlight` |
+| `match-current` | `isearch` |
+| `bracket-match` | `show-paren-match` |
+| `error`, `warning`, `added` | `error`, `warning`, `success` |
+| `link` | `link` |
+| `keyword` | `font-lock-keyword-face` |
+| `string` | `font-lock-string-face` |
+| `comment` | `font-lock-comment-face` |
+| `comment.doc` | `font-lock-doc-face` |
+| `function` | `font-lock-function-name-face` |
+| `variable` | `font-lock-variable-name-face` |
+| `type` | `font-lock-type-face` |
+| `constant` | `font-lock-constant-face` |
+| `number` | `font-lock-number-face`, then `highlight-numbers-number`, then as `constant` |
+| `builtin` | `font-lock-builtin-face` |
+| `preprocessor`, `decorator` | `font-lock-preprocessor-face` |
+| `operator` | `font-lock-operator-face` |
+| `punctuation` | `font-lock-punctuation-face` |
+| `property` | `font-lock-property-name-face` |
+| `string.escape` | `font-lock-escape-face`, then `font-lock-regexp-grouping-backslash` |
+| `string.regexp` | `font-lock-regexp-face`, then `font-lock-regexp-grouping-construct` |
+| `tag`, `attribute` | `web-mode-html-tag-face` and `web-mode-html-attr-name-face`, then `nxml-element-local-name` and `nxml-attribute-local-name` |
+| `heading` | `outline-1`, then `markdown-header-face-1`, then `org-level-1` (colour and weight; not the size) |
+| `modeline`, `modeline-bar` | `mode-line` |
+| `modeline-name` | `mode-line-buffer-id` |
+| `modeline-dim` | the foreground of `mode-line-inactive` |
+| `modeline-modified` | `warning` |
+| `modeline-alert` | `error` |
+| `statusbar` | `mode-line-inactive` |
+| `metabar` | `header-line` |
+| `tabbar`, `tab`, `tab-active` | `tab-line`, `tab-line-tab-inactive`, `tab-line-tab-current`; then `tab-bar`, `tab-bar-tab-inactive`, `tab-bar-tab` |
+| `sidebar` | `solaire-default-face`, then `treemacs-window-background-face`, then the role `bg-alt` |
+| `hover` | the background of `hl-line` |
+| `list-selected` | `treemacs-hl-line-face`, then `highlight` |
+| `accent` | the package's highlight colour where it names one (Doom's `highlight`), then the foreground of `link` |
+| `input` | `widget-field` |
+| `button` | `custom-button` |
+| `chrome-border`, `divider` | `window-divider`, then `vertical-border` |
+| `popup`, `toast` | `company-tooltip`, then `corfu-default`, then `tooltip` |
+| `popup-selected` | `company-tooltip-selection`, then `corfu-current` |
+| `popup-note` | `company-tooltip-annotation`, then `completions-annotations` |
+| `prompt` | `minibuffer-prompt` |
+| `diff-added`, `diff-removed`, `diff-changed` | `diff-added`, `diff-removed`, `diff-changed`. Ours are backgrounds of whole rows: where the package gives only a foreground, ours is `blend` of it and `bg` at 0.20. |
+| `git-modified`, `git-staged`, `git-untracked`, `git-conflicted`, `git-renamed`, `git-ignored` | `treemacs-git-modified-face`, `-added-`, `-untracked-`, `-conflict-`, `-renamed-`, `-ignored-`; then `diff-hl-change`, `diff-hl-insert`, `diff-hl-delete` for modified, staged and deleted |
+| `git-deleted` | `diff-hl-delete`, then `error` |
+| `breakpoint` | `dap-ui-breakpoint-verified-fringe`, then `error` |
+| `debug-line` | `dap-ui-marker-face`, then `base` |
+| `hue-red` and the rest | `ansi-color-red` and the rest, then `term-color-red`; `hue-orange` from the palette's orange, `hue-grey` from `shadow` |
+
+The roles of 4.2 are set in each port from the same faces: `bg` and `fg`
+from `default`, the hues from the `ansi-color-*` faces, `bg-alt` from the
+sidebar's background, `accent` as above. A port therefore gets from `base`
+only what the package says nothing about.
+
+## 9. Licences
+
+The packages, as each states its licence in its source on 2026-11-29:
+
+| Package | Licence | Notes |
+|---|---|---|
+| doom-themes | MIT | Stated in `LICENSE` only. Each theme has its own author. |
+| zenburn-theme | GPL-3.0-or-later | |
+| solarized-theme | GPL-3.0-or-later | No `LICENSE` file; stated in each file. Bundles palettes that are others' (Selenized, Everforest, Flexoki, Kanagawa, Nightfox, Carbon, Apple) with no word on their licences. |
+| color-theme-sanityinc-tomorrow | GPL-3.0-or-later | Palette by Chris Kempson, MIT. |
+| modus-themes | GPL-3.0-or-later | Copyright of the Free Software Foundation. |
+| spacemacs-theme | GPL-3.0-or-later | |
+| monokai-theme | GPL-3.0-or-later | Copyright line names no holder. |
+| color-theme-sanityinc-solarized | GPL-3.0-or-later | Palette by Ethan Schoonover, MIT. |
+| leuven-theme | GPL-3.0-or-later | Copyright of the Free Software Foundation. |
+| gruvbox-theme | MIT | |
+| dracula-theme | MIT | |
+| material-theme | MIT | |
+| moe-theme | GPL-3.0-or-later | |
+| cyberpunk-theme | GPL-2.0-or-later | The file says version 2 or later; the `LICENSE` file is version 3. The file's statement is the broader and is the one recorded. |
+
+What a port takes from a package is its palette and its choice of a colour
+for each face. A palette alone is a short list of values. The choice for
+several hundred faces is the substance of the package, and a port follows it
+face by face. This design therefore treats every port as a work derived from
+the package, and does not rest on an argument that colours cannot be owned.
+
+What follows from that (T19):
+
+- **The file is under the package's licence.** `[source]` records the
+  package, the address, the version and commit ported, the author, the
+  copyright line as the package has it, the licence as an SPDX identifier,
+  the date of the port, and that it is a port (which is the statement of
+  change that the GPL asks for).
+- **The licences' texts are shipped.** `neomacs/themes/licences/` holds
+  `GPL-3.0.txt`, `GPL-2.0.txt`, and for each MIT package its own notice with
+  its copyright line, which is what MIT asks to be kept.
+- **The engine stays MIT.** A theme file is data that the engine reads. It
+  is not linked with the engine, and the engine runs without it. The two are
+  distributed together as an aggregate, which the GPL allows without the
+  rest taking its licence. The source of a theme file is the file.
+- **The repository says so.** `LICENSE` gains a paragraph: the files under
+  `neomacs/themes/` are under the licence each one states. The wheel holds
+  those files, so `pyproject.toml`'s licence becomes the SPDX expression
+  `MIT AND GPL-3.0-or-later AND GPL-2.0-or-later`.
+- **The check enforces it.** A theme in the package's directory with no
+  `licence`, or with one whose text is not shipped, fails the test.
+
+Left out for licence reasons until each has been looked at:
+
+- The palettes that solarized-theme bundles from other projects. The four
+  Solarized variants are ported; the other 25 are listed as to do.
+- Doom's `monokai-pro`, `-machine`, `-octagon`, `-ristretto` and
+  `-spectrum`, which follow Monokai Pro, a product that is sold.
+  `doom-monokai-classic` is ported.
+
+This section is a reading of the licences by the author of the design, who
+is not a lawyer. The alternative, if the user would rather the wheel were
+MIT alone, is to ship the GPL themes as an extension package of their own
+(`neomacs-themes-emacs`, GPL), which T2 already provides for. It costs a
+second package to build and install, and the fourteen are then not all in
+the chooser of a fresh installation.
+
+## 10. Checking
+
+### 10.1 The check
+
+`python -m neomacs.tools.themes check [NAME...]` and `theme.check` report,
+for a theme:
+
+- every error of 4.5;
+- each primary of the palette that it leaves to `base`;
+- each face of `base` that it does not set itself, and whether the value
+  came from what it extends or from `base`;
+- each face it sets that `base` does not have;
+- each pair that was repaired (T7), with the contrast before and after;
+- each face whose text is under the floor against its background: 4.5 to 1
+  for `default`, 3 to 1 for every other face with a foreground. Contrast is
+  that of WCAG 2.
+
+`list` prints the catalogue: name, family, appearance, where it is from.
+
+### 10.2 Tests
+
+- `tests/test_theme_format.py`: the format on its own, with files the test
+  writes. Palettes that refer to each other, the four functions, `extends`
+  to three levels, a variant that is only a palette, faces given as a name,
+  each error of 4.5 with its message, the repair of T7 in both directions,
+  and the dotted fallback of T10.
+- `tests/test_theme_files.py`: for every theme in the package's directory,
+  that it has no error, that its licence is one that is shipped, that every
+  face of `base` has a value, that nothing was repaired (a shipped theme
+  should need no repair), and that every face meets the floor. The known
+  exceptions are in `tests/data/theme_contrast.toml`, each with the theme,
+  the face, the contrast it has and the reason ("comments, as the original
+  has them"). An exception that is no longer needed fails the test, so the
+  list stays true.
+- `tests/test_themes.py`, which is there: `dark` and `light` face by face
+  against the values they have now, so that T11 is seen to hold; the
+  chooser's preview, Return and cancel through `HeadlessUI`; two frames
+  changing together; a person's file in the config directory found, chosen,
+  saved with a change and seen to change, saved with an error and seen not
+  to; the pair and `ui.appearance`; a name from `settings.toml` applied when
+  `init.py` defines the theme; an extension's themes listed before it is
+  loaded and gone when it is disabled.
+- `tests/test_frontends.py`: the nearest of 256 for a table of colours, the
+  choice by `COLORTERM`, and the selection, a diff's rows, the gutter's
+  marks, the popup and a message each in its face.
+- `frontend/test`: the custom properties for the new faces, and the grouped
+  choices of the settings view.
+
+### 10.3 Pictures
+
+`npm run smoke`, when `NEOMACS_SMOKE_SHOTS` names a directory, ends with a
+pass over every theme. It opens a fixed sample: a window of Python, one of
+TypeScript and one of Markdown, the workbench with the file tree and the git
+panel showing a modified, a staged and an untracked file, and the prompt of
+`theme.select` open. It saves `theme-<name>.png` for each. With no
+directory named it does the same for `dark`, `light` and one ported theme
+and checks, by reading computed styles, that the text, the three sidebars,
+both bars and the popup changed colour and that no element was replaced.
+
+The pictures are looked at by whoever adds the theme, beside a picture of
+the same theme in Emacs where there is any doubt, and the PR says that they
+were.
+
+For the terminal frontend the same sample is drawn to a recorded screen and
+the escape sequences are checked in a test; a picture is taken by hand.
+
+## 11. Stages
+
+Each ends in something that runs and is committed.
+
+1. **This document.**
+2. **The format and the faces.**
+   - 2a. `themes.py`: the format, the catalogue, working out, the check and
+     its tool; `base`, `dark` and `light` as files; `define_theme` over it;
+     T13; reading again on save; extensions' themes. No new face yet: `dark`
+     and `light` are shown to be what they were.
+   - 2b. The new faces of section 5 in the engine and the Electron frontend:
+     `ui_faces`, the custom properties, and the stylesheet's literals and
+     opacities replaced. The dotted captures and `@heading`.
+   - 2c. The terminal frontend: 256 colours, and the surfaces it does not
+     draw in their faces now.
+3. **Choosing.** The chooser with its preview, `theme.next`, the settings
+   view's grouped drop-downs, the pair and `ui.appearance`, the pass of
+   pictures in the smoke test.
+4. **The themes**, each PR with its pictures and its licences' texts:
+   - 4a. zenburn, monokai, dracula, leuven, cyberpunk, material, spacemacs,
+     moe.
+   - 4b. solarized-theme (four variants), sanityinc-solarized,
+     sanityinc-tomorrow (five), gruvbox (seven), modus (eight).
+   - 4c. doom-themes: the abstract `doom`, then one, one-light, dracula,
+     gruvbox, gruvbox-light, nord, nord-light, solarized-dark,
+     solarized-light, tokyo-night, monokai-classic. The other 66 are listed
+     in this document as to do.
+
+Stages 1 to 3 are one PR. Stage 4 is three.
+
+## 12. Not part of this
+
+- A theme editor in the interface; reading a `*-theme.el` or a VS Code
+  theme at run time; themes not in the ticket's list. (The ticket.)
+- Rewriting the queries to emit the finer capture names (T10). The faces
+  are there and the ports set them; a query takes them up when it is next
+  revised.
+- Telling light from dark in a terminal (OSC 11). `theme` is used there.
+- A face for the current line, or for the current line's number. Nothing
+  draws either yet, so there is nothing to colour.
+- Watching the disk for a theme changed by another program.
+
+## 13. For the user to decide
+
+1. **Licences (T19, section 9).** Whether GPL theme files may be in this
+   repository and its wheel under their own licence, with the wheel's
+   licence expression changed to say so, or whether they are to be a
+   separate package. Stage 4 waits for this; stages 2 and 3 do not.
+2. **Whether a face replaces or merges (4.1).** The design replaces, which
+   is simpler to reason about and makes a variant say all of a face that it
+   changes.
+3. **The 25 other palettes of solarized-theme and the 66 other Doom
+   themes** are to do. Say if any should be in the first round.
+
+## 14. Risks
+
+- **`dark` and `light` moving by a shade** when they become files. They are
+  compared face by face with the present values in a test (T11).
+- **The stylesheet.** Replacing some forty opacities by faces touches every
+  surface. The smoke test's checks of colours, and pictures of `dark` and
+  `light` before and after, are the guard.
+- **Start-up.** Only the chosen theme's files are read, and the catalogue is
+  a listing of two or three directories. The benchmark of start-up is run
+  before and after stage 2a.
+- **A preview at every move of the highlight** sends every face in use to
+  every frame. A theme worked out once is kept, so the cost is the sending:
+  some hundreds of small messages. It is measured in stage 3, and delayed by
+  a few milliseconds if it has to be.
+- **Fidelity.** A port is made by reading a package's source, and a mistake
+  in it looks like a matter of taste. The pictures, and the mapping written
+  once, are what there is against it.
+
+## 15. As built
+
+Stages 1 to 3, as designed, with these differences and additions:
+
+- **A name that no theme has is kept however it was set** (T13 was changed
+  to say so). The option cannot tell a file's value from one set by hand.
+- **`theme.select` writes the choice to the User settings file.** The
+  design had it set the option only, which a restart forgot. If the file
+  cannot be written (it is open with unsaved changes, or does not parse)
+  the theme is still shown, and the message says why it was not kept.
+- **The chooser opens on the theme in use**, so opening it changes nothing.
+- **A theme that cannot be read is in the chooser**, marked "cannot be
+  read". Moving to it shows nothing new, and Return says what is wrong.
+- **What is still an opacity in the stylesheet is a state**: a button that
+  cannot be pressed, a tab being dragged, the toggles of the meta bar that
+  are off, the modeline of a window without the keyboard, and four or five
+  texts at 85%. Text that was muted by an opacity is in `dim`,
+  `sidebar-heading`, `popup-note` or `prompt` now.
+- **A row that is selected by the pointer in the file tree is in `hover`**,
+  and `list-selected` is for the row the keyboard is on and for the current
+  project.
+- **The terminal frontend's popup scrolls** to keep the highlighted row in
+  view, and shows a candidate's annotation in `popup-note`.
+- **Working out `dark` takes 1.2 ms** the first time and listing the themes
+  0.4 ms (macOS arm64, 2026-11-29), so nothing was done about start-up.
+
+Verified:
+
+- `tests/test_theme_format.py` (30): the format on its own, each error
+  with its message, the repair of T7, the check, the dotted captures.
+- `tests/test_theme_files.py`: every shipped theme whole, readable and
+  licensed; `dark` and `light` face by face against what they were.
+- `tests/test_themes.py` (13): the chooser's preview, cancelling, keeping;
+  the pair and `ui.appearance`; a person's file found, chosen, saved with a
+  change, saved with a mistake, put right; a name from `settings.toml` that
+  `init.py` defines, and one that nothing defines.
+- `tests/test_ext_loading.py`: an extension's themes chosen before it is
+  loaded, gone when it is disabled, back when it is enabled.
+- `tests/test_frontends.py`: the terminal's colour depth, the nearest of
+  256, the selection, a diff's row and its mark, and in a pseudo-terminal
+  the 256-colour output and the popup's face.
+- `npm test` (54) and `npm run smoke`, with two checks under `themes.`:
+  the chooser open over the sample of 10.3, each theme checked on six
+  surfaces against what the engine says of it as the highlight moves, with
+  no element rebuilt, Escape going back; and the pair following
+  `nativeTheme`. Pictures of the sample in `dark` and `light`, and of the
+  workbench, the git panel, the tabs and the settings view after the
+  stylesheet lost its own colours, were saved and looked at.
+
+Not done, and not verified:
+
+- **Stage 4.** No theme from Emacs is in. Sections 8 and 9 are the plan
+  for them, and the tests of `test_theme_files.py` run over whatever is in
+  the directory.
+- **The Markdown heading as `@heading`** is tested by
+  `tests/test_tree_languages.py`, which is skipped where the grammar is not
+  built, and it was not built here.
+- **The settings view's grouped drop-down** is tested as a function
+  (`choiceGroups`); the system's own list was not clicked in the smoke test.
+- **The terminal frontend by eye.** Its escape sequences are tested; no
+  picture of it under a theme was taken.
+- **`theme.check` says its report as a message**, which a long report
+  overflows. The tool at a shell prints all of it.
+- **Preview speed with many themes and frames** (section 14) was not
+  measured: there are two themes.
+- **By eye in a visible window**, by a person: not done here.

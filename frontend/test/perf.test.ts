@@ -73,6 +73,35 @@ test("the chrome's colours come from the faces the engine names", () => {
   assert.equal(themeVariables(new Map([[0, { bg: "#1e1e1e" }]]), {})["color-scheme"], "dark");
 });
 
+test("every surface has a colour from a face of the theme", () => {
+  // (doc/THEMES.md 5.7.)
+  const faces = new Map<number, Record<string, unknown>>([
+    [0, { fg: "#dcdccc", bg: "#3f3f3f" }],
+    [1, { fg: "#f0dfaf" }],
+    [2, { fg: "#ffffff", bg: "#5f7f5f" }],
+    [3, { bg: "#4f4f4f" }],
+    [4, { fg: "#8cd0d3", weight: "bold" }],
+    [5, { fg: "#dcdccc", bg: "#2b2b2b", weight: "bold" }],
+    [6, { fg: "#cc9393" }],
+  ]);
+  const vars = themeVariables(faces, { "git-modified": 1, button: 2, hover: 3, prompt: 4, "tab-active": 5, "hue-red": 6 });
+  assert.deepEqual(vars, {
+    "--nm-bg": "#3f3f3f",
+    "--nm-fg": "#dcdccc",
+    "--nm-git-modified": "#f0dfaf",
+    "--nm-button": "#5f7f5f",
+    "--nm-button-fg": "#ffffff",
+    "--nm-hover": "#4f4f4f",
+    "--nm-prompt": "#8cd0d3",
+    "--nm-prompt-weight": "bold",
+    "--nm-tab-active": "#2b2b2b",
+    "--nm-tab-active-fg": "#dcdccc",
+    "--nm-tab-active-weight": "bold",
+    "--nm-hue-red": "#cc9393",
+    "color-scheme": "dark",
+  });
+});
+
 test("light and dark", () => {
   assert.equal(isLight("#ffffff"), true);
   assert.equal(isLight("#fff"), true);

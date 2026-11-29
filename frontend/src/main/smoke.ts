@@ -1,7 +1,7 @@
 // A scripted run of the real app against a real engine: the checks for F0, F1 and Gate A
 // (doc/IMPLEMENTATION.md).  Prints one line, `SMOKE-RESULT {json}`, and exits 0 or 1.
 
-import { type BrowserWindow, clipboard, net as electronNet } from "electron";
+import { type BrowserWindow, clipboard, nativeTheme, net as electronNet } from "electron";
 import type { Shell } from "./main.ts";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -1459,7 +1459,8 @@ export async function runSmoke(
           check(
             "files.each_row_has_an_icon_for_what_it_is",
             wrong.length === 0 && placed && shut?.shape === "folder" && by("icons")?.shape === "folder-open" && said(".gitignore") === "git" && said("alpha.txt") === "text" &&
-              by("main.py")?.colour !== by("lib.rs")?.colour && by("main.py")?.colour === "rgb(77, 157, 224)",
+              // (The colour is the theme's blue: doc/THEMES.md 5.4.)
+              by("main.py")?.colour !== by("lib.rs")?.colour && by("main.py")?.colour === "rgb(86, 156, 214)",
             { wrong, placed, shut: shut?.shape, open: by("icons")?.shape, py: by("main.py"), plain: by("mystery") },
           );
           // Put the tree back as the checks that follow expect it.
@@ -1667,7 +1668,9 @@ export async function runSmoke(
             styled.rows["story.txt"]?.color === "rgb(204, 167, 0)" && styled.rows["zeta.txt"]?.color === "rgb(115, 201, 145)" && styled.rows["zeta.txt"]?.italic === false &&
             styled.rows[".gitignore"]?.color !== styled.rows["story.txt"]?.color && styled.rows[".gitignore"]?.color !== styled.rows["zeta.txt"]?.color &&
             edited.rows["zeta.txt"]?.italic === true && edited.rows["zeta.txt"]?.color === "rgb(115, 201, 145)" &&
-            ["story.txt", ".gitignore", "zeta.txt"].every((n) => same(edited.rows[n], edited.tabs[n])),
+            ["story.txt", "zeta.txt"].every((n) => same(edited.rows[n], edited.tabs[n])) &&
+            // One git has nothing to say of is in the face of where it is: the sidebar's, or its tab's (THEMES 5.4).
+            same({ ...(edited.rows[".gitignore"] as Look), color: "" }, { ...(edited.tabs[".gitignore"] as Look), color: "" }),
           { weight: styled.weight, styled: styled.rows, edited },
         );
         await control.eval(`_zb = ed.buffers.get('zeta.txt')\n_zb.replace(0, 1, '')\n_zb.saved_tick = _zb.tick\ned.options.tabs = False\ned.show(ed.buffers.visit(_wd / 'alpha' / 'alpha.txt'), focus=True)`);
@@ -2616,6 +2619,110 @@ export async function runSmoke(
         { scale, ...report },
       );
       await control.eval(`${win}.show(_k)\n${win}.selections.set(_sel12)\ned.buffers.kill(_perf)`);
+      await settle();
+    }
+
+    // -- ALG-14: every theme on the same sample, and the theme that follows the system (doc/THEMES.md 10.3) --
+    {
+      // The sample: code in three languages in three windows, a project
+      // whose files git has something to say of, and the bars and sidebars.
+      const gitEnv = `{**__import__('os').environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.invalid', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.invalid'}`;
+      await control.eval(
+        `import tempfile, pathlib, subprocess, os\nfor _hk, _hv in ${gitEnv}.items(): os.environ[_hk] = _hv\n` +
+          `_hd = pathlib.Path(tempfile.mkdtemp()).resolve() / 'sample'\n_hd.mkdir()\n` +
+          `(_hd / 'shapes.py').write_text('"""Shapes, and how big they are."""\\n\\nimport math\\nfrom dataclasses import dataclass\\n\\nLIMIT = 3\\n\\n\\n@dataclass\\nclass Circle:\\n    radius: float = 1.0\\n\\n    def area(self) -> float:\\n        # pi r squared\\n        return math.pi * self.radius ** 2\\n\\n\\ndef biggest(shapes: list[Circle]) -> Circle | None:\\n    return max(shapes, key=lambda s: s.area(), default=None) if len(shapes) < LIMIT else None\\n')\n` +
+          `(_hd / 'shapes.ts').write_text('// Shapes, and how big they are.\\nexport interface Shape {\\n  readonly name: string;\\n  area(): number;\\n}\\n\\nconst LIMIT = 3;\\n\\nexport class Square implements Shape {\\n  constructor(readonly name: string, private side: number) {}\\n  area(): number {\\n    return this.side ** 2; /* side squared */\\n  }\\n}\\n\\nexport const biggest = (all: Shape[]): Shape | undefined => (all.length < LIMIT ? all.sort((a, b) => b.area() - a.area())[0] : undefined);\\n')\n` +
+          `(_hd / 'notes.md').write_text('# Shapes\\n\\nA *circle* and a **square**, in \`two\` languages.\\n\\n- [a link](https://example.invalid)\\n- a second item\\n\\n> Quoted.\\n')\n` +
+          `(_hd / 'kept.txt').write_text('kept\\n')\n` +
+          `_hg = lambda *a: subprocess.run(['git', *a], cwd=_hd, check=True, capture_output=True, text=True).stdout\n` +
+          `_hg('init', '-q')\n_hg('checkout', '-q', '-b', 'main')\n_hg('add', '.')\n_hg('commit', '-q', '-m', 'first')\n` +
+          `(_hd / 'kept.txt').write_text('kept, and changed\\n')\n(_hd / 'staged.txt').write_text('staged\\n')\n_hg('add', 'staged.txt')\n(_hd / 'new.txt').write_text('new\\n')\n` +
+          `ed.faces.own.pop('default', None)\ned.options.theme = 'dark'\ned.options.workbench = True\ned.options.tabs = True\n` +
+          `_hf = ed.frames[${frame}]\n_hw = ed.workspaces.add(_hd)\n_hf.switch(_hw)\n` +
+          `_h1 = _hf.window\n_h1.show(ed.buffers.visit(_hd / 'shapes.py'))\n` +
+          `_h2 = _hf.split(_h1, 'h')\n_h2.show(ed.buffers.visit(_hd / 'shapes.ts'))\n` +
+          `_h3 = _hf.split(_h2, 'v')\n_h3.show(ed.buffers.visit(_hd / 'notes.md'))\n` +
+          `for _hr in ('meta', 'project', 'details', 'status'):\n    if _hr in _hf.regions: _hf.regions[_hr]['shown'] = True\n` +
+          `ed.update_frames()`,
+      );
+      await control.call("engine.call", "files.refresh", []);
+      await settle();
+      await frames(6);
+      await settle();
+      interface Grounds { frame: string; text: string; sidebar: string; status: string; meta: string; popup: string; keyword: string }
+      const grounds = () =>
+        js<Grounds>(
+          `(() => { const bg = (q) => { const e = document.querySelector(q); return e ? getComputedStyle(e).backgroundColor : ''; };
+            const k = [...document.querySelectorAll('.nm-content span')].find((e) => e.textContent === 'import' || e.textContent === 'export');
+            return { frame: bg('.nm-frame'), text: getComputedStyle(document.querySelector('.nm-frame')).color, sidebar: bg('.nm-sidebar'), status: bg('.nm-status-bar'), meta: bg('.nm-meta-bar'), popup: bg('.nm-palette'), keyword: k ? getComputedStyle(k).color : '' }; })()`,
+        );
+      const rgb = (hex: string) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
+      // What each theme says, from the engine: the page is checked against it.
+      const said = await pyJson<Record<string, { frame: string; text: string; sidebar: string; status: string; meta: string; popup: string; keyword: string }>>(
+        `{n: (lambda f: {'frame': f['default']['bg'], 'text': f['default']['fg'], 'sidebar': f['sidebar']['bg'], 'status': f['statusbar']['bg'], 'meta': f['metabar']['bg'], 'popup': f['popup']['bg'], 'keyword': f['keyword'].get('fg', f['default']['fg'])})(__import__('neomacs.display.themes').display.themes.resolve(n).faces) for n in __import__('neomacs.display.themes').display.themes.names()}`,
+      );
+      const names = Object.keys(said);
+      // The chooser, open: each theme is shown as the highlight comes to it.
+      const beforeThemes = await js<{ resets: number; layoutRebuilds: number }>("window.neomacsDebug.snapshot()");
+      control.notify("engine.call", "theme.select", []);
+      await settle();
+      const highlighted = () => js<string>("document.querySelector('.nm-popup-item.nm-selected .nm-popup-text')?.textContent ?? ''");
+      const opened = { on: await highlighted(), look: await grounds() };
+      // With pictures asked for, every theme; without, a few is enough to know that it works.
+      const steps = process.env["NEOMACS_SMOKE_SHOTS"] ? names.length : Math.min(names.length, 4);
+      const wrong: unknown[] = [];
+      const seen: string[] = [];
+      for (let i = 0; i < steps; i++) {
+        press("Down");
+        await settle();
+        const name = await highlighted();
+        const look = await grounds();
+        const want = said[name];
+        seen.push(name);
+        if (!want || (Object.keys(want) as (keyof Grounds)[]).some((key) => look[key] !== rgb(want[key]))) wrong.push({ name, look, want });
+        await shot(`theme-${name}`);
+      }
+      const afterThemes = await js<{ resets: number; layoutRebuilds: number }>("window.neomacsDebug.snapshot()");
+      press("Escape");
+      await settle();
+      const cancelled = { look: await grounds(), theme: await pyText("(ed.options.theme, ed.faces.theme)") };
+      check(
+        "themes.each_is_shown_on_every_surface_as_the_highlight_moves_and_escape_goes_back",
+        names.length >= 2 && opened.on === "dark" && opened.look.frame === "rgb(30, 30, 30)" && opened.look.popup === "rgb(37, 37, 38)" &&
+          wrong.length === 0 && new Set(seen).size === steps && seen.every((name) => names.includes(name)) &&
+          // Nothing was built again: a theme is new rules, and the same elements.
+          afterThemes.resets === beforeThemes.resets && afterThemes.layoutRebuilds === beforeThemes.layoutRebuilds &&
+          cancelled.look.frame === "rgb(30, 30, 30)" && cancelled.look.sidebar === "rgb(37, 37, 38)" && cancelled.theme === "('dark', 'dark')",
+        { themes: names.length, opened, seen, wrong, cancelled, beforeThemes, afterThemes },
+      );
+
+      // A pair of themes, one for when the system is set to light and one for dark (THEMES T15).
+      const system = async (source: "dark" | "light") => {
+        nativeTheme.themeSource = source;
+        for (let i = 0; i < 100 && (await pyText("ed.system_appearance")) !== `'${source}'`; i++) await frames(2);
+        await settle();
+        return { told: await pyText("ed.system_appearance"), ...(await grounds()) };
+      };
+      await control.eval("ed.options.theme_follows_system = True");
+      const whenLight = await system("light");
+      const whenDark = await system("dark");
+      await control.eval("ed.options.theme_follows_system = False");
+      nativeTheme.themeSource = "system";
+      await settle();
+      check(
+        "themes.a_pair_follows_the_system",
+        whenLight.told === "'light'" && whenLight.frame === "rgb(255, 255, 255)" && whenLight.sidebar === "rgb(243, 244, 246)" &&
+          whenDark.told === "'dark'" && whenDark.frame === "rgb(30, 30, 30)" && whenDark.sidebar === "rgb(37, 37, 38)" && (await grounds()).frame === "rgb(30, 30, 30)",
+        { whenLight, whenDark },
+      );
+
+      // Put everything back as the checks after this expect it.
+      await control.eval(
+        `_hf.delete_window(_h3)\n_hf.delete_window(_h2)\n_hf.switch(ed.workspaces.none)\n` +
+          `for _hb in ed.workspaces.buffers(_hw): _hb.saved_tick = _hb.tick\ned.workspaces.remove(_hw)\n` +
+          `for _hr in _hf.regions.values(): _hr['shown'] = False\n` +
+          `ed.options.workbench = False\ned.options.tabs = False\n${win}.show(_k)\ned.update_frames()`,
+      );
       await settle();
     }
 

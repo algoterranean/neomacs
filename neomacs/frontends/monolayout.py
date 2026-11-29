@@ -97,19 +97,26 @@ class MonoView:
     def text_width(self) -> int:
         return max(1, self.width - self.gutter_width)
 
-    def gutter_text(self, row: Row) -> str:
-        parts: list[str] = []
+    def gutter_cells(self, row: Row) -> list[tuple[str, int | None]]:
+        """The gutter of ROW, a column at a time: (its text, the face of the
+        mark in it, or None for the face the gutter has)."""
+        parts: list[tuple[str, int | None]] = []
         line = self.model.line(row.line)
         marks: dict[str, Any] = line[0].get("gutter", {}) if line is not None else {}
         for column_id, kind, width in self._gutter_columns():
             if row.index != 0:
-                parts.append(" " * width)
+                parts.append((" " * width, None))
             elif kind == "numbers":
-                parts.append(str(row.line).rjust(width - 1) + " ")
+                parts.append((str(row.line).rjust(width - 1) + " ", None))
             else:
                 mark = marks.get(column_id)
-                parts.append((str(mark[0]) if mark else "").ljust(width - 1)[: width - 1] + " ")
-        return "".join(parts)
+                text = (str(mark[0]) if mark else "").ljust(width - 1)[: width - 1] + " "
+                face = mark[1] if mark and len(mark) > 1 and isinstance(mark[1], int) else None
+                parts.append((text, face))
+        return parts
+
+    def gutter_text(self, row: Row) -> str:
+        return "".join(text for text, _ in self.gutter_cells(row))
 
     # -- rows ---------------------------------------------------------------
 

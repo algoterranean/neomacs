@@ -193,7 +193,7 @@
   {
    "name": "neomacs.display.faces.define_theme",
    "kind": "function",
-   "signature": "(name: 'str', faces: 'dict[str, Attrs]', *, base: 'str' = 'dark') -> 'None'",
+   "signature": "(name: 'str', faces: 'dict[str, Attrs]', *, base: 'str' = 'dark', appearance: 'str | None' = None, family: 'str | None' = None, title: 'str | None' = None) -> 'None'",
    "tier": "provisional",
    "since": "0.1"
   },
@@ -508,7 +508,7 @@
   {
    "name": "neomacs.ext.registry.Extension",
    "kind": "class",
-   "signature": "(name: 'str', module: 'str', kind: 'str' = 'package', distribution: 'str' = '', version: 'str' = '', summary: 'str' = '', file: 'str' = '', commands: 'list[list[str]]' = <factory>, modes: 'list[dict[str, Any]]' = <factory>, requires_restart: 'bool' = False, needs: 'list[str]' = <factory>, state: 'str' = 'known', error: 'str' = '', gil: 'bool' = False) -> None",
+   "signature": "(name: 'str', module: 'str', kind: 'str' = 'package', distribution: 'str' = '', version: 'str' = '', summary: 'str' = '', file: 'str' = '', commands: 'list[list[str]]' = <factory>, modes: 'list[dict[str, Any]]' = <factory>, requires_restart: 'bool' = False, themes: 'str' = '', themes_error: 'str' = '', needs: 'list[str]' = <factory>, state: 'str' = 'known', error: 'str' = '', gil: 'bool' = False) -> None",
    "tier": "provisional",
    "since": "0.1"
   },
@@ -879,7 +879,7 @@
   {
    "name": "neomacs.options.Option",
    "kind": "class",
-   "signature": "(name: 'str', type: 'type | tuple[type, ...]', default: 'Any', doc: 'str' = '', *, validate: 'Callable[[Any], bool] | None' = None, project: 'bool' = False, choices: 'Sequence[Any] | Callable[[], Sequence[Any]] | None' = None, minimum: 'float | None' = None, maximum: 'float | None' = None, group: 'str' = '') -> 'None'",
+   "signature": "(name: 'str', type: 'type | tuple[type, ...]', default: 'Any', doc: 'str' = '', *, validate: 'Callable[[Any], bool] | None' = None, project: 'bool' = False, choices: 'Sequence[Any] | Callable[[], Sequence[Any]] | None' = None, minimum: 'float | None' = None, maximum: 'float | None' = None, group: 'str' = '', strict: 'bool' = True, choice_info: 'Callable[[Any], tuple[str, str]] | None' = None) -> 'None'",
    "tier": "provisional",
    "since": "0.1"
   },
