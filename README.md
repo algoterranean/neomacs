@@ -20,8 +20,12 @@ Requires free-threaded CPython 3.15 or newer.
 ```
 python3.15t -m venv .venv
 .venv/bin/python -m pip install -e '.[dev]'
-.venv/bin/python -m pytest
+.venv/bin/python -m pytest -n auto
 ```
+
+`-n auto` runs the tests on every core, which takes the whole suite from
+about two minutes to about a quarter of a minute. Leave it out to run them
+one at a time, which a debugger and `-s` need.
 
 Run the engine and the terminal frontend:
 
