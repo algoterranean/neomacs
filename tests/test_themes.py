@@ -423,3 +423,34 @@ def test_the_settings_view_is_told_each_themes_family_and_which_it_is(own: Headl
     assert shown["dark"] == ["dark (dark)", "Neomacs"]
     assert by_name["theme_dark"]["choices"] == theme["choices"]
     assert by_name["theme_follows_system"]["kind"] == "boolean"
+
+
+def test_a_theme_is_found_by_the_name_it_is_known_by(own: HeadlessUI) -> None:
+    # (ALG-15: `vscode-dark-plus` is "Dark+" to whoever is used to it.)
+    ui = own
+    ui.keys("M-x")
+    ui.type("theme.select")
+    ui.keys("<return>")
+    ui.type("dark+")
+    assert ui.candidates() == ["vscode-dark-plus"]
+    notes = {item[0]: item[1] for item in ui.model.popup["items"]}  # type: ignore[index]
+    assert notes["vscode-dark-plus"] == "Dark+ · VS Code · dark"
+    assert ground(ui) == "#1e1e1e"  # Dark+ has the ground the editor's own dark theme has
+    ui.keys("C-g")
+    ui.keys("M-x")
+    ui.type("theme.select")
+    ui.keys("<return>")
+    ui.type("high contrast code")
+    assert ui.candidates() == ["vscode-hc-dark", "vscode-hc-light"]
+    assert ground(ui) == "#000000"
+    ui.keys("<return>")
+    assert ui.message == "Theme: vscode-hc-dark"
+    assert value(ui.client, "ed.faces.theme") == "vscode-hc-dark"
+    # A theme whose title says no more than its name is listed as it was.
+    ui.keys("M-x")
+    ui.type("theme.select")
+    ui.keys("<return>")
+    ui.type("isle-day")
+    notes = {item[0]: item[1] for item in ui.model.popup["items"]}  # type: ignore[index]
+    assert notes["isle-day"] == "Isle · light"
+    ui.keys("C-g")

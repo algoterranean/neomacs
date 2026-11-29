@@ -79,6 +79,8 @@ class Raw:
     not_text: list[str] = field(default_factory=list[str])
     # Face -> the face whose ground it is drawn on, where that is not the text's.
     drawn_on: dict[str, str] = field(default_factory=dict[str, str])
+    # The contrast its text is held to, where that is more than the usual.
+    floor: float | None = None
     # A theme made in code: a colour that is not one of ours is passed on as it is.
     lenient: bool = False
 
@@ -116,6 +118,7 @@ class Theme:
     repairs: list[Repair]
     not_text: frozenset[str]
     drawn_on: dict[str, str]
+    floor: float | None = None
     stamps: tuple[tuple[Path, tuple[int, int] | None], ...] = ()
 
 
@@ -368,6 +371,9 @@ def parse(text: str, name: str, origin: str, path: Path) -> Raw:
     drawn_on = checks.get("on", {})
     if not isinstance(drawn_on, dict):
         raise ThemeError(f"{path}: [check] on is not a table")
+    floor = checks.get("floor")
+    if floor is not None and (isinstance(floor, bool) or not isinstance(floor, (int, float))):
+        raise ThemeError(f"{path}: [check] floor is not a number")
     return Raw(
         name=name,
         origin=origin,
@@ -386,6 +392,7 @@ def parse(text: str, name: str, origin: str, path: Path) -> Raw:
         faces=check_faces(_table(data, "faces", path), str(path)),
         not_text=[str(face) for face in cast(list[Any], not_text)],
         drawn_on={str(k): str(v) for k, v in cast(dict[Any, Any], drawn_on).items()},
+        floor=float(floor) if floor is not None else None,
     )
 
 
@@ -663,6 +670,7 @@ def _work_out(chain: list[Raw]) -> Theme:
         repairs=repairs,
         not_text=not_text,
         drawn_on=drawn_on,
+        floor=next((link.floor for link in chain if link.floor is not None), None),
     )
 
 
@@ -744,6 +752,8 @@ def check(name: str) -> Report:
         if behind is None:
             continue
         floor = DEFAULT_FLOOR if face == "default" else FACE_FLOOR
+        if theme.floor is not None:
+            floor = max(floor, theme.floor)  # a high contrast theme: every text
         ratio = contrast(attrs["fg"], behind)
         if ratio < floor:
             report.low.append((face, ratio, floor))

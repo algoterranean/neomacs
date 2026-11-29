@@ -102,6 +102,22 @@ test("every surface has a colour from a face of the theme", () => {
   });
 });
 
+test("a face's box becomes the colour of a line around what it is the face of", () => {
+  // (A high contrast theme: doc/THEMES.md 17.4.)
+  const faces = new Map<number, Record<string, unknown>>([
+    [0, { fg: "#ffffff", bg: "#000000" }],
+    [1, { fg: "#ffffff", bg: "#000000", box: "#6fc3df" }],
+    [2, { bg: "#000000", box: true }],
+    [3, { bg: "#000000", box: "url(x)" }],
+    [4, { bg: "#000000" }],
+  ]);
+  const vars = themeVariables(faces, { "tab-active": 1, "list-selected": 2, hover: 3, input: 4 });
+  assert.equal(vars["--nm-tab-active-box"], "#6fc3df");
+  assert.equal(vars["--nm-list-selected-box"], "currentColor"); // a box with no colour of its own
+  assert.equal("--nm-hover-box" in vars, false); // not a colour: nothing
+  assert.equal("--nm-input-box" in vars, false); // no box: nothing
+});
+
 test("light and dark", () => {
   assert.equal(isLight("#ffffff"), true);
   assert.equal(isLight("#fff"), true);

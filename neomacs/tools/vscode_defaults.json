@@ -1,0 +1,1284 @@
+{
+ "_about": "VS Code's default colours, by its names, for a theme of each of its four types: what a theme has for a colour it does not give. Taken from VS Code's source (MIT licence, Copyright (c) Microsoft Corporation) by a script; used by vscode_theme.py, which says what each form of value means.",
+ "_source": {
+  "repo": "microsoft/vscode",
+  "commit": "0364381",
+  "version": "1.149.0",
+  "url": "https://github.com/microsoft/vscode",
+  "licence": "MIT"
+ },
+ "colors": {
+  "activityBar.background": {
+   "dark": "#333333",
+   "light": "#2c2c2c",
+   "hcDark": "#000000",
+   "hcLight": "#ffffff"
+  },
+  "activityBar.foreground": {
+   "dark": "#ffffff",
+   "light": "#ffffff",
+   "hcDark": "#ffffff",
+   "hcLight": {
+    "ref": "editor.foreground"
+   }
+  },
+  "breadcrumb.foreground": {
+   "dark": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.8
+   ],
+   "light": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.8
+   ],
+   "hcDark": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.8
+   ],
+   "hcLight": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.8
+   ]
+  },
+  "button.background": {
+   "dark": "#0e639c",
+   "light": "#007acc",
+   "hcDark": "#000000",
+   "hcLight": "#0f4a85"
+  },
+  "button.border": {
+   "dark": {
+    "ref": "contrastBorder"
+   },
+   "light": {
+    "ref": "contrastBorder"
+   },
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "button.foreground": {
+   "dark": "#ffffff",
+   "light": "#ffffff",
+   "hcDark": "#ffffff",
+   "hcLight": "#ffffff"
+  },
+  "button.hoverBackground": {
+   "dark": [
+    "lighten",
+    {
+     "ref": "button.background"
+    },
+    0.2
+   ],
+   "light": [
+    "darken",
+    {
+     "ref": "button.background"
+    },
+    0.2
+   ],
+   "hcDark": {
+    "ref": "button.background"
+   },
+   "hcLight": {
+    "ref": "button.background"
+   }
+  },
+  "charts.blue": {
+   "dark": {
+    "ref": "editorInfo.foreground"
+   },
+   "light": {
+    "ref": "editorInfo.foreground"
+   },
+   "hcDark": {
+    "ref": "editorInfo.foreground"
+   },
+   "hcLight": {
+    "ref": "editorInfo.foreground"
+   }
+  },
+  "charts.green": {
+   "dark": "#89d185",
+   "light": "#388a34",
+   "hcDark": "#89d185",
+   "hcLight": "#374e06"
+  },
+  "charts.orange": {
+   "dark": "#d18616",
+   "light": "#d18616",
+   "hcDark": "#ab5a00",
+   "hcLight": "#0f4a85"
+  },
+  "charts.purple": {
+   "dark": "#b180d7",
+   "light": "#652d90",
+   "hcDark": "#b180d7",
+   "hcLight": "#652d90"
+  },
+  "charts.red": {
+   "dark": {
+    "ref": "editorError.foreground"
+   },
+   "light": {
+    "ref": "editorError.foreground"
+   },
+   "hcDark": {
+    "ref": "editorError.foreground"
+   },
+   "hcLight": {
+    "ref": "editorError.foreground"
+   }
+  },
+  "charts.yellow": {
+   "dark": {
+    "ref": "editorWarning.foreground"
+   },
+   "light": {
+    "ref": "editorWarning.foreground"
+   },
+   "hcDark": {
+    "ref": "editorWarning.foreground"
+   },
+   "hcLight": {
+    "ref": "editorWarning.foreground"
+   }
+  },
+  "contrastActiveBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": {
+    "ref": "focusBorder"
+   },
+   "hcLight": {
+    "ref": "focusBorder"
+   }
+  },
+  "contrastBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": "#6fc3df",
+   "hcLight": "#0f4a85"
+  },
+  "debugIcon.breakpointForeground": {
+   "dark": "#e51400",
+   "light": "#e51400",
+   "hcDark": "#e51400",
+   "hcLight": "#e51400"
+  },
+  "descriptionForeground": {
+   "dark": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.7
+   ],
+   "light": "#717171",
+   "hcDark": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.7
+   ],
+   "hcLight": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.7
+   ]
+  },
+  "diffEditor.insertedLineBackground": {
+   "dark": "#9bb95533",
+   "light": "#9bb95533",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "diffEditor.insertedTextBackground": {
+   "dark": "#9ccc2c33",
+   "light": "#9ccc2c40",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "diffEditor.removedLineBackground": {
+   "dark": "#ff000033",
+   "light": "#ff000033",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "diffEditor.removedTextBackground": {
+   "dark": "#ff000033",
+   "light": "#ff000033",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "editor.background": {
+   "dark": "#1e1e1e",
+   "light": "#ffffff",
+   "hcDark": "#000000",
+   "hcLight": "#ffffff"
+  },
+  "editor.findMatchBackground": {
+   "dark": "#515c6a",
+   "light": "#a8ac94",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "editor.findMatchBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": {
+    "ref": "contrastActiveBorder"
+   },
+   "hcLight": {
+    "ref": "contrastActiveBorder"
+   }
+  },
+  "editor.findMatchForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "editor.findMatchHighlightBackground": {
+   "dark": "#ea5c0055",
+   "light": "#ea5c0055",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "editor.findMatchHighlightBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": {
+    "ref": "contrastActiveBorder"
+   },
+   "hcLight": {
+    "ref": "contrastActiveBorder"
+   }
+  },
+  "editor.findMatchHighlightForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "editor.foreground": {
+   "dark": "#bbbbbb",
+   "light": "#333333",
+   "hcDark": "#ffffff",
+   "hcLight": {
+    "ref": "foreground"
+   }
+  },
+  "editor.inactiveSelectionBackground": {
+   "dark": [
+    "transparent",
+    {
+     "ref": "editor.selectionBackground"
+    },
+    0.5
+   ],
+   "light": [
+    "transparent",
+    {
+     "ref": "editor.selectionBackground"
+    },
+    0.5
+   ],
+   "hcDark": [
+    "transparent",
+    {
+     "ref": "editor.selectionBackground"
+    },
+    0.7
+   ],
+   "hcLight": [
+    "transparent",
+    {
+     "ref": "editor.selectionBackground"
+    },
+    0.5
+   ]
+  },
+  "editor.lineHighlightBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "editor.lineHighlightBorder": {
+   "dark": "#282828",
+   "light": "#eeeeee",
+   "hcDark": "#f38518",
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "editor.selectionBackground": {
+   "dark": "#264f78",
+   "light": "#add6ff",
+   "hcDark": "#f3f518",
+   "hcLight": "#0f4a85"
+  },
+  "editor.selectionForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": "#000000",
+   "hcLight": "#ffffff"
+  },
+  "editor.selectionHighlightBackground": {
+   "dark": [
+    "lessProminent",
+    {
+     "ref": "editor.selectionBackground"
+    },
+    {
+     "ref": "editor.background"
+    },
+    0.3,
+    0.6
+   ],
+   "light": [
+    "lessProminent",
+    {
+     "ref": "editor.selectionBackground"
+    },
+    {
+     "ref": "editor.background"
+    },
+    0.3,
+    0.6
+   ],
+   "hcDark": null,
+   "hcLight": null
+  },
+  "editor.stackFrameHighlightBackground": {
+   "dark": "#ffff0033",
+   "light": "#ffff6673",
+   "hcDark": "#ffff0033",
+   "hcLight": "#ffff6673"
+  },
+  "editorActiveLineNumber.foreground": {
+   "dark": "#c6c6c6",
+   "light": "#0b216f",
+   "hcDark": {
+    "ref": "contrastActiveBorder"
+   },
+   "hcLight": {
+    "ref": "contrastActiveBorder"
+   }
+  },
+  "editorBracketMatch.background": {
+   "dark": "#0064001a",
+   "light": "#0064001a",
+   "hcDark": "#0064001a",
+   "hcLight": "#00000000"
+  },
+  "editorBracketMatch.border": {
+   "dark": "#888888",
+   "light": "#b9b9b9",
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "editorCursor.foreground": {
+   "dark": "#aeafad",
+   "light": "#000000",
+   "hcDark": "#ffffff",
+   "hcLight": "#0f4a85"
+  },
+  "editorError.foreground": {
+   "dark": "#f14c4c",
+   "light": "#e51400",
+   "hcDark": "#f48771",
+   "hcLight": "#b5200d"
+  },
+  "editorGroup.border": {
+   "dark": "#444444",
+   "light": "#e7e7e7",
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "editorGroupHeader.tabsBackground": {
+   "dark": "#252526",
+   "light": "#f3f3f3",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "editorGroupHeader.tabsBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "editorGutter.addedBackground": {
+   "dark": "#487e02",
+   "light": "#48985d",
+   "hcDark": "#487e02",
+   "hcLight": "#48985d"
+  },
+  "editorGutter.background": {
+   "dark": {
+    "ref": "editor.background"
+   },
+   "light": {
+    "ref": "editor.background"
+   },
+   "hcDark": {
+    "ref": "editor.background"
+   },
+   "hcLight": {
+    "ref": "editor.background"
+   }
+  },
+  "editorGutter.deletedBackground": {
+   "dark": {
+    "ref": "editorError.foreground"
+   },
+   "light": {
+    "ref": "editorError.foreground"
+   },
+   "hcDark": {
+    "ref": "editorError.foreground"
+   },
+   "hcLight": {
+    "ref": "editorError.foreground"
+   }
+  },
+  "editorGutter.modifiedBackground": {
+   "dark": "#1b81a8",
+   "light": "#2090d3",
+   "hcDark": "#1b81a8",
+   "hcLight": "#2090d3"
+  },
+  "editorInfo.foreground": {
+   "dark": "#59a4f9",
+   "light": "#0063d3",
+   "hcDark": "#59a4f9",
+   "hcLight": "#0063d3"
+  },
+  "editorLineNumber.activeForeground": {
+   "dark": {
+    "ref": "editorActiveLineNumber.foreground"
+   },
+   "light": {
+    "ref": "editorActiveLineNumber.foreground"
+   },
+   "hcDark": {
+    "ref": "editorActiveLineNumber.foreground"
+   },
+   "hcLight": {
+    "ref": "editorActiveLineNumber.foreground"
+   }
+  },
+  "editorLineNumber.foreground": {
+   "dark": "#858585",
+   "light": "#237893",
+   "hcDark": "#ffffff",
+   "hcLight": "#292929"
+  },
+  "editorWarning.foreground": {
+   "dark": "#cca700",
+   "light": "#bf8803",
+   "hcDark": "#ffd370",
+   "hcLight": "#895503"
+  },
+  "editorWidget.background": {
+   "dark": "#252526",
+   "light": "#f3f3f3",
+   "hcDark": "#0c141f",
+   "hcLight": "#ffffff"
+  },
+  "editorWidget.border": {
+   "dark": [
+    "transparent",
+    {
+     "ref": "editorWidget.foreground"
+    },
+    0.2
+   ],
+   "light": [
+    "transparent",
+    {
+     "ref": "editorWidget.foreground"
+    },
+    0.2
+   ],
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "editorWidget.foreground": {
+   "dark": {
+    "ref": "foreground"
+   },
+   "light": {
+    "ref": "foreground"
+   },
+   "hcDark": {
+    "ref": "foreground"
+   },
+   "hcLight": {
+    "ref": "foreground"
+   }
+  },
+  "errorForeground": {
+   "dark": "#f48771",
+   "light": "#a1260d",
+   "hcDark": "#f48771",
+   "hcLight": "#b5200d"
+  },
+  "focusBorder": {
+   "dark": "#007fd4",
+   "light": "#0090f1",
+   "hcDark": "#f38518",
+   "hcLight": "#006bbd"
+  },
+  "foreground": {
+   "dark": "#cccccc",
+   "light": "#616161",
+   "hcDark": "#ffffff",
+   "hcLight": "#292929"
+  },
+  "gitDecoration.addedResourceForeground": {
+   "dark": "#81b88b",
+   "light": "#587c0c",
+   "hcDark": "#a1e3ad",
+   "hcLight": "#374e06"
+  },
+  "gitDecoration.conflictingResourceForeground": {
+   "dark": "#e4676b",
+   "light": "#ad0707",
+   "hcDark": "#c74e39",
+   "hcLight": "#ad0707"
+  },
+  "gitDecoration.deletedResourceForeground": {
+   "dark": "#c74e39",
+   "light": "#ad0707",
+   "hcDark": "#c74e39",
+   "hcLight": "#ad0707"
+  },
+  "gitDecoration.ignoredResourceForeground": {
+   "dark": "#8c8c8c",
+   "light": "#8e8e90",
+   "hcDark": "#a7a8a9",
+   "hcLight": "#8e8e90"
+  },
+  "gitDecoration.modifiedResourceForeground": {
+   "dark": "#e2c08d",
+   "light": "#895503",
+   "hcDark": "#e2c08d",
+   "hcLight": "#895503"
+  },
+  "gitDecoration.renamedResourceForeground": {
+   "dark": "#73c991",
+   "light": "#007100",
+   "hcDark": "#73c991",
+   "hcLight": "#007100"
+  },
+  "gitDecoration.stageDeletedResourceForeground": {
+   "dark": "#c74e39",
+   "light": "#ad0707",
+   "hcDark": "#c74e39",
+   "hcLight": "#ad0707"
+  },
+  "gitDecoration.stageModifiedResourceForeground": {
+   "dark": "#e2c08d",
+   "light": "#895503",
+   "hcDark": "#e2c08d",
+   "hcLight": "#895503"
+  },
+  "gitDecoration.untrackedResourceForeground": {
+   "dark": "#73c991",
+   "light": "#007100",
+   "hcDark": "#73c991",
+   "hcLight": "#007100"
+  },
+  "icon.foreground": {
+   "dark": "#c5c5c5",
+   "light": "#424242",
+   "hcDark": "#ffffff",
+   "hcLight": "#292929"
+  },
+  "input.background": {
+   "dark": "#3c3c3c",
+   "light": "#ffffff",
+   "hcDark": "#000000",
+   "hcLight": "#ffffff"
+  },
+  "input.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "input.foreground": {
+   "dark": {
+    "ref": "foreground"
+   },
+   "light": {
+    "ref": "foreground"
+   },
+   "hcDark": {
+    "ref": "foreground"
+   },
+   "hcLight": {
+    "ref": "foreground"
+   }
+  },
+  "input.placeholderForeground": {
+   "dark": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.5
+   ],
+   "light": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.5
+   ],
+   "hcDark": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.7
+   ],
+   "hcLight": [
+    "transparent",
+    {
+     "ref": "foreground"
+    },
+    0.7
+   ]
+  },
+  "inputOption.activeBorder": {
+   "dark": "#007acc",
+   "light": "#007acc",
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "list.activeSelectionBackground": {
+   "dark": "#04395e",
+   "light": "#0060c0",
+   "hcDark": null,
+   "hcLight": [
+    "transparent",
+    "#0f4a85",
+    0.1
+   ]
+  },
+  "list.activeSelectionForeground": {
+   "dark": "#ffffff",
+   "light": "#ffffff",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "list.focusAndSelectionOutline": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "list.focusBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "list.focusOutline": {
+   "dark": {
+    "ref": "focusBorder"
+   },
+   "light": {
+    "ref": "focusBorder"
+   },
+   "hcDark": {
+    "ref": "contrastActiveBorder"
+   },
+   "hcLight": {
+    "ref": "contrastActiveBorder"
+   }
+  },
+  "list.highlightForeground": {
+   "dark": "#2aaaff",
+   "light": "#0066bf",
+   "hcDark": {
+    "ref": "focusBorder"
+   },
+   "hcLight": {
+    "ref": "focusBorder"
+   }
+  },
+  "list.hoverBackground": {
+   "dark": "#2a2d2e",
+   "light": "#f0f0f0",
+   "hcDark": [
+    "transparent",
+    "#ffffff",
+    0.1
+   ],
+   "hcLight": [
+    "transparent",
+    "#0f4a85",
+    0.1
+   ]
+  },
+  "list.hoverForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "list.inactiveSelectionBackground": {
+   "dark": "#37373d",
+   "light": "#e4e6f1",
+   "hcDark": null,
+   "hcLight": [
+    "transparent",
+    "#0f4a85",
+    0.1
+   ]
+  },
+  "list.inactiveSelectionForeground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "notificationCenterHeader.background": {
+   "dark": [
+    "lighten",
+    {
+     "ref": "notifications.background"
+    },
+    0.3
+   ],
+   "light": [
+    "darken",
+    {
+     "ref": "notifications.background"
+    },
+    0.05
+   ],
+   "hcDark": {
+    "ref": "notifications.background"
+   },
+   "hcLight": {
+    "ref": "notifications.background"
+   }
+  },
+  "notifications.background": {
+   "dark": {
+    "ref": "editorWidget.background"
+   },
+   "light": {
+    "ref": "editorWidget.background"
+   },
+   "hcDark": {
+    "ref": "editorWidget.background"
+   },
+   "hcLight": {
+    "ref": "editorWidget.background"
+   }
+  },
+  "notifications.border": {
+   "dark": {
+    "ref": "notificationCenterHeader.background"
+   },
+   "light": {
+    "ref": "notificationCenterHeader.background"
+   },
+   "hcDark": {
+    "ref": "notificationCenterHeader.background"
+   },
+   "hcLight": {
+    "ref": "notificationCenterHeader.background"
+   }
+  },
+  "notifications.foreground": {
+   "dark": {
+    "ref": "editorWidget.foreground"
+   },
+   "light": {
+    "ref": "editorWidget.foreground"
+   },
+   "hcDark": {
+    "ref": "editorWidget.foreground"
+   },
+   "hcLight": {
+    "ref": "editorWidget.foreground"
+   }
+  },
+  "panel.background": {
+   "dark": {
+    "ref": "editor.background"
+   },
+   "light": {
+    "ref": "editor.background"
+   },
+   "hcDark": {
+    "ref": "editor.background"
+   },
+   "hcLight": {
+    "ref": "editor.background"
+   }
+  },
+  "panel.border": {
+   "dark": [
+    "transparent",
+    "#808080",
+    0.35
+   ],
+   "light": [
+    "transparent",
+    "#808080",
+    0.35
+   ],
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "pickerGroup.border": {
+   "dark": "#3f3f46",
+   "light": "#cccedb",
+   "hcDark": "#ffffff",
+   "hcLight": "#0f4a85"
+  },
+  "pickerGroup.foreground": {
+   "dark": "#3794ff",
+   "light": "#0066bf",
+   "hcDark": "#ffffff",
+   "hcLight": "#0f4a85"
+  },
+  "quickInput.background": {
+   "dark": {
+    "ref": "editorWidget.background"
+   },
+   "light": {
+    "ref": "editorWidget.background"
+   },
+   "hcDark": {
+    "ref": "editorWidget.background"
+   },
+   "hcLight": {
+    "ref": "editorWidget.background"
+   }
+  },
+  "quickInput.foreground": {
+   "dark": {
+    "ref": "editorWidget.foreground"
+   },
+   "light": {
+    "ref": "editorWidget.foreground"
+   },
+   "hcDark": {
+    "ref": "editorWidget.foreground"
+   },
+   "hcLight": {
+    "ref": "editorWidget.foreground"
+   }
+  },
+  "quickInput.list.focusBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "quickInputList.focusBackground": {
+   "dark": [
+    "oneOf",
+    {
+     "ref": "quickInput.list.focusBackground"
+    },
+    {
+     "ref": "list.activeSelectionBackground"
+    }
+   ],
+   "light": [
+    "oneOf",
+    {
+     "ref": "quickInput.list.focusBackground"
+    },
+    {
+     "ref": "list.activeSelectionBackground"
+    }
+   ],
+   "hcDark": null,
+   "hcLight": null
+  },
+  "quickInputList.focusForeground": {
+   "dark": {
+    "ref": "list.activeSelectionForeground"
+   },
+   "light": {
+    "ref": "list.activeSelectionForeground"
+   },
+   "hcDark": {
+    "ref": "list.activeSelectionForeground"
+   },
+   "hcLight": {
+    "ref": "list.activeSelectionForeground"
+   }
+  },
+  "quickInputTitle.background": {
+   "dark": "#ffffff1b",
+   "light": "#0000000f",
+   "hcDark": "#000000",
+   "hcLight": "#ffffff"
+  },
+  "scrollbar.shadow": {
+   "dark": "#000000",
+   "light": "#dddddd",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "scrollbarSlider.background": {
+   "dark": [
+    "transparent",
+    "#797979",
+    0.4
+   ],
+   "light": [
+    "transparent",
+    "#646464",
+    0.4
+   ],
+   "hcDark": [
+    "transparent",
+    {
+     "ref": "contrastBorder"
+    },
+    0.6
+   ],
+   "hcLight": [
+    "transparent",
+    {
+     "ref": "contrastBorder"
+    },
+    0.4
+   ]
+  },
+  "sideBar.background": {
+   "dark": "#252526",
+   "light": "#f3f3f3",
+   "hcDark": "#000000",
+   "hcLight": "#ffffff"
+  },
+  "sideBar.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "sideBar.foreground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "sideBarSectionHeader.background": {
+   "dark": [
+    "transparent",
+    "#808080",
+    0.2
+   ],
+   "light": [
+    "transparent",
+    "#808080",
+    0.2
+   ],
+   "hcDark": null,
+   "hcLight": null
+  },
+  "sideBarSectionHeader.foreground": {
+   "dark": {
+    "ref": "sideBar.foreground"
+   },
+   "light": {
+    "ref": "sideBar.foreground"
+   },
+   "hcDark": {
+    "ref": "sideBar.foreground"
+   },
+   "hcLight": {
+    "ref": "sideBar.foreground"
+   }
+  },
+  "sideBarTitle.foreground": {
+   "dark": {
+    "ref": "sideBar.foreground"
+   },
+   "light": {
+    "ref": "sideBar.foreground"
+   },
+   "hcDark": {
+    "ref": "sideBar.foreground"
+   },
+   "hcLight": {
+    "ref": "sideBar.foreground"
+   }
+  },
+  "statusBar.background": {
+   "dark": "#007acc",
+   "light": "#007acc",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "statusBar.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "statusBar.foreground": {
+   "dark": "#ffffff",
+   "light": "#ffffff",
+   "hcDark": "#ffffff",
+   "hcLight": {
+    "ref": "editor.foreground"
+   }
+  },
+  "statusBar.noFolderBackground": {
+   "dark": "#68217a",
+   "light": "#68217a",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "tab.activeBackground": {
+   "dark": {
+    "ref": "editor.background"
+   },
+   "light": {
+    "ref": "editor.background"
+   },
+   "hcDark": {
+    "ref": "editor.background"
+   },
+   "hcLight": {
+    "ref": "editor.background"
+   }
+  },
+  "tab.activeBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "tab.activeBorderTop": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": "#b5200d"
+  },
+  "tab.activeForeground": {
+   "dark": "#ffffff",
+   "light": "#333333",
+   "hcDark": "#ffffff",
+   "hcLight": "#292929"
+  },
+  "tab.border": {
+   "dark": "#252526",
+   "light": "#f3f3f3",
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "tab.hoverBackground": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "tab.hoverBorder": {
+   "dark": null,
+   "light": null,
+   "hcDark": null,
+   "hcLight": null
+  },
+  "tab.inactiveBackground": {
+   "dark": "#2d2d2d",
+   "light": "#ececec",
+   "hcDark": null,
+   "hcLight": null
+  },
+  "tab.inactiveForeground": {
+   "dark": [
+    "transparent",
+    {
+     "ref": "tab.activeForeground"
+    },
+    0.5
+   ],
+   "light": [
+    "transparent",
+    {
+     "ref": "tab.activeForeground"
+    },
+    0.7
+   ],
+   "hcDark": "#ffffff",
+   "hcLight": "#292929"
+  },
+  "terminal.ansiBlack": {
+   "dark": "#000000",
+   "light": "#000000",
+   "hcDark": "#000000",
+   "hcLight": "#292929"
+  },
+  "terminal.ansiBlue": {
+   "dark": "#2472c8",
+   "light": "#0451a5",
+   "hcDark": "#0000ee",
+   "hcLight": "#0451a5"
+  },
+  "terminal.ansiBrightBlack": {
+   "dark": "#666666",
+   "light": "#666666",
+   "hcDark": "#7f7f7f",
+   "hcLight": "#666666"
+  },
+  "terminal.ansiCyan": {
+   "dark": "#11a8cd",
+   "light": "#0598bc",
+   "hcDark": "#00cdcd",
+   "hcLight": "#0598bc"
+  },
+  "terminal.ansiGreen": {
+   "dark": "#0dbc79",
+   "light": "#107c10",
+   "hcDark": "#00cd00",
+   "hcLight": "#136c13"
+  },
+  "terminal.ansiMagenta": {
+   "dark": "#bc3fbc",
+   "light": "#bc05bc",
+   "hcDark": "#cd00cd",
+   "hcLight": "#bc05bc"
+  },
+  "terminal.ansiRed": {
+   "dark": "#cd3131",
+   "light": "#cd3131",
+   "hcDark": "#cd0000",
+   "hcLight": "#cd3131"
+  },
+  "terminal.ansiWhite": {
+   "dark": "#e5e5e5",
+   "light": "#555555",
+   "hcDark": "#e5e5e5",
+   "hcLight": "#555555"
+  },
+  "terminal.ansiYellow": {
+   "dark": "#e5e510",
+   "light": "#949800",
+   "hcDark": "#cdcd00",
+   "hcLight": "#949800"
+  },
+  "textLink.foreground": {
+   "dark": "#3794ff",
+   "light": "#006ab1",
+   "hcDark": "#21a6ff",
+   "hcLight": "#0f4a85"
+  },
+  "titleBar.activeBackground": {
+   "dark": "#3c3c3c",
+   "light": "#dddddd",
+   "hcDark": "#000000",
+   "hcLight": "#ffffff"
+  },
+  "titleBar.activeForeground": {
+   "dark": "#cccccc",
+   "light": "#333333",
+   "hcDark": "#ffffff",
+   "hcLight": "#292929"
+  },
+  "titleBar.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "widget.border": {
+   "dark": null,
+   "light": null,
+   "hcDark": {
+    "ref": "contrastBorder"
+   },
+   "hcLight": {
+    "ref": "contrastBorder"
+   }
+  },
+  "widget.shadow": {
+   "dark": [
+    "transparent",
+    "#000000",
+    0.36
+   ],
+   "light": [
+    "transparent",
+    "#000000",
+    0.16
+   ],
+   "hcDark": null,
+   "hcLight": null
+  }
+ }
+}

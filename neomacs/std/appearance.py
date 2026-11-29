@@ -54,7 +54,17 @@ def _choice(name: Any) -> tuple[str, str]:
         item = themes.info(str(name))
     except themes.ThemeError:
         return str(name), ""
-    return f"{item.name} ({item.appearance})", item.family
+    return f"{_called(item)} ({item.appearance})", item.family
+
+
+def _plain(text: str) -> str:
+    return "".join(ch for ch in text.casefold() if ch.isalnum())
+
+
+def _called(item: themes.Info) -> str:
+    """What a theme is called where it is offered: its title, where that
+    says more than its name does (`Dark+` for `vscode-dark-plus`)."""
+    return item.name if _plain(item.title) == _plain(item.name) else item.title
 
 
 _ABOUT = " Your own go in the `themes` directory of the configuration directory, as TOML files."
@@ -189,19 +199,23 @@ def _choose(name: str, *, keep: bool) -> None:
 
 class _Themes:
     """The themes that can be chosen, in the order they are offered: by
-    family.  What is typed narrows by name, family, and dark or light."""
+    family.  What is typed narrows by name, by title (the name a theme is
+    known by, where its own is another), by family, and by dark or light."""
 
     async def candidates(self, text: str, pos: int) -> list[Candidate]:
         words = text.casefold().split()
         found: list[Candidate] = []
         for item in themes.listed():
             about = f"{item.family} · {item.appearance}"
+            if _called(item) != item.name:
+                about = f"{item.title} · {about}"
             if item.error:
                 about += " · cannot be read"
             if all(word in f"{item.name} {about}".casefold() for word in words):
-                found.append(Candidate(item.name, about))
-        # One whose name is what was typed is first, whatever its family.
-        found.sort(key=lambda candidate: candidate.text.casefold() != text.casefold())
+                found.append(Candidate(item.name, about, value=item.title))
+        # One whose name or title is what was typed is first, whatever its family.
+        typed = text.casefold()
+        found.sort(key=lambda c: typed not in (c.text.casefold(), str(c.value).casefold()))
         return found
 
 
