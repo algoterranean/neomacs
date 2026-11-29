@@ -141,3 +141,24 @@ Run a wider set of tests in these cases, and say in your report that you did.
 
 Report which tests you ran and which you left to CI. Do not say that "the
 tests pass" when you ran only some of them: say which ones passed.
+
+## Compact instructions
+
+When this conversation is summarised to make room, keep these, exactly:
+
+- the ticket being worked on, its branch, its worktree's path, and the
+  number and state of its pull request;
+- decisions the user made, in their words, and anything they approved or
+  refused (what may be compiled, what may be pushed or merged);
+- review comments not yet answered, with their ids, and checks known to fail
+  for reasons that are not this change's;
+- what has been verified and what has not.
+
+Leave out the output of commands that have been acted on, the text of files
+that can be read again, and the steps that led to a decision already taken.
+
+## Keeping usage down
+
+One task to a session: run `/clear` before starting something unrelated.
+`.claude/README.md` says what the project's settings do about usage, and
+why each is set as it is.
