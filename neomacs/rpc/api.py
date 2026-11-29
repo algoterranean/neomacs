@@ -110,6 +110,16 @@ async def engine_call(conn: Connection, command: str, args: list[Any] | None = N
     return None
 
 
+@method("engine.about")
+async def engine_about(conn: Connection) -> dict[str, Any]:
+    """What the application says of itself: its name, version, commit and
+    copyright, and `notices`, the licences of what is in it (a title and a
+    text each).  For a frontend's About dialog."""
+    from neomacs import about
+
+    return await about.describe()
+
+
 @method("engine.exit")
 def engine_exit(conn: Connection) -> None:
     """Ask the engine to exit."""

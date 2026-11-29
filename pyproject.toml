@@ -34,6 +34,9 @@ neomacs = "neomacs.__main__:main"
 [tool.hatch.build.targets.wheel]
 packages = ["neomacs"]
 
+# Every build writes down the commit it is made from (hatch_build.py, ALG-22).
+[tool.hatch.build.hooks.custom]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"

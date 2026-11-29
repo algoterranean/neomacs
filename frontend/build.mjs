@@ -19,5 +19,7 @@ await Promise.all([
 ]);
 await cp("src/renderer/index.html", "out/renderer/index.html");
 await cp("src/renderer/styles.css", "out/renderer/styles.css");
+// The About window's page is written by the main process; its style is a file (src/main/about.ts).
+await cp("src/renderer/about.css", "out/renderer/about.css");
 // The application's icon, beside the main bundle (src/main/appicon.ts).
 await cp("assets/icon.png", "out/icon.png");

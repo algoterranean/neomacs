@@ -1,7 +1,7 @@
 // A scripted run of the real app against a real engine: the checks for F0, F1 and Gate A
 // (doc/IMPLEMENTATION.md).  Prints one line, `SMOKE-RESULT {json}`, and exits 0 or 1.
 
-import { type BrowserWindow, clipboard, nativeTheme, net as electronNet } from "electron";
+import { type BrowserWindow, clipboard, Menu, nativeTheme, net as electronNet } from "electron";
 import type { Shell } from "./main.ts";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -1165,6 +1165,87 @@ export async function runSmoke(
           (process.platform !== "darwin" || (labels[0] !== "File" && open?.accelerator === "Cmd+O")),
         { labels, selectedAll, text: await pyText("_k.text"), openAccelerator: open?.accelerator },
       );
+
+      // -- the About window (ALG-22): its own, not the system's panel for Electron --
+      const aboutItem = process.platform === "darwin" ? menu?.items[0]?.submenu?.items.find((i) => i.label === "About Neomacs") : find("Help", "About Neomacs");
+      aboutItem?.click();
+      // Chosen twice, it is still one window: the second asking is given the first's.
+      const about = aboutItem ? await limited("the About window", () => shell.about()) : null;
+      const said = about
+        ? await limited("the About window's page", () =>
+            about.webContents.executeJavaScript(
+              `(() => {
+                const text = (q) => document.querySelector(q)?.textContent ?? "";
+                const notices = document.querySelector(".notices");
+                const icon = document.querySelector(".icon");
+                return {
+                  title: document.title,
+                  name: text("h1"),
+                  version: text(".version"),
+                  copyright: text(".copyright"),
+                  runtime: text(".runtime"),
+                  titles: [...document.querySelectorAll(".notices h2")].map((h) => h.textContent),
+                  gpl: notices.textContent.includes("GNU GENERAL PUBLIC LICENSE"),
+                  mit: notices.textContent.includes("Permission is hereby granted, free of charge"),
+                  overflow: getComputedStyle(notices).overflowY,
+                  noticesHeight: [notices.scrollHeight, notices.clientHeight],
+                  pageHeight: [document.documentElement.scrollHeight, innerHeight],
+                  noticesBottom: notices.getBoundingClientRect().bottom,
+                  icon: [icon.naturalWidth, icon.getBoundingClientRect().width],
+                  scripts: document.scripts.length,
+                };
+              })()`,
+              true,
+            ) as Promise<{
+              title: string; name: string; version: string; copyright: string; runtime: string; titles: string[]; gpl: boolean; mit: boolean;
+              overflow: string; noticesHeight: [number, number]; pageHeight: [number, number]; noticesBottom: number; icon: [number, number]; scripts: number;
+            }>,
+          )
+        : null;
+      const engineSays = (await control.call("engine.about")) as { version: string; commit: string };
+      check("about.opens_from_the_menu", aboutItem !== undefined && about !== null && said?.title === "About Neomacs" && said.name === "Neomacs" && said.scripts === 0, {
+        item: aboutItem?.label, role: aboutItem?.role, said: said && { title: said.title, name: said.name, scripts: said.scripts },
+      });
+      check(
+        "about.says_neomacs_version_commit_and_copyright",
+        said !== null && /^[0-9a-f]{7,}$/.test(engineSays.commit) && said.version === `Version ${engineSays.version} (${engineSays.commit})` &&
+          !said.version.includes(process.versions.electron) && /^© \d{4} algoterranean$/.test(said.copyright) && said.runtime.includes(`Electron ${process.versions.electron}`),
+        said && { version: said.version, copyright: said.copyright, runtime: said.runtime, engineSays },
+      );
+      check(
+        "about.notices_are_all_there",
+        said !== null && said.gpl && said.mit && said.titles[0] === "Neomacs" && said.titles[1] === `Electron ${process.versions.electron}` &&
+          ["Colour themes", "GNU General Public License, version 3", "Chromium, Node.js and what they contain"].every((t) => said.titles.includes(t)),
+        said?.titles,
+      );
+      check(
+        "about.notices_scroll_and_the_page_does_not",
+        said !== null && said.overflow === "auto" && said.noticesHeight[0] > said.noticesHeight[1] * 5 && said.noticesHeight[1] > 150 &&
+          said.pageHeight[0] <= said.pageHeight[1] && said.noticesBottom <= said.pageHeight[1] && said.icon[0] >= 256 && said.icon[1] > 0,
+        said && { overflow: said.overflow, notices: said.noticesHeight, page: said.pageHeight, bottom: said.noticesBottom, icon: said.icon },
+      );
+      const aboutShots = process.env["NEOMACS_SMOKE_SHOTS"];
+      if (about && aboutShots) writeFileSync(path.join(aboutShots, "about.png"), (await limited("a picture of the About window", () => about.webContents.capturePage())).toPNG());
+      if (about && process.platform === "darwin") {
+        // The window is not shown here, so the focus it would be given is given by hand.
+        const top = () => (Menu.getApplicationMenu()?.items ?? []).map((i) => i.label);
+        const roles = () => (Menu.getApplicationMenu()?.items ?? []).flatMap((i) => i.submenu?.items ?? []).map((i) => String(i.role ?? "").toLowerCase()).filter((r) => r.length > 0);
+        about.emit("focus");
+        const whileAbout = { top: top(), roles: roles() };
+        state.window.emit("focus");
+        const afterwards = top();
+        check(
+          "about.has_its_own_menu_while_in_front",
+          !whileAbout.top.includes("File") && whileAbout.top.includes("Edit") && whileAbout.roles.includes("copy") && whileAbout.roles.includes("selectall") &&
+            !whileAbout.roles.includes("cut") && !whileAbout.roles.includes("paste") && afterwards.includes("File") && afterwards.includes("Tools"),
+          { whileAbout, afterwards },
+        );
+      }
+      const sameWindow = about !== null && (await limited("the About window again", () => shell.about())) === about;
+      const closed = about ? new Promise<void>((resolve) => about.once("closed", () => resolve())) : Promise.resolve();
+      about?.close();
+      await limited("the About window closing", () => closed);
+      check("about.is_one_window_and_closes", sameWindow && about !== null && about.isDestroyed(), { sameWindow });
     } finally {
       clipboard.writeText(savedClipboard);
     }

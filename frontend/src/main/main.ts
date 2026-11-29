@@ -14,6 +14,7 @@ import { type EngineMenuItem, install as installMenu } from "./menu.ts";
 import { DEFAULT as DEFAULT_BOUNDS, fit as fitBounds, read as readBounds, write as writeBounds } from "./bounds.ts";
 import { byteRange } from "./range.ts";
 import { appIconPath, showAppIcon } from "./appicon.ts";
+import { ABOUT_HOST, aboutResponse, closeAbout, showAbout } from "./about.ts";
 import { runSmoke } from "./smoke.ts";
 
 const SCHEME = "neomacs-app";
@@ -53,6 +54,8 @@ export interface Shell {
   engine: () => Engine | null;
   control: () => Control | null;
   appMenu: () => Menu | null;
+  /** The About window, opened if it is not open (about.ts). */
+  about: () => Promise<BrowserWindow>;
   /** How to answer the "engine has stopped" dialog: true starts a new one. */
   answerEngineGone: ((detail: string) => boolean) | null;
   engineRestarts: number;
@@ -70,6 +73,7 @@ const shell: Shell = {
   engine: () => engine,
   control: () => control,
   appMenu: () => appMenu,
+  about: () => openAbout(),
   answerEngineGone: null,
   engineRestarts: 0,
   lastEngineGoneDetail: "",
@@ -79,6 +83,14 @@ protocol.registerSchemesAsPrivileged([
   { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
   { scheme: RESOURCES, privileges: { standard: true, secure: true } },
 ]);
+
+function rendererDir(): string {
+  return path.join(__dirname, "renderer");
+}
+
+function openAbout(): Promise<BrowserWindow> {
+  return showAbout({ scheme: SCHEME, rendererDir: rendererDir(), control, hidden: smoke });
+}
 
 function repoRoot(): string {
   return path.resolve(app.getAppPath(), "..");
@@ -237,6 +249,8 @@ function createWindow(file: string | null): WindowState {
   window.on("focus", () => showMenuOf(state));
   window.on("closed", () => {
     windows.delete(id);
+    // The About window is not one the application stays open for.
+    if (windows.size === 0) closeAbout();
     const socket = state.socket;
     state.socket = null;
     socket?.write(JSON.stringify({ jsonrpc: "2.0", method: "ui.detach", params: [] }));
@@ -248,8 +262,11 @@ function createWindow(file: string | null): WindowState {
 
 function showMenuOf(state: WindowState): void {
   if (state.window.isDestroyed()) return;
-  appMenu = installMenu(state.window, state.menu, (command) => {
+  const run = (command: string) => {
     if (!state.window.isDestroyed()) state.window.webContents.send("neomacs:menu-command", command);
+  };
+  appMenu = installMenu(state.window, state.menu, run, () => {
+    openAbout().catch((error: unknown) => console.error(`the About window: ${String(error)}`));
   });
 }
 
@@ -405,11 +422,13 @@ async function engineGone(gone: Engine, code: number | null, signal: string | nu
 async function main(): Promise<void> {
   await app.whenReady();
   showAppIcon();
-  const rendererDir = path.join(__dirname, "renderer");
+  const pages = rendererDir();
   protocol.handle(SCHEME, (request) => {
     const url = new URL(request.url);
-    const target = path.normalize(path.join(rendererDir, decodeURIComponent(url.pathname)));
-    if (!target.startsWith(rendererDir + path.sep)) return new Response("not found", { status: 404 });
+    // The About window's page is written by the main process, not read from a file.
+    if (url.hostname === ABOUT_HOST) return aboutResponse(url, pages);
+    const target = path.normalize(path.join(pages, decodeURIComponent(url.pathname)));
+    if (!target.startsWith(pages + path.sep)) return new Response("not found", { status: 404 });
     return electronNet.fetch(pathToFileURL(target).toString());
   });
   // neomacs-resource://frame-<n>/<id>: a file the engine defined for that frame, and nothing else.
