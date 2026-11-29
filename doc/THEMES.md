@@ -1,9 +1,8 @@
 # Colour themes
 
-Status: stages 1 to 3 are built (ALG-14): the format, the faces, both
-frontends, choosing, and following the system. Section 15 says what was
-built and what was not. Stage 4, the themes ported from Emacs, is not
-started: it waits for the licence question of section 13 (T19).
+Status: built (ALG-14), all four stages. Section 15 says what was built in
+stages 1 to 3, and section 16 what was ported in stage 4, what was left out
+and what was not verified.
 
 The ticket: give the editor proper support for colour themes, and port the
 fourteen most used theme packages of Emacs with their variants.
@@ -47,7 +46,7 @@ What is missing, found by reading the code for this design:
 | T1 | A theme is a TOML file named `<name>.toml`: a table about the theme, where it came from, a palette of named colours, and faces given in terms of the palette. | The ticket: data, not code, and TOML as the settings are. The file's name is the theme's, so the themes there are can be listed without reading one. |
 | T2 | Themes are looked for in three places: `neomacs/themes/` in the package, the `themes` directory of each extension that declares one, and `themes/` in the config directory. A name found in more than one place is taken from the last of these that has it. | The person's own file wins, as their settings do. |
 | T3 | A theme may say `extends = "<theme>"`. It then has that theme's palette and faces, with its own over them, and the faces are worked out after the palettes are merged. A theme marked `abstract = true` is only for extending and is not offered. | A family is one abstract theme with the faces, and each variant is a palette and little else. |
-| T4 | A colour is `#rrggbb`, the name of a palette entry, or one of four functions of colours: `blend(a, b, t)`, `darken(c, t)`, `lighten(c, t)`, `contrast(c)`. | Doom's themes are written with the first three, so a port can say what the original says. `contrast` gives the text for a coloured button. Six hex digits are the one form that both frontends take. |
+| T4 | A colour is `#rrggbb`, the name of a palette entry, or one of five functions of colours: `blend(a, b, t)`, `darken(c, t)`, `lighten(c, t)`, `contrast(c)`, `legible(c, ground, otherwise)`. | Doom's themes are written with the first three, so a port can say what the original says. `contrast` gives the text for a coloured button. Six hex digits are the one form that both frontends take. |
 | T5 | Every theme extends `base`, directly or through what it extends. `base` is abstract. It names a standard palette (section 4.2) and gives every face in terms of it. | One place lists the faces. A theme that gives twelve colours and no face is complete and coherent, because the chrome is worked out from its own background and foreground and not from another theme's. |
 | T6 | The colours of the standard palette that a theme does not give come from `base`, which has a set for dark themes and a set for light ones. The theme's `appearance` chooses. | The ticket: what is unset comes from `dark` or `light`. |
 | T7 | After a theme is worked out, each face that has a foreground from one source and a background from another is measured. If the contrast is under 3 to 1, the attribute that came from `base` is replaced. What the theme itself wrote is never changed. | The ticket: never an unreadable pair. A theme's own low contrast (comments in Solarized) is its author's choice and is reported, not repaired. |
@@ -62,7 +61,7 @@ What is missing, found by reading the code for this design:
 | T16 | A theme file saved from a buffer is read again, and if the theme in use depends on it the colours change at once. A file that is wrong leaves the colours as they were and says what is wrong and on which line. | The ticket, and the way `settings.toml` is read again already. Nothing watches the disk, here as elsewhere. |
 | T17 | The terminal frontend finds out what the terminal can do in its own process: 24-bit colour where `COLORTERM` is `truecolor` or `24bit`, otherwise the nearest of the 256. `NEOMACS_COLOURS` (`truecolor` or `256`) overrides. | The ticket. The engine may be on another machine, so its environment is not the terminal's. |
 | T18 | A ported theme keeps the name of the Emacs theme (`zenburn`, `doom-one`, `sanityinc-tomorrow-night`, `modus-operandi`). | The ticket. Emacs's theme names do not collide, so ours do not, and the two Solarized ports and Doom's Gruvbox stay apart without any rule. |
-| T19 | A ported theme's file is under the licence of the package it was ported from, and says so. The engine stays MIT. **To be confirmed by the user: section 9.** | Nine of the fourteen packages are GPL. A port copies the package's choice of a colour for each face, which is more than a list of colours. |
+| T19 | A ported theme's file is under the licence of the package it was ported from, and says so. The engine stays MIT. Decided by the user, 2026-11-29. | Nine of the fourteen packages are GPL. A port copies the package's choice of a colour for each face, which is more than a list of colours. |
 | T20 | The Emacs faces are mapped to ours once, in section 8, and every port follows it. | The ticket: all the ports agree. |
 
 ## 3. Words
@@ -135,9 +134,14 @@ selection = { bg = "zenburn-bg-1" }
 - **`[check]`** has `not-text`, a list of faces whose colour is a line or a
   fill and not text. They are not repaired (T7) and not held to a contrast
   (10.1). `base` lists them; a theme with such faces of its own adds them.
+  It also has `[check.on]`, which says of a face that it is drawn on the
+  ground of another: a buffer's name on the modeline's, a file's git colour
+  on the sidebar's, a placeholder on a field's. The contrast of such a face
+  is taken against that ground.
 - **`[faces]`** maps a face to its attributes, which are those of ENGINE 4.3
   (`fg`, `bg`, `weight`, `slant`, `underline`, `strike`, `box`, `size`,
-  `family`, `line_height`). `fg` and `bg` are colours (T4). A face given as
+  `family`, `line_height`). `fg` and `bg` are colours (T4), and so is an
+  `underline` or a `box` that is given as text and not as true. A face given as
   a string is the same as the face named. A face given as `{}` has nothing
   set and takes nothing from `base`.
 
@@ -177,6 +181,7 @@ check warns of each other primary that it leaves to `base`.
 | `darken(c, t)` | `blend("#000000", c, t)`. It is `doom-darken`. |
 | `lighten(c, t)` | `blend("#ffffff", c, t)`. It is `doom-lighten`. |
 | `contrast(c)` | `#000000` or `#ffffff`, whichever has the greater contrast with `c`. |
+| `legible(c, ground, otherwise)` | `c` where its contrast with `ground` is 3 to 1 or more, and `otherwise` where it is not. `base` uses it for what is written on the modeline in a colour chosen for another ground. |
 
 An argument is a colour in any of the three forms, so functions nest. `t` is
 a number from 0 to 1.
@@ -480,10 +485,10 @@ out (`doom-darken`) are written with the function, not the result.
 | `heading` | `outline-1`, then `markdown-header-face-1`, then `org-level-1` (colour and weight; not the size) |
 | `modeline`, `modeline-bar` | `mode-line` |
 | `modeline-name` | `mode-line-buffer-id` |
-| `modeline-dim` | the foreground of `mode-line-inactive` |
-| `modeline-modified` | `warning` |
-| `modeline-alert` | `error` |
-| `statusbar` | `mode-line-inactive` |
+| `modeline-dim` | not taken from the package, which has no colour for dim text on the active modeline: `base` mixes the modeline's two colours. The port gives the roles `modeline-fg` and `modeline-bg` the colours of `mode-line`. |
+| `modeline-modified` | the package's colour for a warning on the modeline where it has one (Modus's `modeline-warning`). Otherwise not set: `base` uses the theme's warning where it can be read on the modeline. |
+| `modeline-alert` | the package's colour for an error on the modeline where it has one. Otherwise not set, as `modeline-modified`. |
+| `statusbar` | `mode-line-inactive`: its background, and its foreground where that can be read on it (`legible`), else the text's own colour. The status bar is read all the time, and a package's inactive modeline is often meant not to be. |
 | `metabar` | `header-line` |
 | `tabbar`, `tab`, `tab-active` | `tab-line`, `tab-line-tab-inactive`, `tab-line-tab-current`; then `tab-bar`, `tab-bar-tab-inactive`, `tab-bar-tab` |
 | `sidebar` | `solaire-default-face`, then `treemacs-window-background-face`, then the role `bg-alt` |
@@ -502,7 +507,30 @@ out (`doom-darken`) are written with the function, not the result.
 | `git-deleted` | `diff-hl-delete`, then `error` |
 | `breakpoint` | `dap-ui-breakpoint-verified-fringe`, then `error` |
 | `debug-line` | `dap-ui-marker-face`, then `base` |
+| `git-heading`, `git-hash`, `git-tag` | `magit-section-heading`, `magit-hash`, `magit-tag` |
+| `git-branch-local`, `git-branch-remote`, `git-branch-current` | `magit-branch-local`, `magit-branch-remote`, `magit-branch-current` (then as `git-branch-local`, where the package gives the current branch only a box) |
 | `hue-red` and the rest | `ansi-color-red` and the rest, then `term-color-red`; `hue-orange` from the palette's orange, `hue-grey` from `shadow` |
+
+Four rules go with the table, each from a port that needed it:
+
+- **A highlighted row must show.** `popup-selected` and `list-selected` are
+  taken from the first face of their row that gives a background (after an
+  `:inverse-video` is turned round). A face that is only bold is passed over.
+  A foreground the face gives is kept: both frontends draw it.
+- **The current tab must differ from the others.** Where the package tells
+  `tab-line-tab-current` from `tab-line-tab-inactive` only by the style of a
+  box, the `tab-bar` faces are used, and where those say nothing either the
+  three tab faces are left to `base`.
+- **A face whose two colours are the same** in the package, and which we
+  write on (a tab bar that the package never writes on), is not taken: it
+  is left to `base`. A mark whose one colour is its meaning (`diff-hl-*`,
+  `ansi-color-*`) is taken, and that colour is ours.
+- **A name in the git panel must be readable.** Where the package draws a
+  branch or a tag as a chip (dark text on a bright ground), the text's
+  colour alone cannot be read on the sidebar, and the face is left to
+  `base`.
+- **`prompt` keeps a background** where `minibuffer-prompt` has one. The
+  label is drawn on it.
 
 The roles of 4.2 are set in each port from the same faces: `bg` and `fg`
 from `default`, the hues from the `ansi-color-*` faces, `bg-alt` from the
@@ -682,10 +710,9 @@ Stages 1 to 3 are one PR. Stage 4 is three.
 
 ## 13. For the user to decide
 
-1. **Licences (T19, section 9).** Whether GPL theme files may be in this
-   repository and its wheel under their own licence, with the wheel's
-   licence expression changed to say so, or whether they are to be a
-   separate package. Stage 4 waits for this; stages 2 and 3 do not.
+1. **Licences (T19, section 9).** Decided, 2026-11-29: the GPL theme files
+   are in this repository and its wheel, each under its own licence, and
+   the wheel's licence expression says so.
 2. **Whether a face replaces or merges (4.1).** The design replaces, which
    is simpler to reason about and makes a variant say all of a face that it
    changes.
@@ -761,9 +788,7 @@ Verified:
 
 Not done, and not verified:
 
-- **Stage 4.** No theme from Emacs is in. Sections 8 and 9 are the plan
-  for them, and the tests of `test_theme_files.py` run over whatever is in
-  the directory.
+- **Stage 4** was not part of that PR: section 16.
 - **The Markdown heading as `@heading`** is tested by
   `tests/test_tree_languages.py`, which is skipped where the grammar is not
   built, and it was not built here.
@@ -776,3 +801,118 @@ Not done, and not verified:
 - **Preview speed with many themes and frames** (section 14) was not
   measured: there are two themes.
 - **By eye in a visible window**, by a person: not done here.
+
+## 16. Stage 4, as built
+
+The fourteen packages are ported: 51 themes, in 59 files with the eight
+abstract themes that the families share. With `dark` and `light` the
+chooser has 53.
+
+| Family | Themes | Package, at | Licence |
+|---|---|---|---|
+| Zenburn | `zenburn`, `zenburn-light`, `zenburn-high-contrast` | zenburn-theme, `1e19072` | GPL-3.0-or-later |
+| Monokai | `monokai` | monokai-theme, `dacd9d8` | GPL-3.0-or-later |
+| Dracula | `dracula` | dracula-theme, `538b8d2` | MIT |
+| Leuven | `leuven`, `leuven-dark` | leuven-theme, `da162cd` | GPL-3.0-or-later |
+| Cyberpunk | `cyberpunk` | cyberpunk-theme, `1fd5350` | GPL-2.0-or-later |
+| Material | `material`, `material-light` | material-theme, `6823009` | MIT |
+| Spacemacs | `spacemacs-dark`, `spacemacs-light` | spacemacs-theme, `b24b756` | GPL-3.0-or-later |
+| Moe | `moe-dark`, `moe-light` | moe-theme, `6a5c85c` | GPL-3.0-or-later |
+| Solarized | `solarized-dark`, `-light`, `-dark-high-contrast`, `-light-high-contrast` | solarized-theme, `b213a83` | GPL-3.0-or-later |
+| Solarized (sanityinc) | `sanityinc-solarized-dark`, `-light` | color-theme-sanityinc-solarized, `f424318` | GPL-3.0-or-later |
+| Tomorrow (sanityinc) | `sanityinc-tomorrow-day`, `-night`, `-blue`, `-bright`, `-eighties` | color-theme-sanityinc-tomorrow, `3b7af32` | GPL-3.0-or-later |
+| Gruvbox | `gruvbox`, `gruvbox-dark-soft`, `-medium`, `-hard`, `gruvbox-light-soft`, `-medium`, `-hard` | gruvbox-theme, `ba1f46d` | MIT |
+| Modus | `modus-operandi` and `modus-vivendi`, each plain, `-tinted`, `-deuteranopia`, `-tritanopia` | modus-themes, `7827434` | GPL-3.0-or-later |
+| Doom | `doom-one`, `-one-light`, `-dracula`, `-gruvbox`, `-gruvbox-light`, `-nord`, `-nord-light`, `-solarized-dark`, `-solarized-light`, `-tokyo-night`, `-monokai-classic` | doom-themes, `a592029` | MIT |
+
+Each was ported from the head of the package's default branch as it was on
+2026-11-29, at the commit shown, which each file records with the package's
+version, author and copyright line.
+
+How it was done:
+
+- Each package was read and ported by an agent working from one written
+  guide and the mapping of section 8, and then a second time when reading
+  the first reports together showed gaps in the mapping. The rules added
+  then are in section 8: a highlighted row must show, the current tab must
+  differ, a bar that is one flat colour is not written on, a name in the
+  git panel must be readable, and what is written on the modeline is
+  derived from the modeline's own colours.
+- Palette values were copied, and for Doom, Modus and Gruvbox pulled out
+  of the package's text by a script and compared with it by a script.
+- `gruvbox` is not `gruvbox-dark-medium` in the package (its faded colours
+  differ), so it has a palette of its own.
+
+What changed outside the theme files, because the ports needed it:
+
+- **The check measures a face against the ground it is drawn on**
+  (`[check.on]`, 4.1). Before, a buffer's name on the modeline was measured
+  against the text's background.
+- **`legible(c, ground, otherwise)`** (4.3), with which `base` keeps a
+  warning, an error and dim text on the modeline readable in every theme.
+  The roles `modeline-fg` and `modeline-bg` are new.
+- **The colour of a `box` or an `underline`** may be a palette colour.
+- **The frontends draw** the ground of `prompt`, and the text colour of
+  `popup-selected` and `list-selected`: some packages draw the prompt as a
+  chip, or a highlighted row in a strong colour with dark text on it.
+- **A box on a modeline face is not drawn** in the Electron frontend, where
+  it would be around each item of the line.
+- **`placeholder` in `dark` and `light`** is a little stronger: it is read
+  on a field's ground, and was faint there.
+
+Verified:
+
+- `tests/test_theme_files.py` over all 62 files: every theme without an
+  error, every face of `base` with a value, no pair repaired, every licence
+  stated and its text shipped, the source recorded.
+- The contrast floor, with 368 known exceptions over 40 themes in
+  `tests/data/theme_contrast.toml`, each with the Emacs face or the
+  package's colour that it comes from. Most are a light variant's yellow,
+  orange or cyan on its pale ground, a package's muted grey for comments,
+  line numbers and `shadow`, and the canonical Solarized Light, whose own
+  body text is 4.1 to 1. 13 themes have none.
+- `npm run smoke` with pictures: the chooser walked over all 53, each
+  checked on the text, the keyword colour, the sidebars, both bars and the
+  popup against what the engine says of it. The 53 pictures were looked at,
+  which found three faults in the stylesheet (the text of the current row
+  of a sidebar, an annotation on a highlighted popup row, boxes around the
+  items of a modeline), since fixed.
+
+Not done, and not verified:
+
+- **No port was compared with the theme running in Emacs.** There is no
+  Emacs here. The ports were made by reading each package's source, and
+  what was checked is that values agree with that source and that the
+  result is whole and readable. A wrong reading of which face a package
+  means looks like a matter of taste and would not be caught.
+- **Two colours of each solarized-theme variant are computed** (`s-line`,
+  and the sidebar's ground), by a reimplementation of the package's blend
+  in LAB space. They were not checked against Emacs.
+- **Five Doom themes use a colour that Emacs chooses at run time**
+  (`:distant-foreground`, for search matches, and for one field in
+  `doom-tokyo-night`). Which colour Emacs shows was worked out from memory
+  of its rule, and the two cases in `doom-tokyo-night` are near its
+  threshold.
+- **The 66 other Doom themes**: 1337, acario-dark, acario-light, ayu-dark,
+  ayu-light, ayu-mirage, badger, bluloco-dark, bluloco-light,
+  challenger-deep, city-lights, dark+, earl-grey, ephemeral, fairy-floss,
+  feather-dark, feather-light, flatwhite, henna, homage-black,
+  homage-white, horizon, Iosvkem, ir-black, lantern, laserwave, manegarm,
+  material-dark, material, meltbus, miramare, molokai, monokai-machine,
+  monokai-octagon, monokai-pro, monokai-ristretto, monokai-spectrum,
+  moonlight, nord-aurora, nova, oceanic-next, oksolar-dark, oksolar-light,
+  old-hope, opera-light, opera, outrun-electric, palenight, peacock, pine,
+  plain-dark, plain, rouge, shades-of-purple, snazzy,
+  solarized-dark-high-contrast, sourcerer, spacegrey, tomorrow-day,
+  tomorrow-night, vibrant, wilmersdorf, winter-is-coming-dark-blue,
+  winter-is-coming-light, xcode, zenburn. With `doom-base` there, each is a
+  palette, a few names and a few faces. The five that follow Monokai Pro
+  wait on its licence (section 9).
+- **The 25 other themes of solarized-theme**, whose palettes are other
+  projects' and whose licences were not looked at (section 9).
+- **Moe's accent flavours** (`moe-theme-flavours.el`).
+- **The terminal frontend under the ported themes** was not looked at. Its
+  drawing is tested with `dark`.
+- **The finer syntax faces** that the ports set (`variable`, `builtin`,
+  `comment.doc`, `preprocessor`) are drawn only where a query emits them,
+  and the queries still emit the eight (section 12).

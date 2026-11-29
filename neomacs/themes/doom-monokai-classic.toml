@@ -1,0 +1,90 @@
+# Doom Monokai Classic: a port of the theme doom-monokai-classic of the Emacs package doom-themes.
+# The faces are in doom-base.toml; here are the palette, and the faces this
+# theme gives differently from the package's base.
+
+[theme]
+title = "Doom Monokai Classic"
+family = "Doom"
+appearance = "dark"
+extends = "doom-base"
+
+[source]
+package = "doom-themes"
+url = "https://github.com/doomemacs/themes"
+version = "2.3.0"
+commit = "a592029"
+author = "ema2159 <https://github.com/ema2159>"
+copyright = "Copyright (c) 2016-2026 Henrik Lissner."
+licence = "MIT"
+ported = "2026-11-29"
+notes = "A port of themes/doom-monokai-classic-theme.el, whose header names ema2159 as the author; the package, doom-themes, is Henrik Lissner's. Source: https://monokai.pro. doom-monokai-classic-brighter-comments, -comment-bg and -padded-modeline are at their defaults (nil)."
+
+[palette]
+# The package's names (doom-monokai-classic-theme.el, lines 48 to 111).
+bg = "#272822"
+"bg-alt" = "#1D1E19"
+base0 = "#1B2229"
+base1 = "#161613"
+base2 = "#1D1F20"
+base3 = "#2D2E2E"
+base4 = "#4E4E4E"
+base5 = "#555556"
+base6 = "#767679"
+base7 = "#CFC0C5"
+base8 = "#FFFFFF"
+fg = "#F8F8F2"
+"fg-alt" = "#556172"
+grey = "#525254"
+red = "#E74C3C"
+orange = "#FD971F"
+green = "#A6E22E"
+teal = "green"
+yellow = "#E6DB74"
+blue = "#268bd2"
+"dark-blue" = "#727280"
+magenta = "#F92660"
+violet = "#9C91E4"
+cyan = "#66D9EF"
+"dark-cyan" = "#8FA1B3"
+highlight = "orange"
+"vertical-bar" = "lighten(bg, 0.1)"
+selection = "base5"
+builtin = "orange"
+comments = "base5"
+"doc-comments" = "lighten(base5, 0.25)"
+constants = "violet"
+functions = "green"
+keywords = "magenta"
+methods = "green"
+operators = "magenta"
+type = "cyan"
+strings = "yellow"
+variables = "fg"
+numbers = "violet"
+region = "base4"
+error = "red"
+warning = "yellow"
+success = "green"
+"vc-modified" = "cyan"
+"vc-added" = "darken(green, 0.15)"
+"vc-deleted" = "red"
+hidden = "bg"
+# modeline-fg is `unspecified' in the package: the mode line's text is the
+# default's, which is what doom-base.toml gives the name.
+"modeline-fg-alt" = "base4"
+"modeline-bg" = "base1"
+"modeline-bg-inactive" = "darken(base2, 0.2)"
+"org-quote" = "lighten(bg, 0.05)"
+# The roles, where this theme's faces differ from the base's.
+cursor = "magenta"          # cursor, line 115
+# Muted text that the package has no face for (see doom-base.toml).
+"fg-dim" = "base6"
+"fg-faint" = "base6"
+
+[faces]
+comment = { fg = "comments", slant = "italic" }                 # font-lock-comment-face, line 116
+"comment.doc" = { fg = "doc-comments", slant = "italic" }       # font-lock-doc-face inherits it
+type = { fg = "type", slant = "italic" }                        # font-lock-type-face, line 117
+match = { fg = "base0", bg = "violet", weight = "bold" }        # lazy-highlight, line 118
+"match-current" = { fg = "base0", bg = "green" }                # isearch, line 148
+heading = { fg = "magenta", weight = "bold" }                   # outline-1, line 175

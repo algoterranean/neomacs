@@ -1,0 +1,104 @@
+# Doom Gruvbox: a port of the theme doom-gruvbox of the Emacs package doom-themes.
+# The faces are in doom-base.toml; here are the palette, and the faces this
+# theme gives differently from the package's base.
+
+[theme]
+title = "Doom Gruvbox"
+family = "Doom"
+appearance = "dark"
+extends = "doom-base"
+
+[source]
+package = "doom-themes"
+url = "https://github.com/doomemacs/themes"
+version = "2.3.0"
+commit = "a592029"
+author = "JongW <https://github.com/JongW>"
+copyright = "Copyright (c) 2016-2026 Henrik Lissner."
+licence = "MIT"
+ported = "2026-11-29"
+notes = "A port of themes/doom-gruvbox-theme.el, whose header names JongW as the author; the package, doom-themes, is Henrik Lissner's. Source: https://github.com/morhetz/gruvbox. doom-gruvbox-dark-variant is at its default (nil, the medium ground), and doom-gruvbox-brighter-comments and -padded-modeline at theirs (nil)."
+
+[palette]
+# The package's names (doom-gruvbox-theme.el, lines 51 to 126).
+bg = "#282828"
+"bg-alt" = "#1d2021"
+"bg-alt2" = "#504945"
+base0 = "#0d1011"
+base1 = "#1d2021"
+base2 = "#282828"
+base3 = "#3c3836"
+base4 = "#665c54"
+base5 = "#7c6f64"
+base6 = "#928374"
+base7 = "#d5c4a1"
+base8 = "#fbf1c7"
+fg = "#ebdbb2"
+"fg-alt" = "#d5c4a1"
+grey = "#928374"
+red = "#fb4934"
+magenta = "#b16286"
+violet = "#d3869b"
+orange = "#fe8019"
+yellow = "#fabd2f"
+"dark-yellow" = "#d79921"
+teal = "#8ec07c"
+green = "#b8bb26"
+"dark-green" = "#98971a"
+blue = "#83a598"
+"dark-blue" = "#458588"
+cyan = "#8ec07c"
+"my-black" = "#37302f"
+"dark-cyan" = "#689d6a"
+highlight = "yellow"
+"vertical-bar" = "bg-alt2"
+selection = "bg-alt2"
+builtin = "orange"
+comments = "grey"
+"doc-comments" = "lighten(fg-alt, 0.25)"
+constants = "violet"
+functions = "green"
+keywords = "red"
+methods = "green"
+operators = "fg"
+type = "yellow"
+strings = "green"
+variables = "blue"
+numbers = "violet"
+region = "bg-alt2"
+error = "red"
+warning = "yellow"
+success = "green"
+"vc-modified" = "darken(cyan, 0.15)"
+"vc-added" = "darken(green, 0.15)"
+"vc-deleted" = "darken(red, 0.15)"
+# The package's modeline-bg is bg-alt2, which it uses only for the padding
+# of the mode line (off by default); mode-line itself (line 139) is on
+# my-black.  The name is a role here, the ground of the mode line, so it has
+# my-black, and modeline-inactive-bg is written out with bg-alt2.
+"modeline-bg" = "my-black"
+"modeline-fg" = "lighten(fg-alt, 0.25)"
+"modeline-inactive-bg" = "darken(bg-alt2, 0.15)"
+"modeline-inactive-fg" = "base6"
+"org-quote" = "lighten(bg, 0.05)"
+# The roles, where this theme's faces differ from the base's.
+cursor = "#ffffff"          # cursor is "white", line 131
+"bg-hover" = "base3"        # hl-line, line 132
+# Muted text that the package has no face for (see doom-base.toml).
+"fg-dim" = "base6"
+"fg-faint" = "base5"
+
+[faces]
+"match-current" = { fg = "base0", bg = "orange" }                 # isearch, line 135
+match = { fg = "base0", bg = "yellow", weight = "bold" }          # lazy-highlight, line 136
+link = { fg = "violet", underline = true, weight = "bold" }       # link, line 137
+prompt = { fg = "cyan" }                                          # minibuffer-prompt, line 138
+statusbar = { fg = "legible(base4, bg, fg)", bg = "bg" }                           # mode-line-inactive, line 142
+"git-heading" = { fg = "cyan", weight = "bold" }                  # magit-section-heading, line 215
+"git-branch-current" = { fg = "cyan" }                            # magit-branch-current inherits -local, line 216
+"popup-note" = { fg = "cyan" }                                    # company-tooltip-annotation, line 150
+"popup-selected" = { bg = "bg-alt2" }                             # company-tooltip-selection, line 154
+heading = { fg = "violet", weight = "bold" }                      # outline-1, line 237
+"bracket-match" = { bg = "base5", weight = "bold" }               # show-paren-match, line 275
+tag = { fg = "cyan" }                                             # web-mode-html-tag-face, line 288
+attribute = { fg = "cyan" }                                       # web-mode-html-attr-name-face, line 289

@@ -1,0 +1,194 @@
+# What the eight Modus themes share: a port of the faces of the Emacs package
+# modus-themes (`modus-themes-faces` in modus-themes.el), in terms of the
+# package's semantic names.  It is not offered; each variant extends it and
+# gives the palette: the named colours and what each semantic name is there.
+
+[theme]
+title = "Modus"
+family = "Modus"
+abstract = true
+
+[source]
+package = "modus-themes"
+url = "https://github.com/protesilaos/modus-themes"
+version = "5.3.0"
+commit = "7827434"
+author = "Protesilaos"
+copyright = "Copyright (C) 2019-2026  Free Software Foundation, Inc."
+licence = "GPL-3.0-or-later"
+ported = "2026-11-29"
+notes = "A port. The package's user options are at their defaults: no bold or italic constructs (`modus-themes-bold` and `modus-themes-slant` set nothing), no heading styles, no palette overrides. Left out: the boxes of the tabs, which are in the tab's own background; the underline of `widget-field`; the foregrounds of the diff faces."
+
+[palette]
+# The semantic mappings that every Modus theme has alike
+# (`modus-themes-common-palette-mappings`), as the package has them.  Those
+# that it maps to `unspecified` (bg-link, bg-prompt, bg-heading-1,
+# underline-paren-match) are not written, and the faces leave them out.
+fringe = "bg-dim"
+"fg-region" = "fg-main"
+"fg-mode-line-active" = "fg-main"
+"fg-button-active" = "fg-main"
+"bg-button-active" = "bg-active"
+"bg-button-inactive" = "bg-dim"
+number = "fg-main"
+operator = "fg-main"
+punctuation = "fg-main"
+"fg-line-number-inactive" = "fg-dim"
+"bg-line-number-inactive" = "bg-dim"
+"fg-paren-match" = "fg-main"
+"fg-search-current" = "fg-main"
+"fg-search-lazy" = "fg-main"
+"fg-term-red" = "red"
+"fg-term-green" = "green"
+"fg-term-yellow" = "yellow"
+"fg-term-blue" = "blue"
+"fg-term-magenta" = "magenta"
+"fg-term-cyan" = "cyan"
+
+# The roles (THEMES 4.2), in terms of the package's names.
+#
+# These names of the package are roles of ours too, and mean the same, so
+# the variant's entry serves both and nothing is written here:
+#   red, green, yellow, blue, magenta, cyan: the hues; the `ansi-color-*`
+#     faces are `fg-term-*`, which are these.
+#   cursor: the background of the face `cursor`.
+#   border: the foreground of `window-divider` and `vertical-border`.
+#   fg-dim: the foreground of `shadow`.
+#   bg-hover: the background of `highlight`, which is what is under the
+#     pointer.  (The face `hover` below is from `hl-line` all the same, as
+#     THEMES 8 has it.)
+#   warning: the foreground of the face `warning`.
+#   info: the package's colour for a note that is neither an error nor a
+#     warning.  Its face `success` has this colour, so `success` is it too.
+# No name of the package is a role of ours with another meaning, so there are
+# no `modus-` names.
+bg = "bg-main"
+fg = "fg-main"
+# The package has no orange.  `yellow-warmer` is the nearest it has.
+orange = "yellow-warmer"
+# The foreground of `link`: the package names no highlight colour.
+accent = "fg-link"
+# The package's `fringe` and `header-line` have this.
+"bg-alt" = "bg-dim"
+# The package has no one colour for this.  `bg-inactive` is the grey it puts
+# between `bg-dim` and `bg-active`; no face below is drawn with the role.
+"bg-raised" = "bg-inactive"
+"bg-selected" = "bg-region"
+# `line-number` and `treemacs-git-ignored-face` are `fg-dim` in the package.
+"fg-faint" = "fg-dim"
+divider = "border"
+error = "err"
+success = "info"
+"match-bg" = "bg-search-lazy"
+"diff-added-bg" = "bg-added"
+"diff-removed-bg" = "bg-removed"
+"diff-changed-bg" = "bg-changed"
+# The ground and the text of the modeline, from which base works out the
+# dim text on it (the package has no colour for that pair).
+"modeline-fg" = "fg-mode-line-active"
+"modeline-bg" = "bg-mode-line-active"
+
+[faces]
+# Each is from the Emacs face that THEMES 8 names for it, said at the right.
+# Where the package's face sets no foreground, it is `fg-main` here, which is
+# what `default` gives it there.
+
+# -- text --
+default = { fg = "fg-main", bg = "bg-main" }
+cursor = { fg = "bg-main", bg = "cursor" }
+selection = { fg = "fg-region", bg = "bg-region" }                    # region
+gutter = { fg = "fg-line-number-inactive", bg = "bg-line-number-inactive" }  # line-number
+placeholder = { fg = "fg-dim" }                                       # shadow
+dim = { fg = "fg-dim" }                                               # shadow
+match = { fg = "fg-search-lazy", bg = "bg-search-lazy" }              # lazy-highlight
+"match-current" = { fg = "fg-search-current", bg = "bg-search-current" }  # isearch
+"bracket-match" = { fg = "fg-paren-match", bg = "bg-paren-match" }    # show-paren-match
+error = { fg = "err" }
+warning = { fg = "warning" }
+added = { fg = "info" }                                               # success
+link = { fg = "fg-link", underline = true }
+"diff-added" = { bg = "bg-added" }
+"diff-removed" = { bg = "bg-removed" }
+"diff-changed" = { bg = "bg-changed" }
+
+# -- syntax --
+keyword = { fg = "keyword" }
+string = { fg = "string" }
+comment = { fg = "comment" }
+"comment.doc" = { fg = "docstring" }
+function = { fg = "fnname" }
+variable = { fg = "variable" }
+type = { fg = "type" }
+constant = { fg = "constant" }
+number = { fg = "number" }
+builtin = { fg = "builtin" }
+preprocessor = { fg = "preprocessor" }
+decorator = { fg = "preprocessor" }
+operator = { fg = "operator" }
+punctuation = { fg = "punctuation" }
+property = { fg = "property" }
+"string.escape" = { fg = "rx-backslash" }     # font-lock-regexp-grouping-backslash
+"string.regexp" = { fg = "rx-construct" }     # font-lock-regexp-grouping-construct
+tag = { fg = "fnname" }                       # web-mode-html-tag-face
+attribute = { fg = "variable" }               # web-mode-html-attr-name-face
+heading = { fg = "fg-heading-1", weight = "bold" }   # outline-1
+
+# -- the modeline --
+modeline = { fg = "fg-mode-line-active", bg = "bg-mode-line-active", box = "border-mode-line-active" }
+"modeline-bar" = { fg = "fg-mode-line-active", bg = "bg-mode-line-active", box = "border-mode-line-active" }
+# `mode-line-buffer-id` is bold and nothing else: the modeline's own colour.
+"modeline-name" = { fg = "fg-mode-line-active", weight = "bold" }
+# The package's own colours for a warning and an error written on its modeline.
+"modeline-modified" = { fg = "modeline-warning" }
+"modeline-alert" = { fg = "modeline-err" }
+
+# -- the workbench --
+statusbar = { fg = "legible(fg-mode-line-inactive, bg-mode-line-inactive, fg)", bg = "bg-mode-line-inactive", box = "border-mode-line-inactive" }  # mode-line-inactive
+metabar = { fg = "fg-main", bg = "bg-dim" }                           # header-line
+# `treemacs-window-background-face` is `bg-main` in the package: its sidebar
+# has the text's own ground.
+sidebar = { fg = "fg-main", bg = "bg-main" }
+# The tabs' boxes are two pixels of the tab's own background, and are left out.
+tabbar = { fg = "fg-main", bg = "bg-tab-bar" }                        # tab-line
+tab = { fg = "fg-main", bg = "bg-tab-other" }                         # tab-line-tab-inactive
+"tab-active" = { fg = "fg-main", bg = "bg-tab-current" }              # tab-line-tab-current
+hover = { bg = "bg-hl-line" }                                         # hl-line
+"list-selected" = { bg = "bg-hl-line" }                               # treemacs-hl-line-face
+accent = { fg = "fg-link" }
+# `widget-field` is underlined in `border`; a field here is not underlined.
+input = { fg = "fg-button-active", bg = "bg-button-inactive" }
+button = { fg = "fg-button-active", bg = "bg-button-active", box = "border" }  # custom-button
+"chrome-border" = { fg = "border" }                                   # window-divider
+divider = { fg = "border" }
+"git-modified" = { fg = "warning" }
+"git-staged" = { fg = "info" }
+"git-untracked" = { fg = "info" }
+"git-conflicted" = { fg = "err" }
+# `treemacs-git-renamed-face` sets nothing at the defaults.
+"git-renamed" = { fg = "fg-main" }
+"git-ignored" = { fg = "fg-dim" }
+# `diff-hl-delete` is a background alone, for a mark in the fringe; `error`.
+"git-deleted" = { fg = "err" }
+# The git panel, from the magit faces.  The package has no
+# `magit-branch-current`, so the current branch is as a local one.
+"git-heading" = { fg = "fg-alt", weight = "bold" }                    # magit-section-heading
+"git-hash" = { fg = "identifier" }                                    # magit-hash
+"git-branch-local" = { fg = "accent-0" }                              # magit-branch-local
+"git-branch-remote" = { fg = "accent-1" }                             # magit-branch-remote
+"git-branch-current" = { fg = "accent-0" }
+"git-tag" = { fg = "accent-3" }                                       # magit-tag
+"hue-red" = { fg = "fg-term-red" }
+"hue-orange" = { fg = "yellow-warmer" }
+"hue-yellow" = { fg = "fg-term-yellow" }
+"hue-green" = { fg = "fg-term-green" }
+"hue-cyan" = { fg = "fg-term-cyan" }
+"hue-blue" = { fg = "fg-term-blue" }
+"hue-magenta" = { fg = "fg-term-magenta" }
+"hue-grey" = { fg = "fg-dim" }                                        # shadow
+
+# -- prompts, popups and notices --
+popup = { fg = "fg-main", bg = "bg-popup" }                           # company-tooltip
+toast = { fg = "fg-main", bg = "bg-popup" }
+"popup-selected" = { bg = "bg-completion" }                           # company-tooltip-selection
+"popup-note" = { fg = "docstring" }                                   # company-tooltip-annotation
+prompt = { fg = "fg-prompt" }                                         # minibuffer-prompt

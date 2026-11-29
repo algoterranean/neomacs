@@ -19,3 +19,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------
+
+The colour themes in neomacs/themes that were ported from Emacs packages are
+not under the licence above. Each is under the licence of the package it was
+ported from, which the [source] table of the file states. The texts of those
+licences, and the notices of the packages, are in neomacs/themes/licences.

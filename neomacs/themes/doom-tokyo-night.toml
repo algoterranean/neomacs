@@ -1,0 +1,102 @@
+# Doom Tokyo Night: a port of the theme doom-tokyo-night of the Emacs package doom-themes.
+# The faces are in doom-base.toml; here are the palette, and the faces this
+# theme gives differently from the package's base.
+
+[theme]
+title = "Doom Tokyo Night"
+family = "Doom"
+appearance = "dark"
+extends = "doom-base"
+
+[source]
+package = "doom-themes"
+url = "https://github.com/doomemacs/themes"
+version = "2.3.0"
+commit = "a592029"
+author = "FosterHangdaan <https://github.com/FosterHangdaan>"
+copyright = "Copyright (c) 2016-2026 Henrik Lissner."
+licence = "MIT"
+ported = "2026-11-29"
+notes = "A port of themes/doom-tokyo-night-theme.el, whose header names FosterHangdaan as the author; the package, doom-themes, is Henrik Lissner's. Source: https://github.com/enkia/tokyo-night-vscode-theme. doom-tokyo-night-brighter-modeline, -brighter-comments, -comment-bg and -padded-modeline are at their defaults (nil)."
+
+[palette]
+# The package's names (doom-tokyo-night-theme.el, lines 70 to 143).
+bg = "#1a1b26"
+"bg-alt" = "#13141c"
+base0 = "#414868"
+base1 = "#51587a"
+base2 = "#61698b"
+base3 = "#71799d"
+base4 = "#8189af"
+base5 = "#9099c0"
+base6 = "#a0aad2"
+base7 = "#b0bae3"
+base8 = "#c0caf5"
+"fg-alt" = "#c0caf5"
+fg = "#a9b1d6"
+grey = "base4"
+red = "#f7768e"
+orange = "#ff9e64"
+green = "#73daca"
+teal = "#2ac3de"
+yellow = "#e0af68"
+blue = "#7aa2f7"
+"dark-blue" = "#565f89"
+magenta = "#bb9af7"
+violet = "#9aa5ce"
+cyan = "#b4f9f8"
+"dark-cyan" = "#7dcfff"
+"dark-green" = "#9ece6a"
+brown = "#cfc9c2"
+highlight = "cyan"
+"vertical-bar" = "lighten(bg, 0.05)"
+selection = "base0"
+builtin = "red"
+comments = "base1"
+"doc-comments" = "lighten(base1, 0.25)"
+constants = "orange"
+functions = "blue"
+keywords = "magenta"
+methods = "blue"
+operators = "dark-cyan"
+type = "base8"
+strings = "dark-green"
+variables = "base8"
+numbers = "orange"
+region = "base0"
+error = "red"
+warning = "yellow"
+success = "green"
+"vc-modified" = "orange"
+"vc-added" = "green"
+"vc-deleted" = "red"
+hidden = "bg"
+# modeline-fg is `unspecified' in the package: the mode line's text is the
+# default's, which is what doom-base.toml gives the name.
+"modeline-fg-alt" = "base5"
+"modeline-bg" = "darken(bg, 0.15)"
+"modeline-bg-l" = "darken(bg, 0.1)"
+"modeline-bg-inactive" = "darken(bg, 0.1)"
+"modeline-bg-inactive-l" = "bg"
+# Muted text that the package has no face for (see doom-base.toml).
+"fg-dim" = "base4"
+"fg-faint" = "base2"
+
+[faces]
+gutter = { fg = "comments", bg = "darken(bg, 0.025)" }      # line-number, line 149
+"modeline-name" = { fg = "highlight" }                      # mode-line-buffer-id, line 171
+"git-modified" = { fg = "green" }                           # treemacs-git-modified-face, line 224
+"git-renamed" = { fg = "yellow" }                           # treemacs-git-renamed-face, line 225
+"git-heading" = { fg = "blue" }                             # magit-section-heading, line 228
+"git-branch-remote" = { fg = "orange" }                     # magit-branch-remote, line 229
+attribute = { fg = "magenta" }                              # web-mode-html-attr-name-face, line 287
+tag = { fg = "red" }                                        # web-mode-html-tag-face, line 289
+# lazy-highlight's foreground, base8, is so near its ground in this theme
+# that Emacs draws the face's :distant-foreground, base0, in its place; that
+# is what is written.  "Near" is by the distance and threshold (30000) of
+# Emacs's xfaces.c as remembered, not read from its source.
+match = { fg = "base0", bg = "darken(highlight, 0.3)", weight = "bold" }
+"match-current" = { fg = "base0", bg = "darken(highlight, 0.3)", weight = "bold" }
+# widget-field has no foreground, and the default's is so near base3 that
+# Emacs draws the face's :distant-foreground, bg (near by the same reckoning).
+input = { fg = "bg", bg = "base3", box = "grey" }

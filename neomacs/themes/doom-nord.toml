@@ -1,0 +1,87 @@
+# Doom Nord: a port of the theme doom-nord of the Emacs package doom-themes.
+# The faces are in doom-base.toml; here are the palette, and the faces this
+# theme gives differently from the package's base.
+
+[theme]
+title = "Doom Nord"
+family = "Doom"
+appearance = "dark"
+extends = "doom-base"
+
+[source]
+package = "doom-themes"
+url = "https://github.com/doomemacs/themes"
+version = "2.3.0"
+commit = "a592029"
+author = "fuxialexander <https://github.com/fuxialexander>"
+copyright = "Copyright (c) 2016-2026 Henrik Lissner."
+licence = "MIT"
+ported = "2026-11-29"
+notes = "A port of themes/doom-nord-theme.el, whose header names fuxialexander as the author; the package, doom-themes, is Henrik Lissner's. Source: https://www.nordtheme.com. doom-nord-region-highlight is at its default (t, so the region is base4 and its text keeps its colours), and doom-nord-brighter-modeline, -brighter-comments, -comment-bg and -padded-modeline at theirs (nil)."
+
+[palette]
+# The package's names (doom-nord-theme.el, lines 60 to 137).
+bg = "#2E3440"
+"bg-alt" = "#272C36"
+base0 = "#191C25"
+base1 = "#242832"
+base2 = "#2C333F"
+base3 = "#373E4C"
+base4 = "#434C5E"
+base5 = "#4C566A"
+base6 = "#9099AB"
+base7 = "#D8DEE9"
+base8 = "#F0F4FC"
+fg = "#ECEFF4"
+"fg-alt" = "#E5E9F0"
+grey = "base4"
+red = "#BF616A"
+orange = "#D08770"
+green = "#A3BE8C"
+teal = "#8FBCBB"
+yellow = "#EBCB8B"
+blue = "#81A1C1"
+"dark-blue" = "#5E81AC"
+magenta = "#B48EAD"
+violet = "#5D80AE"
+cyan = "#88C0D0"
+"dark-cyan" = "#507681"
+highlight = "blue"
+"vertical-bar" = "darken(base1, 0.2)"
+selection = "dark-blue"
+builtin = "blue"
+comments = "lighten(base5, 0.2)"
+"doc-comments" = "lighten(base5, 0.25)"
+constants = "blue"
+functions = "cyan"
+keywords = "blue"
+methods = "cyan"
+operators = "blue"
+type = "teal"
+strings = "green"
+variables = "base7"
+numbers = "magenta"
+region = "base4"
+error = "red"
+warning = "yellow"
+success = "green"
+"vc-modified" = "orange"
+"vc-added" = "green"
+"vc-deleted" = "red"
+hidden = "bg"
+# modeline-fg is `unspecified' in the package: the mode line's text is the
+# default's, which is what doom-base.toml gives the name.
+"modeline-fg-alt" = "base6"
+"modeline-bg" = "darken(bg, 0.1)"
+"modeline-bg-l" = "base1"
+"modeline-bg-inactive" = "darken(bg, 0.1)"
+"modeline-bg-inactive-l" = "darken(bg, 0.025)"
+# Muted text that the package has no face for (see doom-base.toml).
+"fg-dim" = "base6"
+"fg-faint" = "base6"
+
+[faces]
+gutter = { fg = "lighten(base5, 0.2)" }                         # line-number, line 142
+tabbar = { fg = "blue", bg = "modeline-bg" }                    # tab-line, line 146
+tab = { fg = "dark-blue", bg = "bg-alt" }                       # tab-line-tab-inactive, line 147
+"bracket-match" = { fg = "bg", bg = "teal", weight = "bold" }   # paren-face-match, line 177
