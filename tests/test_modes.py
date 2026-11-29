@@ -221,7 +221,7 @@ def test_expand_and_shrink_selection(ui: HeadlessUI, tree: bool) -> None:
         at(ui, '"hello"', 3)
         seen: list[str] = []
         while not seen or seen[-1] != CODE:
-            ui.keys("C-=")
+            ui.keys("M-<up>")
             seen.append(value(ui, "_w.selections.primary.text"))
             assert len(seen) < 20
         assert seen[:4] == ["hello", '"hello"', '("hello", name)', 'print("hello", name)']
@@ -237,13 +237,13 @@ def test_expand_and_shrink_selection(ui: HeadlessUI, tree: bool) -> None:
     at(ui, '"hello"', 3)
     seen = []
     for _ in range(4):
-        ui.keys("C-=")
+        ui.keys("M-<up>")
         seen.append(value(ui, "_w.selections.primary.text"))
     assert seen[0] == "hello"
     assert seen[1] == '("hello", name)'
     assert seen[2] == '        print("hello", name)'
     assert seen[3].startswith("def greet") and seen[3].endswith("return None")
-    ui.keys("C-=")
+    ui.keys("M-<up>")
     assert ui.message == "Nothing larger to select"
     for expected in reversed(seen[:3]):
         ui.keys("C-M-=")

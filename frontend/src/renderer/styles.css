@@ -180,10 +180,14 @@ body {
 }
 
 /* On macOS it is the title bar: it drags the window, and leaves room at its
-   left for the window's own buttons. */
+   left for the window's own buttons.  Those are the same size at every scale
+   (FRONTEND 8.5), so the room for them is divided by the scale, which makes
+   it the same in the window's pixels: as wide, and no shorter than the bar
+   is at the usual size. */
 .nm-meta-bar.nm-own-title-bar {
   -webkit-app-region: drag;
-  padding-left: 80px;
+  padding-left: calc(80px / var(--nm-scale, 1));
+  min-height: calc(2.9em / var(--nm-scale, 1));
 }
 
 .nm-meta-bar button {

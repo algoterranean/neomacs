@@ -1450,6 +1450,10 @@ appear in both.
   create one. The `new_frame` command sends the notification
   `ui.open_frame(options)` to the current frontend, which opens a window
   that attaches as a new frame.
+- The scale of the interface is one option for every frame,
+  `interface_scale`. A frontend that listed the capability `scale` is sent
+  the notification `ui.scale(percent)` when it attaches and when the option
+  changes (FRONTEND.md section 8.5).
 - Display updates are paced separately for each frame (4.8), so a slow
   frontend does not hold back the others.
 - There is one command lane for the whole engine, not one per frame, because

@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld("neomacsHost", {
     ipcRenderer.on("neomacs:menu-command", (_event, command: string) => callback(command));
   },
   openFrame: (options: unknown) => ipcRenderer.send("neomacs:open-frame", options),
+  setScale: (percent: unknown) => ipcRenderer.send("neomacs:scale", percent),
   // The workbench's needs of the system (WORKSPACE 5): a directory dialog,
   // context menus, and the file manager.
   chooseDirectory: () => ipcRenderer.invoke("neomacs:choose-directory") as Promise<string | null>,

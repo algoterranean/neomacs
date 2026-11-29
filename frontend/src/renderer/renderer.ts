@@ -14,6 +14,7 @@ import { FrameModel, type RedrawEvent, type Run, type ViewModel } from "./model.
 import { Mouse } from "./mouse.ts";
 import { type Json, RemoteError, Rpc } from "./protocol.ts";
 import { ViewElement } from "./view.ts";
+import { zoomFactor } from "../main/scale.ts";
 import { SettingsView } from "./settings.ts";
 
 const PROTOCOL = 1;
@@ -40,6 +41,7 @@ interface Host {
   setMenu(items: unknown): void;
   onMenuCommand(callback: (command: string) => void): void;
   openFrame(options: unknown): void;
+  setScale(percent: unknown): void;
   pathsOf(files: File[]): string[];
   chooseDirectory(): Promise<string | null>;
   contextMenu(items: { id: string; label: string }[]): Promise<string | null>;
@@ -437,6 +439,17 @@ rpc.onNotification("clipboard.set", (which, content) => {
 });
 rpc.onRequest("clipboard.get", async (which) => ({ text: await host.clipboardRead(typeof which === "string" ? which : "clipboard") }));
 rpc.onNotification("ui.open_frame", (options) => host.openFrame(options ?? {}));
+// The scale of everything (FRONTEND 8.5).  The main process zooms the page:
+// nothing here changes size in the page's own units, and the page is told of
+// the zoom as a change of its width and height.
+// The page is given the factor too (`--nm-scale`), for the few lengths that are
+// the window's and not the page's: the room for the window's own buttons.
+rpc.onNotification("ui.scale", (percent) => {
+  const factor = zoomFactor(percent);
+  if (factor === null) return;
+  document.documentElement.style.setProperty("--nm-scale", String(factor));
+  host.setScale(percent);
+});
 // `view.focus_files`, `view.focus_git`: the keyboard goes to the file tree or
 // the git panel until it gives it back.
 rpc.onNotification("ui.focus", (what) => {
@@ -509,7 +522,7 @@ async function attach(state: ConnectState): Promise<void> {
   }
   // "panels": this frontend draws window splits and panels (ENGINE 8.5).
   // "places": the parts of the window a minibuffer can be shown in besides the prompt (ENGINE 7.5).
-  const options: { [key: string]: Json } = { protocol: PROTOCOL, capabilities: ["panels", "workbench"], places: [SEARCH_PLACE, CHOOSER_PLACE] };
+  const options: { [key: string]: Json } = { protocol: PROTOCOL, capabilities: ["panels", "workbench", "scale"], places: [SEARCH_PLACE, CHOOSER_PLACE] };
   let reply: Json;
   try {
     if (state.frame !== null && state.token !== null) {
@@ -535,6 +548,16 @@ host.onLine((line) => rpc.handleLine(line));
 host.onStatus((text) => status(text));
 host.onConnect((state) => void attach(state));
 new ResizeObserver(() => queueRender()).observe(root);
+// A change of scale is a change of the device's pixels to one of the page's.
+// Text is laid out to whole device pixels, so a character's width and a
+// line's height may not be quite what they were: views measure again.
+let pixelRatio = window.devicePixelRatio;
+window.addEventListener("resize", () => {
+  if (window.devicePixelRatio === pixelRatio) return;
+  pixelRatio = window.devicePixelRatio;
+  ViewElement.styleVersion += 1;
+  queueRender();
+});
 document.addEventListener("visibilitychange", () => queueRender());
 
 // -- for tests and diagnostics -----------------------------------------------------
