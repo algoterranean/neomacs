@@ -2716,6 +2716,37 @@ export async function runSmoke(
         { whenLight, whenDark },
       );
 
+      // A theme whose current row is a strong colour with its own text colour (Doom's): what a
+      // line of the git panel says in a colour of its own is in the row's text colour while the
+      // keyboard is on that line, or a heading in the row's own colour could not be read.
+      await control.eval("ed.options.theme = 'doom-one'");
+      await settle();
+      const onPoint = () =>
+        js<{ heading: string; ground: string; row: string; wanted: string } | null>(
+          `(() => { const row = document.querySelector('.nm-git-panel.nm-keyboard .nm-git-line.nm-point'); const h = row?.querySelector('.nm-git-heading');
+            if (!row || !h) return null; const r = getComputedStyle(row);
+            return { heading: getComputedStyle(h).color, ground: r.backgroundColor, row: r.color, wanted: getComputedStyle(document.documentElement).getPropertyValue('--nm-list-selected-fg').trim() }; })()`,
+        );
+      // A click on a section's heading gives the panel the keyboard, on that line.
+      const headingRect = await js<number[]>(
+        "(() => { const h = document.querySelector('.nm-git-line .nm-git-heading'); const r = h.closest('.nm-git-line').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()",
+      );
+      await mouseAt(headingRect[0]! + 30, headingRect[1]! + headingRect[3]! / 2);
+      await settle();
+      const pointed = await onPoint();
+      const apart = await js<string>("getComputedStyle(document.querySelector('.nm-git-line:not(.nm-point) .nm-git-heading')).color");
+      // (A press of the mouse in the text takes the keyboard back.)
+      const textRect = await js<number[]>("(() => { const r = document.querySelector('.nm-main-area').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()");
+      await mouseAt(textRect[0]! + textRect[2]! / 2, textRect[1]! + textRect[3]! - 60);
+      await settle();
+      await control.eval("ed.options.theme = 'dark'");
+      await settle();
+      check(
+        "themes.a_selected_line_of_the_git_panel_can_be_read",
+        pointed !== null && pointed.wanted !== "" && pointed.heading === pointed.row && pointed.heading !== pointed.ground && apart !== pointed.heading,
+        { pointed, apart },
+      );
+
       // Put everything back as the checks after this expect it.
       await control.eval(
         `_hf.delete_window(_h3)\n_hf.delete_window(_h2)\n_hf.switch(ed.workspaces.none)\n` +

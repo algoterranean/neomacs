@@ -359,7 +359,8 @@ body {
    is in that colour whatever git says of it: the row's ground was chosen
    for that text and may be a strong colour. */
 .nm-list-selected-has-fg .nm-project-buffer.nm-active > .nm-buffer-name,
-.nm-list-selected-has-fg .nm-file-tree.nm-keyboard .nm-file.nm-selected .nm-file-name {
+.nm-list-selected-has-fg .nm-file-tree.nm-keyboard .nm-file.nm-selected .nm-file-name,
+.nm-list-selected-has-fg .nm-git-panel.nm-keyboard .nm-git-line.nm-point span {
   color: var(--nm-list-selected-fg);
 }
 
