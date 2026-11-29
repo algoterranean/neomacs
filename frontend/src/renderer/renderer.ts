@@ -14,6 +14,7 @@ import { FrameModel, type RedrawEvent, type Run, type ViewModel } from "./model.
 import { Mouse } from "./mouse.ts";
 import { type Json, RemoteError, Rpc } from "./protocol.ts";
 import { ViewElement } from "./view.ts";
+import { zoomFactor } from "../main/scale.ts";
 import { SettingsView } from "./settings.ts";
 
 const PROTOCOL = 1;
@@ -441,7 +442,14 @@ rpc.onNotification("ui.open_frame", (options) => host.openFrame(options ?? {}));
 // The scale of everything (FRONTEND 8.5).  The main process zooms the page:
 // nothing here changes size in the page's own units, and the page is told of
 // the zoom as a change of its width and height.
-rpc.onNotification("ui.scale", (percent) => host.setScale(percent));
+// The page is given the factor too (`--nm-scale`), for the few lengths that are
+// the window's and not the page's: the room for the window's own buttons.
+rpc.onNotification("ui.scale", (percent) => {
+  const factor = zoomFactor(percent);
+  if (factor === null) return;
+  document.documentElement.style.setProperty("--nm-scale", String(factor));
+  host.setScale(percent);
+});
 // `view.focus_files`, `view.focus_git`: the keyboard goes to the file tree or
 // the git panel until it gives it back.
 rpc.onNotification("ui.focus", (what) => {

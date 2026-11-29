@@ -400,6 +400,13 @@ most is 300.
   units wide, which the renderer handles as it handles a resized window.
   Views measure a character and a line again, because text is drawn to
   whole device pixels and the measurements can differ by a fraction.
+- On macOS the window's own buttons are drawn over the left end of the meta
+  bar, and they are the same size at every scale. The renderer therefore
+  also sets the factor as the CSS variable `--nm-scale`, and the room that
+  the bar leaves for the buttons is divided by it. That room is then the
+  same in the window's pixels at every scale: 80 wide, and no shorter than
+  the bar is at 100. Above 100 the bar is taller than the buttons need, and
+  the buttons stay near its top.
 - Three commands change the option by a step and write it to the user's
   settings file, so that the next start has the same scale. The steps are
   50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250 and 300.

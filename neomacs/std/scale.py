@@ -68,16 +68,17 @@ def _set(percent: int, end: str = "") -> None:
     frame = ed.frame
     if not _scales(frame):
         raise NeomacsError("This frontend cannot change the size of what it draws")
-    why = ""
-    if percent == ed.options.interface_scale:
-        why = end
-    else:
-        from neomacs import settings
+    from neomacs import settings
 
-        try:
-            settings.set_value(frame, settings.USER, "interface_scale", percent)
-        except settings.SettingsError as exc:
-            why = f" (for now: {exc})"
+    why = end if percent == ed.options.interface_scale else ""
+    # Written even where the scale is PERCENT already: the file may say
+    # otherwise, where an earlier write of it failed.  A file that says
+    # PERCENT is left alone.
+    try:
+        settings.set_value(frame, settings.USER, "interface_scale", percent)
+    except settings.SettingsError as exc:
+        why = f" (for now: {exc})"
+    if percent != ed.options.interface_scale:
         ed.options.interface_scale = percent  # also where code had set it after the file
     ed.message(f"Scale: {percent}%{why}")
 

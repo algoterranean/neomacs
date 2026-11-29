@@ -96,6 +96,26 @@ def test_the_scale_stops_at_its_ends_and_says_so(tmp_path: Path) -> None:
         assert (ui.scale, ui.message) == (50, "Scale: 50% (the smallest)")
 
 
+def test_a_scale_that_could_not_be_kept_is_kept_when_the_key_is_pressed_again(
+    tmp_path: Path,
+) -> None:
+    meta = tmp_path / "meta"
+    with engine(meta) as ui:
+        ui.keys("C-=")
+        assert kept(meta)["interface_scale"] == 110
+        # With changes of the user's not saved in the file, nothing is written for them.
+        ui.call("settings.open_file")
+        ui.type("# mine\n")
+        ui.keys("C-0")
+        assert ui.scale == 100 and ui.message.startswith("Scale: 100% (for now: ")
+        assert kept(meta)["interface_scale"] == 110
+        # The changes are given up.  The scale is 100 already, and the file is yet to say so.
+        ui.eval("ed.buffer.saved_tick = ed.buffer.tick")
+        ui.keys("C-0")
+        assert (ui.scale, ui.message) == (100, "Scale: 100%")
+        assert kept(meta)["interface_scale"] == 100
+
+
 def test_setting_the_option_tells_every_frontend_that_scales(tmp_path: Path) -> None:
     with running_engine(env={"NEOMACS_META_DIR": str(tmp_path / "meta")}) as path:
         with (

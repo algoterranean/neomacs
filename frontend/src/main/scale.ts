@@ -2,6 +2,9 @@
 // zoom factor of a window's page.  Zooming the page scales everything on it
 // by the one factor (text, bars, sidebars, borders and the spaces between),
 // which changing a font size would not.
+//
+// Nothing of Electron's is used here: the renderer works out the same factor
+// with this, for the lengths that must not follow the zoom.
 
 /** The least and the most the engine's option may be, in percent. */
 export const MIN_PERCENT = 50;

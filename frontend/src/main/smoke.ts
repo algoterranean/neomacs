@@ -2309,15 +2309,17 @@ export async function runSmoke(
       await control.eval(
         `import neomacs.meta, neomacs.workbench, neomacs.settings as _zs\n_zu = _zs.user_file()\n_zbefore = _zu.read_text() if _zu.exists() else None\n` +
           `_zf = ed.frames[${frame}]\n_zshown = {n: r['shown'] for n, r in _zf.regions.items()}\n` +
-          `[neomacs.workbench.set_region(_zf, n, True) for n in ('project', 'details', 'status')]\ned.update_frames()`,
+          `[neomacs.workbench.set_region(_zf, n, True) for n in ('meta', 'project', 'details', 'status')]\ned.update_frames()`,
       );
       await settle();
-      interface Sized { ratio: number; inner: number; font: number; char: number; line: number; sidebar: number; status: number }
+      interface Sized { ratio: number; inner: number; font: number; char: number; line: number; sidebar: number; status: number; ownTitleBar: boolean; barHeight: number; barInset: number }
       const sized = () =>
         js<Sized>(`(() => {
           const box = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? { width: 0, height: 0 };
           const m = window.neomacsDebug.metrics();
-          return { ratio: window.devicePixelRatio, inner: window.innerWidth,
+          const bar = document.querySelector('.nm-meta-bar');
+          return { ownTitleBar: bar.classList.contains('nm-own-title-bar'), barHeight: bar.getBoundingClientRect().height,
+                   barInset: parseFloat(getComputedStyle(bar).paddingLeft), ratio: window.devicePixelRatio, inner: window.innerWidth,
                    font: parseFloat(getComputedStyle(document.querySelector('.nm-frame')).fontSize),
                    char: m.charWidth, line: m.lineHeight, sidebar: box('.nm-sidebar').width, status: box('.nm-status-bar').height };
         })()`);
@@ -2355,6 +2357,17 @@ export async function runSmoke(
         "scale.c_minus_draws_everything_smaller_in_proportion",
         Math.abs(contents.getZoomFactor() - 0.9) < 0.001 && inProportion(smaller, usual, 0.9) && saidSmaller === "Scale: 90%" && keptSmaller === "90",
         { zoom: contents.getZoomFactor(), usual, smaller, saidSmaller, keptSmaller },
+      );
+      // On macOS the window's own buttons are over the meta bar's left end, and they are the same size at every
+      // scale.  The room left for them is therefore the same in the window's pixels: as wide, and no less tall.
+      const room = (now: Sized, factor: number) => ({ wide: now.barInset * factor, tall: now.barHeight * factor });
+      const rooms = { usual: room(usual, 1), larger: room(larger, 1.1), smaller: room(smaller, 0.9) };
+      check(
+        "scale.the_windows_own_buttons_keep_their_room",
+        !usual.ownTitleBar ||
+          (near(rooms.larger.wide, rooms.usual.wide, 0.01) && near(rooms.smaller.wide, rooms.usual.wide, 0.01) &&
+            rooms.larger.tall >= rooms.usual.tall - 0.6 && rooms.smaller.tall >= rooms.usual.tall - 0.6),
+        { ownTitleBar: usual.ownTitleBar, rooms },
       );
       press("0", ["control"]);
       const back = await scaledTo(1, usual);
