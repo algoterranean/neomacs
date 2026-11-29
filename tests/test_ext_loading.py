@@ -43,9 +43,10 @@ def install(root: Path, *names: str) -> Environment:
     env = Environment(config=root / "config", data=root / "data", cache=root / "cache")
 
     async def go() -> None:
+        # All of them are resolved and installed together: once, not once for each.
         for name in names:
-            wanted = manifest_module.parse_request(name)
-            await env.apply(await env.plan(env.with_change(add=wanted)), add=wanted)
+            manifest_module.edit(env.manifest_path, add=manifest_module.parse_request(name))
+        await env.apply(await env.plan())
 
     asyncio.run(go())
     return env
