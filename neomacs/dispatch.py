@@ -12,11 +12,13 @@ from typing import TYPE_CHECKING, Any
 
 from neomacs import commands as commands_module
 from neomacs import keys as keys_module
+from neomacs import preview as preview_module
 from neomacs.commands import Ask, Command, KeyName, KeyText, Prefix, PrefixArg, RawPrefix
-from neomacs.errors import NeomacsError, Quit, RpcError
+from neomacs.errors import NeomacsError, Quit, ReadOnly, RpcError
 from neomacs.hooks import post_command, pre_command
 from neomacs.keymap import Keymap, global_map
 from neomacs.modes import Mode
+from neomacs.text import buffer as buffer_module
 from neomacs.text import undo
 
 if TYPE_CHECKING:
@@ -239,6 +241,9 @@ class Dispatcher:
         maps: list[Keymap] = []
         if frame.transient is not None:
             maps.append(frame.transient)
+        if view.preview:
+            # The text is not what is seen: the keys are the document's first.
+            maps.append(preview_module.keymap)
         pos = view.cursor.pos
         spans = [s for layer in buffer.layers for s in layer.at(pos) if s.get("keymap")]
         spans.sort(key=lambda s: -s.priority)
@@ -367,6 +372,9 @@ class Dispatcher:
             undo.invocation.set(invocation),
             editor_module.frame_var.set(frame),
             editor_module.pins_var.set((view, frame.window, buffer)),
+            # From a window that shows a document in place of the text, the
+            # text is not changed: nobody would see it happen (PREVIEW P8).
+            buffer_module.looked_at.set((buffer, preview_module.REFUSAL) if view.preview else None),
         )
         before = (view.selections.ranges(), view.selections.primary_index)
         tick = buffer.tick
@@ -404,13 +412,22 @@ class Dispatcher:
                 task.uncancel()
             self._quit(frame)
         except NeomacsError as exc:
+            if isinstance(exc, ReadOnly) and view.buffer is buffer and view.preview:
+                # A command that was refused part of the way through leaves
+                # the cursors of the text, which is not seen, where they were.
+                view.selections.set(*before)
             editor.message(str(exc), kind="error", frame=frame)
         except Exception as exc:
             editor.report_exception(f"in {command.name}", exc, frame=frame, keep=True)
         finally:
             for token, var in zip(
                 tokens,
-                (undo.invocation, editor_module.frame_var, editor_module.pins_var),
+                (
+                    undo.invocation,
+                    editor_module.frame_var,
+                    editor_module.pins_var,
+                    buffer_module.looked_at,
+                ),
                 strict=True,
             ):
                 var.reset(token)  # pyright: ignore[reportArgumentType]

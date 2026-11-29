@@ -102,6 +102,13 @@ class Mode:
     # How the mode is named to the user where its `name` will not do ("C++").
     label: ClassVar[str] = ""
 
+    def preview(self, text: str) -> list[dict[str, Any]] | None:
+        """TEXT, which is the whole of a buffer in this mode, as the document
+        that it describes, for a frontend to draw in place of the text
+        (doc/PREVIEW.md).  None, which is what most modes return, means that
+        the mode has no such document.  A mode that has one overrides this."""
+        return None
+
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         name = vars(cls).get("name")

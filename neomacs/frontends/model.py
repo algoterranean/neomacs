@@ -30,6 +30,8 @@ class ViewModel:
         self.top_line = 1
         self.top_row = 0
         self.pending_reveal: tuple[int, int, str] | None = None
+        # The document drawn in place of the text, if one is (doc/PREVIEW.md).
+        self.preview: dict[str, Any] | None = None
 
     @property
     def line_count(self) -> int:
@@ -91,6 +93,8 @@ class FrameModel:
         self.resources: dict[int, tuple[str, dict[str, Any]]] = {}
         # What the viewers of files that are looked at were told to do: (view, action).
         self.media_actions: list[tuple[int, str]] = []
+        # What the engine asked be done to a view's preview: (view, [action, ...]).
+        self.preview_actions: list[tuple[int, list[Any]]] = []
         self.ui_faces: dict[str, int] = {}
         self.layout: dict[str, Any] | None = None
         self.views: dict[int, ViewModel] = {}
@@ -234,6 +238,10 @@ class FrameModel:
                 view.modeline_right = args[2] if len(args) > 2 else []
             elif name == "media_action":
                 self.media_actions.append((args[0], args[1]))
+            elif name == "preview":
+                self.view(args[0]).preview = args[1]
+            elif name == "preview_action":
+                self.preview_actions.append((args[0], list(args[1:])))
             elif name == "reveal":
                 self.view(args[0]).pending_reveal = (args[1], args[2], args[3])
             elif name == "minibuffer_show":

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import codecs
 import contextlib
+import contextvars
 import os
 import re
 import tempfile
@@ -28,6 +29,12 @@ if TYPE_CHECKING:
     from neomacs.editor import Editor
 
 before_change = Hook("before_change", "Run before a buffer changes, with (buffer, start, end).")
+# A buffer that the command now running may not change, and what to say if
+# it tries.  The command was run from a window that shows something in place
+# of that buffer's text (doc/PREVIEW.md), so the change would not be seen.
+looked_at: contextvars.ContextVar[tuple[Buffer, str] | None] = contextvars.ContextVar(
+    "neomacs_looked_at", default=None
+)
 after_change = Hook(
     "after_change", "Run after a buffer changes, with (buffer, start, old_end, new_end)."
 )
@@ -254,6 +261,9 @@ class Buffer:
             return
         if self.read_only:
             raise ReadOnly(f"buffer {self.name} is read-only")
+        guarded = looked_at.get()
+        if guarded is not None and guarded[0] is self:
+            raise ReadOnly(guarded[1])
         before_change.run(self, start, end, buffer=self)
         removed = self.store.slice(start, end)
         self.undo.record(start, removed, text)

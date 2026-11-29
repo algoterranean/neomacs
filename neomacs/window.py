@@ -7,12 +7,13 @@ import contextlib
 import itertools
 import secrets
 import time
+import weakref
 from typing import TYPE_CHECKING, Any
 
 from neomacs import vcs
 from neomacs.display.faces import UI_FACES
 from neomacs.display.view import build_line
-from neomacs.errors import FrontendGone, NoFrame, RpcError
+from neomacs.errors import FrontendGone, NeomacsError, NoFrame, RpcError
 from neomacs.selection import JumpList, SelectionSet
 from neomacs.stability import provisional
 from neomacs.text.buffer import Buffer, Change
@@ -99,6 +100,16 @@ class View:
         self._reveal: tuple[int, int, str] | None = (1, 0, "top")
         # Things to have done to the viewer of a file that is looked at (doc/MEDIA.md).
         self._media_actions: list[str] = []
+        # The buffers that this view shows as a document, not as text
+        # (doc/PREVIEW.md): the one it shows now, and its other tabs.
+        self._previewed: weakref.WeakSet[Buffer] = weakref.WeakSet()
+        self._sent_preview: int | None = None  # the version of the document the frontend has
+        # Whether the next document sent is to be shown from a place the
+        # frontend is told, not where the one before it was scrolled to.
+        self._place_preview = True
+        self._preview_actions: list[list[Any]] = []
+        # The lines of the source that the frontend's preview shows, as last reported.
+        self.preview_viewport: tuple[int, int] | None = None
         buffer.add_listener(self._on_change)
         frame.views[self.id] = self
 
@@ -128,6 +139,9 @@ class View:
         self._dirty = []
         self._drop_held = self._held is not None
         self._held = None
+        self._place_preview = True
+        self._preview_actions = []
+        self.preview_viewport = None
         line, offset = buffer.line_offset(self.cursor.pos)
         self._reveal = (line, offset, "center") if line > 1 else (1, 0, "top")
         self.frame.schedule_update()
@@ -164,6 +178,95 @@ class View:
         self.buffer.remove_listener(self._on_change)
         self.selections.detach()
         self.frame.views.pop(self.id, None)
+
+    # -- the buffer as a document (doc/PREVIEW.md) -----------------------------
+
+    @property
+    def preview(self) -> bool:
+        """Whether this view shows its buffer as a document, in place of the text."""
+        if self.buffer not in self._previewed or not self.frame.draws_preview:
+            return False
+        from neomacs import preview
+
+        return preview.available(self.buffer)
+
+    def show_preview(self, pos: int | None = None) -> None:
+        """Show the buffer as a document, with POS where it was on the
+        screen.  Without POS, show what the text view was showing."""
+        from neomacs import preview
+
+        buf = self.buffer
+        if not self.frame.draws_preview:
+            raise NeomacsError("This frontend cannot draw a preview")
+        if not preview.available(buf):
+            mode = buf.mode
+            raise NeomacsError(f"{mode.display() if mode is not None else buf.name} has no preview")
+        line, offset = buf.line_offset(self.cursor.pos if pos is None else pos)
+        align = "same"
+        seen = self.viewport
+        if pos is None and seen is not None and not seen[0] <= line <= seen[1]:
+            # The cursor is not what is seen: go by what is.
+            line, offset, align = seen[0], 0, "top"
+        self._previewed.add(buf)
+        self._preview_actions = [["reveal", line, offset, align]]
+        self.preview_viewport = None
+        self.frame.schedule_update()
+
+    def hide_preview(self, pos: int | None = None) -> None:
+        """Show the buffer's text again.  With POS, which is where the
+        cursor has been put, show it where it was in the document.  Without,
+        show the text that the document was showing."""
+        buf = self.buffer
+        seen = self.preview_viewport
+        self._previewed.discard(buf)
+        self._preview_actions = []
+        self.preview_viewport = None
+        if pos is not None:
+            self.reveal(pos, "same")
+            return
+        line = buf.line_of(self.cursor.pos)
+        if seen is not None and not seen[0] <= line <= seen[1]:
+            self.reveal(buf.line_start(max(1, min(seen[0], buf.line_count))), "top")
+        else:
+            self.reveal(align="center")
+
+    def scroll_preview(self, action: str) -> None:
+        """Have the frontend scroll the document: by `page_down`, `page_up`,
+        `line_down` or `line_up`, or to `top` or `bottom`."""
+        self._preview_actions.append([action])
+        self.frame.schedule_update()
+
+    def _sync_preview(self, events: list[Any]) -> None:
+        shown = None
+        if self.preview:
+            from neomacs import preview
+
+            shown = preview.document(self.frame.editor, self.buffer)
+        if shown is None:
+            if self._sent_preview is not None:
+                events.append(["preview", self.id, None])
+                self._sent_preview = None
+            self._preview_actions = []
+            self._place_preview = True
+            return
+        if shown.version != self._sent_preview:
+            # The frame is told where the pictures are before it is told to draw them.
+            for resource in shown.resources:
+                self.frame.use_resource(resource)
+            events.append(["preview", self.id, {"version": shown.version, "blocks": shown.blocks}])
+            self._sent_preview = shown.version
+            if self._place_preview and not self._preview_actions:
+                # Another tab's document, or a frontend that has just attached.
+                seen = self.preview_viewport
+                if seen is not None:
+                    self._preview_actions = [["reveal", seen[0], 0, "top"]]
+                else:
+                    line, offset = self.buffer.line_offset(self.cursor.pos)
+                    self._preview_actions = [["reveal", line, offset, "center"]]
+        self._place_preview = False
+        for action in self._preview_actions:
+            events.append(["preview_action", self.id, *action])
+        self._preview_actions = []
 
     def _on_change(self, change: Change) -> None:
         self._dirty = merge_dirty(self._dirty, *change.lines)
@@ -272,6 +375,8 @@ class View:
         self._sent_info = None
         self._sent_selections = None
         self._sent_modeline = None
+        self._sent_preview = None
+        self._place_preview = True
         self._reveal = (min(top, self.buffer.line_count), 0, "top")
         if self.viewport is None:
             # Never shown yet (a window a session has just made, say): there
@@ -345,6 +450,7 @@ class View:
         for action in self._media_actions:
             events.append(["media_action", self.id, action])
         self._media_actions = []
+        self._sync_preview(events)
 
     def _send_change(self, events: list[Any], first: int, old: int, new: int, now: int) -> None:
         """OLD lines at FIRST, in the frontend's numbering, became NEW lines, which
@@ -664,6 +770,11 @@ class Frame:
     def draws_workbench(self) -> bool:
         """Whether the frontend draws the meta bar, sidebars and status bar."""
         return "workbench" in self.capabilities
+
+    @property
+    def draws_preview(self) -> bool:
+        """Whether the frontend said it draws a buffer as a document (doc/PREVIEW.md)."""
+        return "preview" in self.capabilities
 
     @property
     def draws_panels(self) -> bool:

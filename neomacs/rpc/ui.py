@@ -113,6 +113,14 @@ def viewport(conn: Connection, view: int, first: int, last: int, page_lines: int
     frame.schedule_update()
 
 
+@method("preview.viewport")
+def preview_viewport(conn: Connection, view: int, first: int, last: int) -> None:
+    """The lines of the text that a view's preview now shows (doc/PREVIEW.md)."""
+    target = _frame(conn).views.get(view)
+    if target is not None and target.preview:
+        target.preview_viewport = (max(1, int(first)), max(int(first), int(last)))
+
+
 @method("view.ack")
 def ack(conn: Connection, seq: int) -> None:
     """The batch whose `flush` carried SEQ has been applied."""
@@ -173,6 +181,10 @@ def mouse(
         name = "gutter-" + name
     elif area == "modeline":
         name = "modeline-" + name
+    elif area == "preview":
+        # A press in a buffer drawn as a document (doc/PREVIEW.md).  Its line
+        # and offset are those of the text that the place was made from.
+        name = "preview-" + name
     prefix = "".join(f"{m}-" for m in "CMSs" if m in mods)
     event = {
         "key": f"{prefix}<{name}>",
