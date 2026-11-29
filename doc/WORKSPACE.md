@@ -261,17 +261,73 @@ Decided by the user, 2026-11-28.
 
 ### 5.5 Details sidebar: git
 
+The panel is laid out as Magit's status buffer is: lines of text in
+sections that fold, with colour saying what each piece of a line is. It
+replaced a panel in the style of VS Code (ALG-13).
+
 - Shown when the project's root is in a git repository; otherwise it says
   so and offers nothing.
-- Heading: the branch, and how far ahead and behind its upstream.
-- Three groups, each hidden when empty: Staged, Changes, Untracked. A row
-  is a path and a letter for its state.
-- On a row: a button to stage or unstage, and one to discard, which asks
-  first. On a group's heading: stage all, unstage all.
-- A commit box at the top: a message, and a Commit button that is enabled
-  when something is staged and the message is not empty.
-- Click on a row opens its diff (section 8).
+- **The sections**, in this order. A section with nothing in it is not
+  shown, and a heading carries a count where the section is a list.
+
+  | Section | A line of it |
+  |---|---|
+  | The header | `Head:` the branch and the subject of the commit it is at. `Merge:` the upstream branch and the subject of its commit, when the branch has an upstream. |
+  | Merge conflicts | the state and the path |
+  | Untracked files | the path |
+  | Unstaged changes | the state (`modified`, `deleted`, ...) and the path |
+  | Staged changes | the state and the path |
+  | Stashes | `stash@{0}` and what it was called |
+  | Unpulled from *upstream* | the short hash and the subject |
+  | Unpushed to *upstream* | the short hash and the subject |
+  | Recent commits | the short hash, the refs at that commit, the subject |
+
+- **Refs** stand before a commit's subject: local branches, then remote
+  branches, then tags. The current branch has a box around it. A remote
+  branch that the remote's `HEAD` points at is in italics.
+- **A line is never wrapped.** Text that does not fit is cut at the edge of
+  the panel.
+- **Folding.** Each heading has a twist at its left. A click on the heading,
+  or `TAB` with the keyboard on any line of the section, folds and unfolds
+  it. Which sections are folded is kept for each project, and for the next
+  time the editor starts, as the file tree's open folders are.
+- **Colours** come from named faces, so a theme sets them: `git-heading`,
+  `git-hash`, `git-branch-local`, `git-branch-remote`, `git-branch-current`,
+  `git-tag`.
+- **The keyboard.** `view.focus_git` (`C-c g g`) gives the panel the
+  keyboard, as does a click in it; `Escape` gives it back to the text.
+  While the panel has it, these keys are the panel's:
+
+  | Key | Does |
+  |---|---|
+  | `n`, `p`, the arrows | move to the next or previous line |
+  | `TAB` | fold or unfold the section |
+  | `s` | stage the file at point; on the heading of Untracked or Unstaged, all of that section |
+  | `u` | unstage the file at point; on the heading of Staged, all of it |
+  | `S`, `U` | stage everything; unstage everything |
+  | `k` | discard the changes to the file at point, after asking |
+  | `c` | commit what is staged |
+  | `g` | ask git again |
+  | `RET` | show what is at point: a file's diff (section 8), a commit, a stash |
+
+  Each key that changes anything runs a command that can also be run by
+  name. Moving and folding are the panel's own, as they are in the file
+  tree.
+- **The mouse.** A click on a file opens its diff; on a commit or a stash,
+  shows it. When the pointer is on a file's line, buttons to stage or
+  unstage it and to discard it appear at the right; a heading has one for
+  the whole section.
+- **Committing.** There is no message box in the panel. `c`, or the Commit
+  button beside the panel's heading, runs `git.commit`, which asks for the
+  message in a prompt of several lines.
+- **Showing a commit.** `git.show_commit` puts the commit's message and its
+  diff, as `git show` writes them, in a read-only buffer in the main area.
+- The option `git_recent_commits` (10) is how many recent commits are
+  listed.
 - Read again at the same moments as the file tree.
+
+Left for later: a file's line unfolding to its hunks, with staging by hunk;
+Magit's menus for push, pull, fetch, branch, rebase and log; blame.
 
 ### 5.6 Options sidebar
 
@@ -304,13 +360,13 @@ Engine to frontend, in `redraw`:
 | Event | Meaning |
 |---|---|
 | `["regions", {name: {"shown": bool, "width": ems}}]` | Which regions are shown: `meta`, `project`, `details`, `options`, `status`, and `bottom` for the bottom panel. The sidebars have a width. |
-| `["workspaces", [{"id", "name", "root", "current", "unsaved", "folders"}]]` | The project list, in order. `folders` is the directories open in the project's file tree, as a frontend last reported them: a frontend that has not shown the project yet opens those. |
+| `["workspaces", [{"id", "name", "root", "current", "unsaved", "folders", "git_folded"}]]` | The project list, in order. `folders` is the directories open in the project's file tree, as a frontend last reported them: a frontend that has not shown the project yet opens those. `git_folded` is the sections folded in its git panel, kept in the same way. |
 | `["status", left, right]` | The status bar's items at each end: `{"text", "command", "title"}`, the last two optional. Clicking an item with a `command` runs it. The middle of the bar is the `message` events there have always been. |
-| `["git", {"top", "branch", "upstream", "ahead", "behind", "staged", "changes", "untracked", "conflicted"} or null]` | The repository the current project is in; `null` when it is in none, or git has not answered yet. Each list is of `{"path", "state"}`, the path from the repository's `top`; a state is `modified`, `added`, `deleted`, `renamed`, `copied`, `untracked` or `conflicted`. |
+| `["git", {"top", "branch", "head", "upstream", "ahead", "behind", "staged", "changes", "untracked", "conflicted", "head_subject", "upstream_subject", "recent", "stashes", "unpulled", "unpushed"} or null]` | The repository the current project is in; `null` when it is in none, or git has not answered yet. Each of the first four lists is of `{"path", "state"}`, the path from the repository's `top`; a state is `modified`, `added`, `deleted`, `renamed`, `copied`, `untracked` or `conflicted`. `recent`, `unpulled` and `unpushed` are lists of commits, newest first: `{"hash", "subject", "refs"}`, where `hash` is abbreviated and each of `refs` is `{"name", "kind"}` with a kind of `current`, `local`, `remote`, `remote-head` or `tag`. `stashes` is a list of `{"ref", "subject"}`. |
 | `["files_changed", workspace]` | Listings the frontend holds for this project may be out of date: ask again. |
 
 One notification outside `redraw`: `ui.focus("files")` asks the frontend to
-give the keyboard to its file tree.
+give the keyboard to its file tree, and `ui.focus("git")` to its git panel.
 
 `win_info` gains `tabs`: `[{"title", "modified", "active", "path"}]`, the last
 only for a buffer with a file (section 7). It is absent when the `tabs`
@@ -324,6 +380,7 @@ Frontend to engine:
 | `ui.region(name, shown, width)` | notification | The user hid, showed or resized a region. Either of the last two may be `null` for "as it is". |
 | `ui.status(side, index)` | notification | The user clicked an item of the status bar. The engine runs the command it put there, in the view the bar describes; the frontend names no command. |
 | `ui.folders(workspace, open)` | notification | The directories now open in a project's file tree, each from its root. The engine keeps them for the session and does nothing else with them. |
+| `ui.git_folded(workspace, sections)` | notification | The sections now folded in a project's git panel, by name. The engine keeps them for the session, as it keeps the folders. |
 | `ui.tab(view, action, index, to)` | notification | `activate`, `close`, or `move` (to the place `to`) the tab at `index` of the window `view`. |
 | `engine.call(command, args)` | request | Everything else: `project.switch`, `git.stage`, `files.rename` and the rest are commands. |
 
@@ -690,10 +747,9 @@ Built as sections 5.5 and 8 describe, with these details.
   let ask a question: one it would ask (a passphrase, an editor) is a
   failure, and what it said is the message shown. Nothing is pushed or
   pulled; there are no commands for that.
-- **The message box is the one place in the workbench that is typed
-  into.** While it has the keyboard the engine is not told of keys;
-  Escape, or a press of the mouse elsewhere, gives the keyboard back.
-  `git.commit` by name asks for the message in a prompt instead.
+- **The message** is asked for in a prompt of several lines, by
+  `git.commit` however it is run. (The panel had a message box of its own
+  until it was laid out as Magit's is; see W-5b.)
 - **The diff.** The file stays in the window it was shown in, which keeps
   its tabs, and the old version gets a window of its own at its left,
   holding a read-only buffer (`*name (staged)*`, `*name (last commit)*`)
@@ -712,8 +768,8 @@ Built as sections 5.5 and 8 describe, with these details.
 - **The diff ends** when either window is closed or shows another buffer.
   That is noticed after the next command, so a tab closed with the mouse
   ends it only once a key is pressed.
-- **Ahead and behind** are in the panel's heading and beside the branch in
-  the status bar.
+- **Ahead and behind** are beside the branch in the status bar. In the
+  panel they are the counts of the unpushed and unpulled commits.
 - **A file that was deleted** has no diff: there is no file to put at the
   right.
 - **Verified:** 13 engine tests, every repository made with real git: what
@@ -730,6 +786,61 @@ Built as sections 5.5 and 8 describe, with these details.
   Electron window (their commands are tested in the engine); a commit
   that needs signing, or hooks; very large repositories; the look in a
   visible window; anything on Linux or Windows.
+
+### W-5b: the git panel in Magit's style (ALG-13)
+
+Built as section 5.5 describes, with these details.
+
+- **Where things are.** Engine: `git.details` in `neomacs/git.py` asks for
+  the log and the stashes, and `neomacs/filetree.py` calls it after each
+  `git status`. Electron: `frontend/src/renderer/gitlines.ts` works out the
+  lines and what a key does on each, with no page under it, and
+  `gitpanel.ts` draws them.
+- **Git is asked more.** Besides `git status`: the recent commits, the
+  remotes' `HEAD`s, the stashes, the head commit, and, when the branch has
+  an upstream, the upstream's commit and the commits on one side and not
+  the other. They run together, in the background. At most 100 unpulled
+  commits, 100 unpushed and 100 stashes are listed.
+- **The header's twist folds the `Merge:` line away**, which is all the
+  header has beside `Head:`. With HEAD detached, `Head:` shows the
+  abbreviated hash in place of a branch.
+- **"Nothing has changed."** stands under the header when no file has.
+- **An untracked file's line is its path alone**, in the colour of new
+  files: the section says what it is.
+- **A click gives the panel the keyboard and acts**, so after a click on a
+  file its diff is open and `n` moves to the next line of the panel. A
+  press of the mouse outside the panel, a key with Control, Meta or Alt,
+  or `Escape` gives the keyboard back.
+- **While the engine is asking** (whether to discard, for a commit's
+  message) the keys are the answer's, and the panel has the keyboard again
+  when the prompt has gone.
+- **The point keeps its place.** When the line it was on goes, because
+  its file was staged, it is on the line now at that place.
+- **A shown commit** is in a buffer named `*commit <hash>*`, read-only, in
+  the mode a `.diff` file has. Showing it again reuses the buffer. Text
+  beyond 2,000,000 characters is left out, and said to be.
+- **`git.show_commit` takes a hash or `stash@{n}` and nothing else.** A
+  branch name is refused: what is given is passed to git, and must not be
+  able to be an option.
+- **The branch in the status bar** runs `view.focus_git` when clicked.
+- **The terminal frontend** has no git panel, as before. The new commands
+  work in it, and `git.show_commit` asks for the hash.
+- **Verified:** 9 engine tests more, every repository made with real git:
+  reading a log's refs, the recent commits with a branch and a tag at
+  them, the option, unpulled and unpushed commits and a stash against a
+  clone, a repository with no commit, showing a commit and a stash, what
+  `git.show_commit` refuses, the folds kept, the key that gives the panel
+  the keyboard. 11 tests of the lines and the keys' actions. In `npm run
+  smoke`, with real keys and clicks: the sections and the header, a row's
+  buttons, moving, staging, unstaging and folding by key with the engine
+  hearing none of the moving, `c` and the Commit button asking and
+  committing, the recent commits' hash, refs, box, colours and cutting, a
+  click and `RET` showing a commit and a stash. A picture was saved and
+  looked at.
+- **Not verified:** a `Merge:` line, remote branches and the unpulled and
+  unpushed sections in the Electron window (the engine's side of them is
+  tested); `k` and `S`, `U` in the Electron window; the light theme's
+  colours by eye; very large repositories; anything on Linux or Windows.
 
 ### W-6: session restore
 

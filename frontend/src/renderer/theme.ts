@@ -31,6 +31,13 @@ const SOURCES: [string, string, "fg" | "bg"][] = [
   ["--nm-sidebar-fg", "sidebar", "fg"],
   ["--nm-status", "statusbar", "bg"],
   ["--nm-status-fg", "statusbar", "fg"],
+  // The pieces of a line of the git panel (WORKSPACE 5.5).
+  ["--nm-git-heading", "git-heading", "fg"],
+  ["--nm-git-hash", "git-hash", "fg"],
+  ["--nm-git-local", "git-branch-local", "fg"],
+  ["--nm-git-remote", "git-branch-remote", "fg"],
+  ["--nm-git-current", "git-branch-current", "fg"],
+  ["--nm-git-tag", "git-tag", "fg"],
 ];
 
 /** Whether a colour is nearer white than black.  Only #rgb and #rrggbb are judged. */

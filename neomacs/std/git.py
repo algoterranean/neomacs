@@ -1,6 +1,7 @@
 """Standard commands: git (WORKSPACE 5.5 and 8).
 
-Staging, unstaging, discarding and committing, and the side-by-side diff.
+Staging, unstaging, discarding and committing, showing a commit, and the
+side-by-side diff.
 Each takes the path it is about, relative to the top of the repository or
 in full, which is how the git panel runs them; run by name they are about
 the buffer's file.
@@ -8,6 +9,7 @@ the buffer's file.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +19,25 @@ from neomacs.commands import command
 from neomacs.editor import current, ed
 from neomacs.errors import NeomacsError
 from neomacs.hooks import post_command
+from neomacs.options import Option
 from neomacs.text.buffer import Buffer, decode
+
+
+def _recent_changed(_value: Any, buffer: Any) -> None:
+    if buffer is None:
+        filetree.changed(current())  # the panel lists that many when git is next asked
+
+
+recent_commits = Option(
+    "git_recent_commits",
+    int,
+    10,
+    "How many recent commits the git panel lists. 0 leaves the section out.",
+    minimum=0,
+    maximum=200,
+    group="Git",
+)
+recent_commits.on_change.add(_recent_changed)
 
 
 async def _repository(given: str | None = None) -> git.Repository:
@@ -201,6 +221,73 @@ async def commit(message: str = "") -> None:
 def refresh() -> None:
     """Ask git again what has changed."""
     _changed()
+
+
+@command(name="view.focus_git")
+def focus_git() -> None:
+    """Move the keyboard to the git panel.  Escape gives it back to the text."""
+    frame = ed.frame
+    if frame is None or not frame.draws_workbench or frame.conn is None:
+        raise NeomacsError("This frontend has no git panel")
+    from neomacs import workbench
+
+    workbench.set_region(frame, "details", True)
+    frame.conn.notify("ui.focus", "git")
+
+
+# What `git.show_commit` will show: a hash, in full or abbreviated, or a stash.
+# Nothing else is passed to git, so nothing given can be taken for an option.
+_COMMIT = re.compile(r"[0-9a-fA-F]{4,64}")
+_STASH = re.compile(r"stash@\{\d{1,6}\}")
+MAX_SHOWN = 2_000_000  # characters of a commit: more than this is cut short
+
+
+@command(name="git.show_commit")
+async def show_commit(commit: str = "") -> None:
+    """Show a commit: its message and what it changed, as `git show` writes
+    them.  COMMIT is a hash, or a stash (`stash@{0}`); asked for if not given."""
+    repository = await _repository()
+    if not commit:
+        commit = (
+            await ed.minibuffer.read("Show commit (a hash): ", history="commits-shown")
+        ).strip()
+    if _STASH.fullmatch(commit):
+        text = await _git(repository, "stash", "show", "--stat", "--patch", commit)
+    elif _COMMIT.fullmatch(commit):
+        text = await _git(repository, "show", "--stat", "--patch", "--format=fuller", commit, "--")
+    else:
+        raise NeomacsError(f"Not a commit's hash, nor a stash: {commit}")
+    if len(text) > MAX_SHOWN:
+        text = text[:MAX_SHOWN] + "\n[The rest is not shown: the commit is too long.]\n"
+    # A buffer for each commit of each repository: `stash@{0}`, and an
+    # abbreviated hash, can be a different thing in another one.
+    top = str(repository.top)
+    names = (
+        f"*commit {commit}*",
+        f"*commit {commit} ({repository.top.name})*",
+        f"*commit {commit} ({top})*",
+    )
+    held = [ed.buffers.get(candidate) for candidate in names]
+    # The one this repository has already, under whichever name; failing
+    # that, the first name that nothing has.
+    buffer = next((b for b in held if b is not None and b.locals.get("git_top") == top), None)
+    name = next((n for n, b in zip(names, held, strict=True) if b is None), names[-1])
+    if buffer is None:
+        buffer = ed.buffers.new(name, "")
+        buffer.set_mode(modes.mode_for("commit.diff"))
+        buffer.locals["git_top"] = top
+    buffer.read_only = False
+    try:
+        if buffer.text != text:
+            buffer.replace(0, len(buffer), text)
+    finally:
+        buffer.read_only = True
+    buffer.undo.clear()
+    buffer.saved_tick = buffer.tick
+    ed.show(buffer, focus=True)
+    frame = ed.frame
+    if frame is not None:
+        frame.focus.selections.set([(0, 0)])  # from its top, each time it is shown
 
 
 # -- the diff (WORKSPACE 8) -----------------------------------------------------------

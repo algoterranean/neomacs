@@ -72,6 +72,13 @@ DARK: dict[str, Attrs] = {
     "metabar": {"fg": "#cccccc", "bg": "#323233"},
     "sidebar": {"fg": "#cccccc", "bg": "#252526"},
     "statusbar": {"fg": "#c8c8c8", "bg": "#2d2d2d"},
+    # The pieces of a line of the git panel (WORKSPACE 5.5).
+    "git-heading": {"fg": "#e6e6e6", "weight": "bold"},
+    "git-hash": {"fg": "#d7ba7d"},
+    "git-branch-local": {"fg": "#6cb6d9"},
+    "git-branch-remote": {"fg": "#c49ac4"},
+    "git-branch-current": {"fg": "#6cb6d9"},
+    "git-tag": {"fg": "#e2c08d"},
 }
 
 LIGHT: dict[str, Attrs] = {
@@ -118,6 +125,12 @@ LIGHT: dict[str, Attrs] = {
     "metabar": {"fg": "#1f2328", "bg": "#dfe3e8"},
     "sidebar": {"fg": "#1f2328", "bg": "#f3f4f6"},
     "statusbar": {"fg": "#1f2328", "bg": "#e6e9ed"},
+    "git-heading": {"fg": "#1f2328", "weight": "bold"},
+    "git-hash": {"fg": "#7d5a00"},
+    "git-branch-local": {"fg": "#0969da"},
+    "git-branch-remote": {"fg": "#8250df"},
+    "git-branch-current": {"fg": "#0969da"},
+    "git-tag": {"fg": "#9a6700"},
 }
 
 # Every theme, by name.  Evaluating this module again must not lose the ones
@@ -132,6 +145,8 @@ UI_FACES = (
     "selection", "cursor", "gutter", "placeholder", "modeline", "modeline-bar",
     "popup", "popup-selected", "toast", "chrome-border", "divider", "accent", "scrollbar",
     "error", "warning", "added", "metabar", "sidebar", "statusbar",
+    "git-heading", "git-hash", "git-branch-local", "git-branch-remote", "git-branch-current",
+    "git-tag",
 )  # fmt: skip
 
 

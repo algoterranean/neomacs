@@ -154,6 +154,13 @@ def schedule_git(editor: Editor) -> None:
         editor.start_task(task, name="git status", frame=frames[0])
 
 
+def _recent_commits(editor: Editor) -> int:
+    try:
+        return max(0, min(200, int(editor.options.git_recent_commits)))
+    except AttributeError, TypeError, ValueError:
+        return 10
+
+
 async def _ask_git(editor: Editor, workspace: Workspace, generation: int) -> None:
     root = workspace.root
     if root is None:
@@ -162,6 +169,11 @@ async def _ask_git(editor: Editor, workspace: Workspace, generation: int) -> Non
     if editor.git_asked.get(workspace.id) != generation:
         return  # asked again since: that answer is the one to show, not this
     repository = found.repository if found is not None else None
+    if repository is not None:
+        # What the panel shows beyond the files: the log, the stashes.
+        await git.details(repository, _recent_commits(editor))
+        if editor.git_asked.get(workspace.id) != generation:
+            return
     described = repository.describe() if repository is not None else None
     if editor.git_states.get(workspace.id, 0) != described:
         editor.git_states[workspace.id] = described

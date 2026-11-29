@@ -1595,26 +1595,29 @@ export async function runSmoke(
 
       // -- the git panel, in the lower half of the details sidebar, and the diff (WORKSPACE 5.5, 8) --
       {
-        interface PanelRow { path: string; letter: string; rect: number[]; actions: Record<string, number[]> }
-        interface PanelGroup { name: string; title: string; tool: number[] | null; rows: PanelRow[] }
-        interface Panel { hint: string | null; branch: string; message: string; messageRect: number[]; commitEnabled: boolean; commitRect: number[]; typing: boolean; groups: PanelGroup[] }
+        interface RefLook { color: string; weight: number; italic: boolean; boxed: boolean; family: string }
+        interface PanelRow { id: string; kind: string; path: string | null; state: string; text: string; twist: string; rect: number[]; cut: boolean; point: boolean; refs: { name: string; kind: string; look: RefLook }[]; hash: RefLook | null; heading: RefLook | null; actions: Record<string, number[]> }
+        interface PanelGroup { name: string; rect: number[]; lines: PanelRow[] }
+        interface Panel { hint: string | null; active: boolean; point: string | null; folded: string[]; commitEnabled: boolean; commitRect: number[]; clean: boolean; sections: PanelGroup[] }
         const panel = async () => (await js<{ workbench: { gitPanel: Panel } }>("window.neomacsDebug.snapshot()")).workbench.gitPanel;
-        const shape = async () => Object.fromEntries((await panel()).groups.map((g) => [g.name, g.rows.map((r) => `${r.letter} ${r.path}`)]));
+        // The files of each section, as "state path".
+        const shape = async () =>
+          Object.fromEntries((await panel()).sections.map((g) => [g.name, g.lines.filter((r) => r.kind === "file").map((r) => `${r.state || "new"} ${r.path}`)]).filter(([, rows]) => (rows as string[]).length > 0));
         const until = async (want: string, what: () => Promise<unknown>) => {
           // What git says comes back when git has been asked: wait for it.
           for (let i = 0; i < 100 && JSON.stringify(await what()) !== want; i++) await frames(3);
           return JSON.stringify(await what());
         };
         const mid = (r: number[]) => [(r[0] ?? 0) + (r[2] ?? 0) / 2, (r[1] ?? 0) + (r[3] ?? 0) / 2] as [number, number];
-        const rowOf = async (group: string, path: string) => (await panel()).groups.find((g) => g.name === group)?.rows.find((r) => r.path === path) as PanelRow;
+        const rowOf = async (group: string, path: string) => (await panel()).sections.find((g) => g.name === group)?.lines.find((r) => r.path === path) as PanelRow;
         const gitEnv = `{**__import__('os').environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.invalid', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.invalid'}`;
         // beta is in no repository; alpha's was made above, with nothing committed.
         await control.call("engine.call", "project.switch", ["beta"]);
         await frames(6);
         await settle();
         const noRepo = await until('"This project is not in a git repository."', async () => (await panel()).hint);
-        // With no repository there is nothing to commit to: no message box, no button.
-        const noBox = await js<number>("document.querySelector('.nm-git-commit').getBoundingClientRect().height + document.querySelector('.nm-git-list').getBoundingClientRect().height");
+        // With no repository there is nothing to commit to: no lines, no Commit button.
+        const noBox = await js<number>("document.querySelector('.nm-git-commit-button').getBoundingClientRect().height + document.querySelector('.nm-git-list').getBoundingClientRect().height");
         await control.call("engine.call", "project.switch", ["alpha"]);
         await control.eval(
           `import os\nfor _gk, _gv in ${gitEnv}.items(): os.environ[_gk] = _gv\n` +
@@ -1625,16 +1628,17 @@ export async function runSmoke(
             `for _gb in ed.workspaces.buffers(_wa): _gb.saved_tick = _gb.tick`,
         );
         await control.call("engine.call", "git.refresh", []);
-        const first = await until('{"changes":["M story.txt"]}', async () => ({ changes: (await shape())["changes"] }));
+        const first = await until('{"changes":["modified story.txt"]}', async () => ({ changes: (await shape())["changes"] }));
         const opened = await panel();
         const gitPane = (await bench()).git;
         await shot("17-git-panel");
         check(
           "git.the_panel_lists_what_has_changed",
-          noRepo === '"This project is not in a git repository."' && noBox === 0 && first === '{"changes":["M story.txt"]}' && opened.branch === "main" && opened.hint === null &&
-            (opened.groups.find((g) => g.name === "untracked")?.rows.length ?? 0) >= 3 && !opened.groups.some((g) => g.name === "staged") &&
-            (opened.messageRect[1] ?? 0) >= gitPane[1] - 1 && !opened.commitEnabled,
-          { noRepo, noBox, first, branch: opened.branch, groups: await shape(), gitPane, message: opened.messageRect },
+          noRepo === '"This project is not in a git repository."' && noBox === 0 && first === '{"changes":["modified story.txt"]}' && opened.hint === null &&
+            opened.sections[0]?.name === "header" && opened.sections[0].lines[0]?.text === "Head:main first" &&
+            (opened.sections.find((g) => g.name === "untracked")?.lines.length ?? 0) >= 4 && !opened.sections.some((g) => g.name === "staged") &&
+            (opened.sections[0].rect[1] ?? 0) >= gitPane[1] - 1 && !opened.commitEnabled,
+          { noRepo, noBox, first, head: opened.sections[0]?.lines[0]?.text, groups: await shape(), gitPane, top: opened.sections[0]?.rect },
         );
 
         // A buffer's name is styled by its state, and the same way on its tab as under its
@@ -1677,15 +1681,15 @@ export async function runSmoke(
         let story = await rowOf("changes", "story.txt");
         await hover(story.rect);
         await mouseAt(...mid(story.actions["stage"] as number[]));
-        const staged = await until('["M story.txt"]', async () => (await shape())["staged"] ?? null);
+        const staged = await until('["modified story.txt"]', async () => (await shape())["staged"] ?? null);
         const stagedInGit = await pyText("_g('diff', '--cached', '--name-only').split()");
         story = await rowOf("staged", "story.txt");
         await hover(story.rect);
         await mouseAt(...mid(story.actions["unstage"] as number[]));
-        const unstaged = await until('["M story.txt"]', async () => (await shape())["changes"] ?? null);
+        const unstaged = await until('["modified story.txt"]', async () => (await shape())["changes"] ?? null);
         check(
           "git.a_rows_buttons_stage_and_unstage",
-          staged === '["M story.txt"]' && stagedInGit === "['story.txt']" && unstaged === '["M story.txt"]' && (await pyText("_g('diff', '--cached', '--name-only')")) === "''",
+          staged === '["modified story.txt"]' && stagedInGit === "['story.txt']" && unstaged === '["modified story.txt"]' && (await pyText("_g('diff', '--cached', '--name-only')")) === "''",
           { staged, stagedInGit, unstaged },
         );
 
@@ -1738,34 +1742,162 @@ export async function runSmoke(
         await settle();
         const afterClose = (await arrangement()).views.filter((v) => v.inPanel === null && !v.inline).map((v) => v.name);
 
-        // The message box takes typing itself; with something staged and a message, Commit commits.
-        await control.call("engine.call", "git.stage", ["story.txt"]);
-        await until('["M story.txt"]', async () => (await shape())["staged"] ?? null);
-        const keysBefore = await js<number>("window.neomacsDebug.snapshot().input.keys");
-        const textBefore = await pyText("_wf.window.buffer.text");
-        const box = await panel();
-        await mouseAt(...mid(box.messageRect));
+        // A key for the panel: the engine is not told of it, so there is nothing of the engine's to wait for.
+        const panelKey = async (keyCode: string) => {
+          contents.sendInputEvent({ type: "keyDown", keyCode });
+          contents.sendInputEvent({ type: "keyUp", keyCode });
+          await frames(4);
+        };
+        const sentKeys = () => js<number>("window.neomacsDebug.snapshot().input.keys");
+        const foldedInEngine = () => pyText("sorted(_wa.git_folded)");
+
+        // The keyboard is the panel's when it is given it: n and p move over the lines, s and u
+        // stage and unstage the file at point, TAB folds, and the engine hears none of the moving.
+        press("c", ["control"]);
+        press("g");
+        press("g");
+        await settle();
         await frames(4);
-        const typingNow = (await panel()).typing;
-        for (const ch of "Tell the story") {
-          contents.sendInputEvent({ type: "keyDown", keyCode: ch === " " ? "Space" : ch });
-          contents.sendInputEvent({ type: "char", keyCode: ch });
-          contents.sendInputEvent({ type: "keyUp", keyCode: ch === " " ? "Space" : ch });
-        }
+        const given = await panel();
+        const keysBefore = await sentKeys();
+        const textBefore = await pyText("_wf.window.buffer.text");
+        await panelKey("Home");
+        await panelKey("n");
+        await panelKey("n");
+        await panelKey("p");
+        const moved = await panel();
+        // To the file that has changed, by its line; then s, and it is among the staged.
+        const lines = (await panel()).sections.flatMap((g) => g.lines);
+        const target = lines.findIndex((r) => r.id === "changes:story.txt");
+        await panelKey("Home");
+        for (let i = 0; i < target; i++) await panelKey("Down");
+        const onStory = (await panel()).point;
+        await panelKey("s");
+        const keyStaged = await until('["modified story.txt"]', async () => (await shape())["staged"] ?? null);
+        // The point stayed at its place, which is now another line; u on the staged file takes it out again.
+        const afterStage = (await panel()).sections.flatMap((g) => g.lines);
+        const stagedAt = afterStage.findIndex((r) => r.id === "staged:story.txt");
+        await panelKey("Home");
+        for (let i = 0; i < stagedAt; i++) await panelKey("n");
+        await panelKey("u");
+        const keyUnstaged = await until('["modified story.txt"]', async () => (await shape())["changes"] ?? null);
+        // A key that means nothing to the panel is still the panel's: it deletes nothing behind it.
+        await panelKey("Backspace");
+        await panelKey("Delete");
+        await panelKey("x");
+        const quiet = (await sentKeys()) === keysBefore && (await pyText("_wf.window.buffer.text")) === textBefore;
+        // TAB on a line of the untracked files folds them away; the engine keeps that; TAB again unfolds.
+        const untrackedAt = (await panel()).sections.flatMap((g) => g.lines).findIndex((r) => r.id === "heading:untracked");
+        await panelKey("Home");
+        for (let i = 0; i <= untrackedAt; i++) await panelKey("n"); // onto its first file
+        await panelKey("Tab");
+        const folded = await panel();
+        const keptFold = await until(`"['untracked']"`, foldedInEngine);
+        await panelKey("Tab");
+        const unfolded = await panel();
+        await until(`"[]"`, foldedInEngine);
+        await panelKey("Escape");
+        const released = await panel();
+        const escapeKept = (await sentKeys()) === keysBefore;
+        check(
+          "git.the_keys_of_the_panel_move_stage_and_fold",
+          JSON.stringify(afterClose) === '["story.txt"]' && given.active && given.point === "changes:story.txt" && given.sections.flatMap((g) => g.lines).filter((r) => r.point).length === 1 &&
+            moved.point === "heading:untracked" && onStory === "changes:story.txt" &&
+            keyStaged === '["modified story.txt"]' && keyUnstaged === '["modified story.txt"]' && quiet &&
+            JSON.stringify(folded.folded) === '["untracked"]' && folded.point === "heading:untracked" &&
+            folded.sections.find((g) => g.name === "untracked")?.lines.length === 1 && folded.sections.find((g) => g.name === "untracked")?.lines[0]?.twist === "▸" &&
+            keptFold === `"['untracked']"` && unfolded.folded.length === 0 && (unfolded.sections.find((g) => g.name === "untracked")?.lines.length ?? 0) >= 5 &&
+            !released.active,
+          { afterClose, given: [given.active, given.point], moved: moved.point, onStory, keyStaged, keyUnstaged, quiet, folded: [folded.folded, folded.point], keptFold, unfolded: unfolded.folded, released: released.active, escapeKept },
+        );
+
+        // c asks for the message in a prompt, whose keys are the engine's though the panel has
+        // the keyboard; the Commit button does the same, and is there only with something staged.
+        await control.call("engine.call", "git.stage", ["story.txt"]);
+        await until('["modified story.txt"]', async () => (await shape())["staged"] ?? null);
+        const withStaged = await panel();
+        await mouseAt(...mid(withStaged.commitRect));
         await frames(6);
-        const written = await panel();
-        const quiet = (await js<number>("window.neomacsDebug.snapshot().input.keys")) === keysBefore && (await pyText("_wf.window.buffer.text")) === textBefore;
-        await mouseAt(...mid(written.commitRect));
-        const committed = await until('"Tell the story"', async () => (await pyText("_g('log', '-1', '--format=%s').strip()")).slice(1, -1));
+        await settle();
+        const askedByButton = (await ui()).chrome.prompt;
+        press("g", ["control"]);
+        await settle();
+        press("c", ["control"]);
+        press("g");
+        press("g");
+        await settle();
+        await frames(4);
+        await panelKey("c");
+        await settle();
+        const askedByKey = (await ui()).chrome.prompt;
+        type("tell the story");
+        await settle();
+        press("Return", ["control"]);
+        await settle();
+        const committed = await until('"tell the story"', async () => (await pyText("_g('log', '-1', '--format=%s').strip()")).slice(1, -1));
         await until("null", async () => (await shape())["staged"] ?? null);
         const done = await panel();
-        const back = (await js<{ activeIsRoot: boolean }>("window.neomacsDebug.snapshot()")).activeIsRoot;
         check(
-          "git.the_message_box_and_the_commit_button",
-          JSON.stringify(afterClose) === '["story.txt"]' && !box.commitEnabled && typingNow && written.message === "Tell the story" && written.commitEnabled && quiet &&
-            committed === '"Tell the story"' && done.message === "" && !done.commitEnabled && !done.groups.some((g) => g.name === "staged" || g.name === "changes") && back,
-          { afterClose, typingNow, written: written.message, enabled: written.commitEnabled, quiet, committed, done: await shape(), back },
+          "git.c_and_the_commit_button_ask_for_a_message_and_commit",
+          withStaged.commitEnabled && askedByButton === "Commit message (C-Return commits): " && askedByKey === "Commit message (C-Return commits): " &&
+            committed === '"tell the story"' && !done.commitEnabled && done.active && !done.sections.some((g) => g.name === "staged" || g.name === "changes") &&
+            done.sections[0]?.lines[0]?.text === "Head:main tell the story",
+          { enabled: withStaged.commitEnabled, askedByButton, askedByKey, committed, done: await shape(), head: done.sections[0]?.lines[0]?.text, active: done.active },
         );
+        await panelKey("Escape");
+
+        // The recent commits, as Magit lists them: a hash, the refs at the commit, the subject on
+        // one line that is cut at the panel's edge.  The current branch has a box, a tag its colour.
+        await control.eval(
+          `_g('tag', 'v1', 'HEAD~1')\n_g('branch', 'side', 'HEAD~1')\n(_wd / 'alpha' / 'story.txt').write_text((_wd / 'alpha' / 'story.txt').read_text() + 'one more line\\n')\n` +
+            `_g('commit', '-q', '-am', 'A subject that goes on for a good deal longer than a sidebar is wide, to be cut off at its edge and not wrapped')\n` +
+            `(_wd / 'alpha' / 'story.txt').write_text('put away\\n')\n_g('stash', 'push', '-q', '-m', 'for later')\n` +
+            `for _gb in ed.workspaces.buffers(_wa): _gb.saved_tick = _gb.tick`,
+        );
+        await control.call("engine.call", "git.refresh", []);
+        await until("3", async () => (await panel()).sections.find((g) => g.name === "recent")?.lines.filter((r) => r.kind === "commit").length ?? 0);
+        const magit = await panel();
+        const recent = magit.sections.find((g) => g.name === "recent")?.lines ?? [];
+        const stash = magit.sections.find((g) => g.name === "stashes")?.lines ?? [];
+        const lineHeight = recent[1]?.rect[3] ?? 0;
+        await shot("17b-git-panel-magit");
+        const refsOf = (row: PanelRow | undefined) => (row?.refs ?? []).map((r) => `${r.kind}:${r.name}`);
+        check(
+          "git.the_recent_commits_are_listed_as_magit_lists_them",
+          JSON.stringify(magit.sections.map((g) => g.name)) === '["header","untracked","stashes","recent"]' &&
+            recent[0]?.text === "Recent commits (3)" && (recent[0].heading?.weight ?? 0) >= 600 && recent[0].twist === "▾" &&
+            /^[0-9a-f]{7,} main A subject that goes on/.test(recent[1]?.text ?? "") && recent[1]?.cut === true && lineHeight > 0 && lineHeight < 30 &&
+            Math.abs((recent[3]?.rect[3] ?? 0) - lineHeight) < 1 && recent[2]?.text.endsWith(" tell the story") === true && recent[2].refs.length === 0 &&
+            JSON.stringify(refsOf(recent[1])) === '["current:main"]' && recent[1]?.refs[0]?.look.boxed === true && recent[1].refs[0].look.color === "rgb(108, 182, 217)" &&
+            JSON.stringify(refsOf(recent[3])) === '["local:side","tag:v1"]' && recent[3]?.refs[0]?.look.boxed === false && recent[3].refs[1]?.look.color === "rgb(226, 192, 141)" &&
+            recent[1]?.hash?.color === "rgb(215, 186, 125)" && /mono/i.test(recent[1].hash.family) &&
+            stash[0]?.text === "Stashes (1)" && stash[1]?.text === "stash@{0} On main: for later",
+          { sections: magit.sections.map((g) => g.name), recent: recent.map((r) => [r.text.slice(0, 50), r.cut, r.rect[3], refsOf(r)]), looks: [recent[0]?.heading, recent[1]?.hash, recent[1]?.refs[0]?.look, recent[3]?.refs], stash: stash.map((r) => r.text) },
+        );
+
+        // A click on a commit shows it in the main area, as git shows it; RET on a stash does the same.
+        await mouseAt((recent[2]?.rect[0] ?? 0) + 60, mid(recent[2]?.rect ?? [])[1]);
+        await frames(8);
+        await settle();
+        const shownCommit = await pyJson<{ name: string; readOnly: boolean; text: string }>(`{'name': _wf.window.buffer.name, 'readOnly': _wf.window.buffer.read_only, 'text': _wf.window.buffer.text[:4000]}`);
+        const afterClick = await panel();
+        await panelKey("p");
+        await panelKey("p"); // from the second commit, up over the first and the heading
+        await panelKey("p"); // to the stash
+        const onStash = (await panel()).point;
+        await panelKey("Return");
+        await frames(8);
+        await settle();
+        const shownStash = await pyJson<{ name: string; text: string }>(`{'name': _wf.window.buffer.name, 'text': _wf.window.buffer.text[:4000]}`);
+        check(
+          "git.a_commit_or_a_stash_is_shown_in_the_main_area",
+          /^\*commit [0-9a-f]{7,}\*$/.test(shownCommit.name) && shownCommit.readOnly && shownCommit.text.includes("tell the story") && shownCommit.text.includes("+line five") &&
+            afterClick.active && afterClick.point === recent[2]?.id && onStash === "stash:stash@{0}" &&
+            shownStash.name === "*commit stash@{0}*" && shownStash.text.includes("+put away"),
+          { commit: [shownCommit.name, shownCommit.readOnly, shownCommit.text.slice(0, 120)], point: [afterClick.active, afterClick.point, onStash], stash: [shownStash.name, shownStash.text.slice(0, 120)] },
+        );
+        await panelKey("Escape");
+        await control.eval(`for _gb in [b for b in ed.buffers if b.name.startswith('*commit ')]: ed.buffers.kill(_gb)\n_g('stash', 'drop', '-q')`);
         await control.eval("ed.show(ed.buffers.visit(_wd / 'alpha' / 'alpha.txt'), focus=True)");
         await settle();
       }

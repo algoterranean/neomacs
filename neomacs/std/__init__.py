@@ -127,7 +127,7 @@ _BINDINGS = {
     # git
     "C-c g s": "git.stage", "C-c g u": "git.unstage", "C-c g c": "git.commit",
     "C-c g d": "git.diff", "C-c g n": "git.next_change", "C-c g p": "git.previous_change",
-    "C-c g q": "git.close_diff",
+    "C-c g q": "git.close_diff", "C-c g g": "view.focus_git",
     "M-x": "execute_command", "M-!": "shell_command",
     "C-x 5 2": "new_frame",
     "C-x C-c": "engine.exit", "s-q": "engine.exit",
