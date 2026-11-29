@@ -70,6 +70,21 @@ export class Mouse {
       window.addEventListener("mouseup", () => this.root.focus({ preventScroll: true }), { once: true });
       return;
     }
+    if (view.preview && event.target instanceof Element && event.target.closest(".nm-preview")) {
+      // A buffer drawn as a document (doc/PREVIEW.md).  The press is sent as
+      // the place in the text that the point was made from; what a click and
+      // a double click do there is the engine's to say.
+      event.preventDefault();
+      if (event.button !== 0) return;
+      const clicks = Math.max(1, Math.min(3, event.detail));
+      if (clicks === 1 && view.preview.follow(event.target)) return; // a link to a heading of the document
+      const place = view.preview.hit(event.target, event.clientX, event.clientY);
+      if (!place) return;
+      this.sent += 1;
+      this.rpc.notify("input.mouse", 1, "press", clicks, mods(event), view.model.id, "preview", place.line, place.offset);
+      this.rpc.notify("input.mouse", 1, "release", clicks, mods(event), view.model.id, "preview", place.line, place.offset);
+      return;
+    }
     event.preventDefault();
     const button = event.button + 1; // 1 left, 2 middle, 3 right
     const modifiers = mods(event);

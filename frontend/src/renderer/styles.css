@@ -1376,16 +1376,19 @@ body {
 /* -- scroll bars, in keeping with the rest ------------------------------------- */
 
 .nm-scroller::-webkit-scrollbar,
+.nm-preview::-webkit-scrollbar,
 .nm-popup::-webkit-scrollbar {
   width: 10px;
 }
 
 .nm-scroller::-webkit-scrollbar-track,
+.nm-preview::-webkit-scrollbar-track,
 .nm-popup::-webkit-scrollbar-track {
   background: transparent;
 }
 
 .nm-scroller::-webkit-scrollbar-thumb,
+.nm-preview::-webkit-scrollbar-thumb,
 .nm-popup::-webkit-scrollbar-thumb {
   background: var(--nm-scroll);
   border-radius: 5px;
@@ -2032,4 +2035,247 @@ body {
 
 .nm-setting-add-button {
   box-shadow: inset 0 0 0 1px var(--nm-button-box);
+}
+
+/* -- a buffer drawn as a document, in place of its text (doc/PREVIEW.md) ---------- */
+
+.nm-view.nm-has-preview {
+  position: relative;
+}
+
+/* Over the view's text, which is still there underneath and is shown again
+   when the engine says so. */
+.nm-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  overflow: auto;
+  background: var(--nm-bg);
+  color: var(--nm-fg);
+  cursor: default;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* A measure that is comfortable to read, in the middle of a wide window. */
+.nm-preview-page {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 50em;
+  margin: 0 auto;
+  padding: 20px 32px 48px;
+  overflow-wrap: break-word;
+}
+
+.nm-preview-page > :first-child {
+  margin-top: 0;
+}
+
+.nm-preview h1,
+.nm-preview h2,
+.nm-preview h3,
+.nm-preview h4,
+.nm-preview h5,
+.nm-preview h6 {
+  margin: 1.4em 0 0.5em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.nm-preview h1 {
+  font-size: 1.9em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--nm-border);
+}
+
+.nm-preview h2 {
+  font-size: 1.45em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--nm-border);
+}
+
+.nm-preview h3 {
+  font-size: 1.2em;
+}
+
+.nm-preview h4 {
+  font-size: 1em;
+}
+
+.nm-preview h5 {
+  font-size: 0.9em;
+}
+
+.nm-preview h6 {
+  font-size: 0.85em;
+  color: var(--nm-dim);
+}
+
+.nm-preview p,
+.nm-preview ul,
+.nm-preview ol,
+.nm-preview pre,
+.nm-preview table,
+.nm-preview blockquote {
+  margin: 0 0 1em;
+}
+
+.nm-preview ul,
+.nm-preview ol {
+  padding-left: 1.8em;
+}
+
+.nm-preview li > ul,
+.nm-preview li > ol {
+  margin-bottom: 0;
+}
+
+/* A list with no blank lines between its items is drawn close. */
+.nm-preview-tight > li > p {
+  margin: 0;
+}
+
+.nm-preview li + li {
+  margin-top: 0.2em;
+}
+
+.nm-preview-task {
+  list-style: none;
+  position: relative;
+}
+
+.nm-preview-box {
+  position: absolute;
+  left: -1.5em;
+  top: 0.3em;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  border: 1px solid var(--nm-dim);
+  border-radius: 3px;
+  font-size: 0.9em;
+  line-height: 0.9em;
+  text-align: center;
+  color: var(--nm-accent);
+}
+
+.nm-preview code,
+.nm-preview pre {
+  font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.nm-preview code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--nm-surface);
+}
+
+.nm-preview pre {
+  padding: 0.8em 1em;
+  border-radius: 6px;
+  background: var(--nm-surface);
+  line-height: 1.45;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.nm-preview pre code {
+  padding: 0;
+  background: none;
+  font-size: 1em;
+}
+
+/* HTML in the file, shown as the text that it is, and the settings at the
+   top of a file: both are quieter than code that was meant to be read. */
+.nm-preview-html,
+.nm-preview-front {
+  color: var(--nm-dim);
+  white-space: pre-wrap;
+}
+
+.nm-preview blockquote {
+  padding: 0 1em;
+  border-left: 3px solid var(--nm-border);
+  color: var(--nm-dim);
+}
+
+.nm-preview blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.nm-preview hr {
+  height: 1px;
+  margin: 1.6em 0;
+  border: 0;
+  background: var(--nm-border);
+}
+
+.nm-preview table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.nm-preview th,
+.nm-preview td {
+  padding: 0.35em 0.8em;
+  border: 1px solid var(--nm-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.nm-preview th {
+  font-weight: 600;
+  background: var(--nm-surface);
+}
+
+.nm-preview-link {
+  color: var(--nm-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.nm-preview-link[data-href^="#"] {
+  cursor: pointer;
+}
+
+.nm-preview img {
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+/* A picture that is not shown: its description, marked as standing for one. */
+.nm-preview-missing,
+.nm-preview-broken {
+  padding: 0.1em 0.5em;
+  border: 1px dashed var(--nm-border);
+  border-radius: 4px;
+  color: var(--nm-dim);
+  font-size: 0.9em;
+}
+
+/* The block that a place in the text is in, for a moment after going there. */
+@keyframes nm-preview-here {
+  from {
+    background: color-mix(in srgb, var(--nm-accent) 28%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+.nm-preview-here {
+  animation: nm-preview-here 0.9s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-preview-here {
+    animation: none;
+  }
 }

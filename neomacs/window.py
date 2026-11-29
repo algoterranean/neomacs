@@ -98,6 +98,8 @@ class View:
         self._sent_selections: Any = None
         self._sent_modeline: Any = None
         self._reveal: tuple[int, int, str] | None = (1, 0, "top")
+        # Whether that reveal puts the cursor at a chosen place on the screen.
+        self._reveal_placed = False
         # Things to have done to the viewer of a file that is looked at (doc/MEDIA.md).
         self._media_actions: list[str] = []
         # The buffers that this view shows as a document, not as text
@@ -156,6 +158,13 @@ class View:
     def reveal(self, pos: int | None = None, align: str = "nearest") -> None:
         """Ask the frontend to scroll so POS (default: the cursor) is visible."""
         line, offset = self.buffer.line_offset(self.cursor.pos if pos is None else pos)
+        if self._reveal_placed and pos is None and align == "nearest":
+            # The cursor is to be shown at a place that was chosen for it
+            # (`hide_preview`).  The reveal that follows every command would
+            # have it anywhere in sight, which that place is.
+            if self._reveal is not None and self._reveal[:2] == (line, offset):
+                return
+        self._reveal_placed = False
         self._reveal = (line, offset, align)
         self.frame.schedule_update()
 
@@ -215,20 +224,25 @@ class View:
     def hide_preview(self, pos: int | None = None) -> None:
         """Show the buffer's text again.  With POS, which is where the
         cursor has been put, show it where it was in the document.  Without,
-        show the text that the document was showing."""
+        show the text that the document was showing, and put the cursor in
+        it if it is not there."""
         buf = self.buffer
         seen = self.preview_viewport
         self._previewed.discard(buf)
         self._preview_actions = []
         self.preview_viewport = None
-        if pos is not None:
-            self.reveal(pos, "same")
-            return
-        line = buf.line_of(self.cursor.pos)
-        if seen is not None and not seen[0] <= line <= seen[1]:
-            self.reveal(buf.line_start(max(1, min(seen[0], buf.line_count))), "top")
+        if pos is None:
+            pos, align = self.cursor.pos, "center"
+            if seen is not None and not seen[0] <= buf.line_of(pos) <= seen[1]:
+                # The cursor is not in what the document was showing.  It is
+                # put there, because the text is shown with its cursor in sight.
+                pos, align = buf.line_start(max(1, min(seen[0], buf.line_count))), "top"
+                self.selections.keep_primary()
+                self.selections.primary.select(pos, pos)
         else:
-            self.reveal(align="center")
+            align = "same"
+        self.reveal(pos, align)
+        self._reveal_placed = True
 
     def scroll_preview(self, action: str) -> None:
         """Have the frontend scroll the document: by `page_down`, `page_up`,
@@ -447,6 +461,7 @@ class View:
             line, offset, align = self._reveal
             events.append(["reveal", self.id, min(line, count), offset, align])
             self._reveal = None
+            self._reveal_placed = False
         for action in self._media_actions:
             events.append(["media_action", self.id, action])
         self._media_actions = []
@@ -606,6 +621,8 @@ class Window(View):
         text = f" {state} {buf.name}   L{line} C{self.cursor.column} "
         mode = buf.mode
         names = [mode.title()] if mode is not None and mode.name != "fundamental" else []
+        if names and self.preview:
+            names[0] += " preview"  # the document is shown, not the text (doc/PREVIEW.md)
         names += [m.title() for m in buf.minor_modes if m.name and m.name != "debug"]
         if names:
             text += f"  ({' '.join(names)}) "
@@ -634,6 +651,8 @@ class Window(View):
             items.append([None, f"{count} selections", plain])
         mode = buf.mode
         names = [mode.display()] if mode is not None and mode.name != "fundamental" else []
+        if names and self.preview:
+            names[0] += " Preview"  # the document is shown, not the text (doc/PREVIEW.md)
         names += [m.display() for m in buf.minor_modes if m.name and m.name != "debug"]
         for name in names:
             items.append([None, name, faces.id_for("modeline-dim")])

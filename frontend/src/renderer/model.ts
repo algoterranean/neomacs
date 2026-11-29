@@ -5,6 +5,7 @@
 import type { GitInfo } from "./gitpanel.ts";
 import type { SettingsDescription } from "./settings.ts";
 import type { MediaAction, MediaInfo } from "./media.ts";
+import type { PreviewAction, PreviewDoc } from "./preview.ts";
 
 export type Run = [offset: number | null, text: string, face: number];
 export type ObjectRun = [offset: number | null, object: Record<string, unknown>];
@@ -63,6 +64,10 @@ export class ViewModel {
   topLine = 1;
   topOffset = 0;
   pendingReveal: [line: number, offset: number, align: string] | null = null;
+  /** The document drawn in place of this view's text, while the engine says to draw one (doc/PREVIEW.md). */
+  preview: PreviewDoc | null = null;
+  /** Things the engine asked be done to that document, not yet done. */
+  pendingPreviewActions: PreviewAction[] = [];
   /** Things the engine asked be done to this view's viewer of a file, not yet done. */
   pendingMediaActions: MediaAction[] = [];
   observer: LineObserver | null = null;
@@ -359,6 +364,12 @@ export class FrameModel {
           break;
         case "media_action":
           this.view(a[0] as number).pendingMediaActions.push(a[1] as MediaAction);
+          break;
+        case "preview":
+          this.view(a[0] as number).preview = a[1] as PreviewDoc | null;
+          break;
+        case "preview_action":
+          this.view(a[0] as number).pendingPreviewActions.push(a.slice(1) as PreviewAction);
           break;
         case "resource_define":
           this.resources.set(a[0] as number, { kind: a[1] as string, source: a[2] as Record<string, unknown> });

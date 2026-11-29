@@ -1,7 +1,7 @@
 # A Markdown file drawn as a document
 
-Status: being built (ALG-17), in three stages. Section 9 says what was built
-and what was not.
+Status: built (ALG-17), all three stages. Section 9 says what was built and
+what was not.
 
 The ticket: like VSCode, a Markdown file has a preview of the rendered text.
 A double click on a place in the text brings up the preview at that place.
@@ -36,7 +36,7 @@ takes no more room.
 | P6 | A double click in the text of a Markdown buffer shows the preview at that place (`<double-mouse-1>` in the mode's keymap). A double click in the preview shows the text with the cursor there (`<preview-double-mouse-1>`). `C-c C-c` and **View > Preview** change between the two from the keyboard. | The ticket. A double click in Markdown text no longer selects a word. A user who wants that back binds the key to `mouse.select_word`. |
 | P7 | A single click in the preview puts the cursor at that place in the text, which is not seen. | The window takes the keyboard as any window does, and `C-c C-c` after a click arrives where the click was. |
 | P8 | While a window shows the preview, a command run from it cannot change the buffer's text. Keys that move by a line or a page scroll the preview. | The text is not seen, so a key that changed it would do so without the user seeing. |
-| P9 | The place is kept in both directions. Going to the preview puts the clicked line at the height on the screen that it had in the text. Going back by key shows the text that the preview was showing. | The ticket asks for "the view at the location clicked". Without this, a change of view is a jump. |
+| P9 | The place is kept in both directions. A double click puts the clicked place at the height on the screen where it was clicked, whichever way it goes. Going back by key shows the text that the preview was showing, and puts the cursor at the top of it if the cursor was not in it. | The ticket asks for "the view at the location clicked". Without this, a change of view is a jump. The cursor is moved because the text is always shown with its cursor in sight. |
 | P10 | A picture named in the file is shown when it is a file on this machine of a kind that `doc/MEDIA.md` shows. It reaches the page as a resource that the engine defines. A picture at a web address is not fetched, and its description is shown in its place. | The page's policy lets images come from the resource scheme only, and a preview that fetched from the network would report to a server that the file was opened. |
 | P11 | A link shows where it leads when the pointer is over it. A click on a link to a heading of the same file goes to that heading. Other links do nothing yet. | Nothing in the application opens a web address today, and adding that is a decision of its own (section 9). |
 | P12 | A frontend says that it can draw a preview with the capability `preview`. For a frame without it the commands refuse, and a double click selects a word as before. | A terminal cannot draw this document, and must not be left with keys that scroll a preview it does not show. |
@@ -82,6 +82,8 @@ protocol.
 - `View` has `preview` (whether it shows one), `show_preview` and
   `hide_preview`. `View.sync` sends the document when the frontend has not
   got the current one, and sends `null` when the window goes back to text.
+- Every command ends by revealing the cursor wherever is nearest. A reveal
+  that `hide_preview` asked for at a chosen height is kept through that.
 - The dispatcher puts the preview's keymap first for a view that shows one.
   It also makes the buffer refuse changes for the length of a command that
   is run from such a view.
@@ -108,6 +110,7 @@ Commands, all in `neomacs/std/preview.py`:
 | Capability `preview` in `ui.attach` | This frontend draws previews. |
 | `["preview", view, {version, blocks} \| null]` | Draw this document in place of the view's text, or stop doing so. |
 | `["preview_action", view, action, ...]` | `reveal line offset align` scrolls to a place in the source. `align` is `same` (the height that the line has in the text view), `top` or `center`. The others are `page_down`, `page_up`, `line_down`, `line_up`, `top` and `bottom`. |
+| `["reveal", view, line, offset, "same"]` | A new value of `align` for the text: the line goes where the mouse was last pressed in the preview of that view. |
 | `input.mouse` with area `preview` | A press in the preview. Its line and offset are those of the source. |
 | `preview.viewport(view, first, last)` | The lines of the source that the preview shows, sent when that changes. |
 
@@ -160,4 +163,50 @@ Commands, all in `neomacs/std/preview.py`:
 
 ## 9. As built
 
-To be written as each stage is finished.
+All three stages are built as sections 2 to 6 describe. These points add to
+them.
+
+- **The modeline and the status bar** show "Markdown Preview" as the mode
+  while a window shows the document.
+- **A command that is refused** part of the way through leaves the cursors
+  of the text where they were. Without this, a refused `C-k` left a
+  selection in text that nobody could see.
+- **The place that was gone to** is marked for a moment by a fading
+  background on its block, so that the eye finds it.
+- **Pictures arrive after the document is drawn**, and change the heights
+  above the place that was gone to. The preview scrolls to that place
+  again when each one arrives, until the user scrolls.
+- **The capability is in the engine's list** (`rpc/api.py`), which drops
+  any capability that it does not have a name for.
+
+What was verified: the parser by 30 unit tests, the engine by 16 tests
+through `HeadlessUI`, the search between text and document by 9 frontend
+unit tests, and the window by 6 checks of `npm run smoke` with pictures
+that were looked at. The whole Python suite was run, because the change
+reaches the dispatcher, the buffer and the window.
+
+What was not built:
+
+- **Links do not open.** A link to a heading of the same file works. A
+  link to another file or to a web address shows its target when the
+  pointer is over it, and does nothing when clicked. Opening a web address
+  needs the application to be allowed to start a browser, which is a
+  decision of its own.
+- **HTML is text** (P3). A file that lays itself out with HTML tags shows
+  those tags.
+- **Code in a fence has no colour.** The engine colours buffers, and a
+  fence is not one.
+- **Footnotes, mathematics and definition lists** are not parsed, and come
+  out as the paragraphs that they are written as.
+- **The parser is not tested against the CommonMark suite.** It follows
+  the specification for the common cases, and the unusual ones (deeply
+  nested emphasis, lazy continuation after a list inside a quotation) may
+  differ from other renderers.
+- **Nothing in the preview can be selected or copied**, and a search
+  (`C-s`) moves the cursor in the text that is not seen.
+- **The whole document is drawn again** when the text changes. This is
+  not noticeable for a file of a few thousand lines, and it has not been
+  measured for a larger one.
+- **The choice is not saved** with the session: a window that is restored
+  shows text.
+- **A terminal frontend has no preview** (P12).

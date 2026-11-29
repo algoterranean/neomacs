@@ -41,6 +41,16 @@ def ui() -> Iterator[HeadlessUI]:
 
 
 @pytest.fixture
+def long(ui: HeadlessUI, tmp_path: Path) -> Path:
+    """A file of a hundred paragraphs, each on an odd line, shown in the window."""
+    path = tmp_path / "long.md"
+    path.write_text("".join(f"Paragraph {n}.\n\n" for n in range(1, 101)))
+    ui.open(path)
+    ui.idle()
+    return path
+
+
+@pytest.fixture
 def notes(ui: HeadlessUI, tmp_path: Path) -> Path:
     path = tmp_path / "notes.md"
     path.write_text(TEXT)
@@ -189,30 +199,32 @@ def test_each_tab_of_a_window_keeps_its_own_choice(ui: HeadlessUI, notes: Path) 
     ]
 
 
-def test_going_back_by_key_shows_the_text_that_the_document_showed(
-    ui: HeadlessUI, notes: Path
-) -> None:
-    hidden = "(ed.window.hide_preview(), ed.window._reveal)[1]"
+def test_going_back_shows_the_text_where_the_document_was(ui: HeadlessUI, long: Path) -> None:
+    # By key, with the cursor (on line 1) not among the lines that the
+    # document showed: the first of those lines is at the top, with the cursor.
     ui.call("preview.toggle")
-    ui.client.notify("preview.viewport", ui.view.id, 5, 8)
-    assert value(ui, hidden) == (5, 0, "top")
-    # With the cursor among the lines that were shown, it is the cursor that is shown.
+    ui.client.notify("preview.viewport", ui.view.id, 41, 60)
     ui.call("preview.toggle")
-    ui.client.notify("preview.viewport", ui.view.id, 1, 4)
-    assert value(ui, hidden) == (1, 0, "center")
-    # And a place that was clicked is shown where it was in the document.
+    assert ui.view.preview is None
+    assert (ui.view.top_line, ui.cursors()) == (41, [(41, 0)])
+    # With the cursor among them, it stays where it is.
     ui.call("preview.toggle")
-    at = "(ed.window.hide_preview(ed.buffer.position(5, 3)), ed.window._reveal)[1]"
-    assert value(ui, at) == (5, 3, "same")
+    ui.client.notify("preview.viewport", ui.view.id, 35, 50)
+    ui.call("preview.toggle")
+    assert ui.cursors() == [(41, 0)]
+    # By a double click, the place clicked is shown where it was.  The reveal
+    # of the cursor that follows every command does not move it to the nearest edge.
+    ui.call("preview.toggle")
+    placed = "(ed.window.hide_preview(ed.buffer.position(91, 3)), ed.window._reveal)[1]"
+    assert value(ui, placed) == (91, 3, "same")
+    ui.call("preview.toggle")
+    ui.mouse(151, 3, area="preview", clicks=2)
+    assert (ui.view.top_line, ui.cursors()) == (151, [(151, 3)])
 
 
 def test_going_to_the_document_by_key_shows_what_the_text_showed(
-    ui: HeadlessUI, tmp_path: Path
+    ui: HeadlessUI, long: Path
 ) -> None:
-    path = tmp_path / "long.md"
-    path.write_text("".join(f"Paragraph {n}.\n\n" for n in range(1, 101)))
-    ui.open(path)
-    ui.idle()
     # The cursor is on the first line.  The window has been scrolled away from it.
     ui.client.notify("view.viewport", ui.view.id, 41, 54, 14)
     ui.call("preview.toggle")
@@ -267,3 +279,17 @@ def test_a_frontend_that_does_not_draw_one_is_not_sent_one(tmp_path: Path) -> No
         assert ui.view.selections == [[3, 6, 3, 11]]  # the word
         ui.type("x")
         assert value(ui, "ed.buffer.text") != TEXT
+
+
+def test_the_modeline_says_which_of_the_two_is_shown(tmp_path: Path) -> None:
+    path = tmp_path / "notes.md"
+    path.write_text(TEXT)
+    drawing = {"capabilities": ["panels", "preview"]}  # no status bar: each window has a modeline
+    with running_engine() as engine, HeadlessUI(engine, rows=14, cols=80, attach=drawing) as ui:
+        ui.open(path)
+        ui.idle()
+        assert "(markdown)" in ui.modeline
+        ui.call("preview.toggle")
+        assert "(markdown preview)" in ui.modeline
+        # With a status bar, the modeline is there when asked for, and says the same.
+        assert value(ui, "ed.window._modeline_items()[-1][1]") == "Markdown Preview"

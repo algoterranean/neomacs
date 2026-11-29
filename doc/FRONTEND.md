@@ -440,6 +440,8 @@ the name and version of Electron.
   and the generated face sheet.
 - **Text is text.** Runs, labels, titles, popup items and messages are set
   with `textContent`. Nothing received from the engine is parsed as HTML.
+  The preview of a Markdown file keeps to this: the engine sends a tree of
+  blocks, and the page makes each element itself (`doc/PREVIEW.md`).
 
 The engine evaluates arbitrary Python by design. The point of these rules is
 narrower: opening a hostile file must not let its contents execute in the
