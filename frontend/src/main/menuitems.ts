@@ -1,0 +1,57 @@
+// The application menu's items, from the engine's `menu` event (FRONTEND 8.4,
+// ENGINE 8.6).  No Electron here, so that it can be tested: menu.ts installs
+// what this makes.
+
+import type { MenuItemConstructorOptions } from "electron";
+import { accelerator } from "./accelerator.ts";
+import { ABOUT_LABEL } from "./aboutpage.ts";
+
+export interface EngineMenuItem {
+  label: string;
+  command?: string;
+  key?: string;
+  enabled?: boolean;
+  children?: EngineMenuItem[];
+}
+
+export interface MenuHost {
+  mac: boolean;
+  /** The application's name, which macOS gives to the first menu. */
+  name: string;
+  /** Hands a chosen item's command to the engine. */
+  run: (command: string) => void;
+  /** Shows the About window (about.ts). */
+  about: () => void;
+}
+
+/** The menu template for a window. */
+export function template(items: EngineMenuItem[], host: MenuHost): MenuItemConstructorOptions[] {
+  const convert = (item: EngineMenuItem): MenuItemConstructorOptions => {
+    if (item.children) return { label: item.label, submenu: item.children.map(convert) };
+    const shown = accelerator(item.key, host.mac);
+    const command = item.command ?? "";
+    return {
+      label: item.label,
+      enabled: item.enabled !== false && command.length > 0,
+      // Shown beside the item; the key itself is the engine's to handle.
+      ...(shown ? { accelerator: shown, registerAccelerator: false } : {}),
+      click: () => host.run(command),
+    };
+  };
+  const menus = items.map(convert);
+  // The About window is the frontend's own, not a command of the engine's (ALG-22).
+  const about: MenuItemConstructorOptions = { label: ABOUT_LABEL, click: () => host.about() };
+  if (host.mac) {
+    // The items macOS expects of every application.
+    menus.unshift({
+      label: host.name,
+      submenu: [about, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }],
+    });
+    return menus;
+  }
+  // Elsewhere there is no application menu, and About is the last item of Help.
+  const help = menus.find((menu) => menu.label === "Help" && Array.isArray(menu.submenu));
+  if (help) (help.submenu as MenuItemConstructorOptions[]).push({ type: "separator" }, about);
+  else menus.push({ label: "Help", submenu: [about] });
+  return menus;
+}

@@ -218,7 +218,10 @@ engine lifecycle work deferred in ENGINE.md.
   settings, and more families may be bundled later.
 - **Licences.** `neomacs` is MIT. The app also contains Electron and Chromium,
   CPython, `uv` and fonts, each under its own licence; their notices are
-  collected at build time into `resources/licenses` and shown by a command.
+  collected at build time into `resources/licenses` and shown in the About
+  window (FRONTEND.md section 8.5). As of ALG-22 that window shows the
+  notices of Neomacs, its themes and Electron. The notices of CPython, `uv`
+  and the fonts must be added to it when those are bundled.
 - Nothing from Emacs is included (ENGINE D15).
 
 ## 10. Build pipeline

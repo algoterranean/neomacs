@@ -376,6 +376,44 @@ through keymaps like everything else.
   choosing one sends `engine.call` with that command. The main process
   rebuilds the native menu whenever the event arrives. On macOS the
   system-required items (About, Hide, Quit) are added by the frontend.
+  On Windows and Linux the frontend adds "About Neomacs" as the last item
+  of the Help menu.
+
+### 8.5 The About window
+
+"About Neomacs" opens a small window that belongs to the frontend (ALG-22).
+The item does not use Electron's own About panel, because that panel shows
+the name and version of Electron.
+
+- The window shows the icon, the name, the version of Neomacs with the short
+  hash of its commit, and the copyright line. A smaller line lists the
+  versions of Python, Electron, Chromium and Node.js.
+- Below that is one scrolling field that holds every licence and notice.
+  The page itself does not scroll.
+- The version, the commit, the copyright line and most of the notices come
+  from the engine, which is asked with `engine.about` each time the window
+  opens (`neomacs/about.py`). The engine returns its own licence, the
+  projects that the themes were ported from, the text of each of their
+  licences, and the list of tree-sitter grammars, which are fetched and not
+  shipped.
+- The commit is the one that a build recorded in `neomacs/_commit.txt`
+  (`hatch_build.py`). In a checkout, which has no such file, it is the
+  commit that the checkout is at.
+- The frontend adds the notices of what it is built on. Electron's licence
+  is read from the `LICENSE` file that comes with Electron. The notices of
+  Chromium and Node.js are several megabytes long, so the window links to
+  the file `LICENSES.chromium.html` and the system's browser opens it.
+- If the engine does not return an answer within five seconds, the window
+  opens with the version of the frontend and a notice that names the files
+  where the licences are.
+- The page contains no script and has no bridge to the main process. The
+  main process writes it as text (`src/main/aboutpage.ts`), escapes every
+  value, and serves it at `neomacs-app://about/`. Escape and Cmd-W or
+  Ctrl-W close the window, and the keys for copying and selecting all work.
+- The window uses the colours of the system, light or dark, and not the
+  editor's theme.
+- A component that the application ships later (CPython, `uv`, fonts:
+  DISTRIBUTION.md section 9) needs its notice added to this window.
 
 ## 9. Resources and security
 

@@ -1,0 +1,115 @@
+/* The About window (ALG-22, src/main/about.ts).  It is a dialog of the
+   system's and not a part of the editor, so it takes the system's colours
+   and not the theme's. */
+
+:root {
+  color-scheme: light dark;
+  --ground: #f6f6f6;
+  --text: #1d1d1f;
+  --quiet: #5f5f64;
+  --field: #ffffff;
+  --rule: #d2d2d7;
+  --link: #0a58ca;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #1e1e1e;
+    --text: #e8e8ea;
+    --quiet: #a0a0a6;
+    --field: #141414;
+    --rule: #3a3a3d;
+    --link: #6cb1ff;
+  }
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 20px 20px 16px;
+  background: var(--ground);
+  color: var(--text);
+  font: 13px/1.4 system-ui, sans-serif;
+  /* The page does not scroll: the notices do. */
+  overflow: hidden;
+}
+
+header {
+  flex: none;
+  text-align: center;
+}
+
+.icon {
+  width: 72px;
+  height: 72px;
+}
+
+h1 {
+  margin: 6px 0 2px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+header p {
+  margin: 2px 0;
+}
+
+.version {
+  font-variant-numeric: tabular-nums;
+}
+
+.copyright,
+.runtime {
+  color: var(--quiet);
+}
+
+.runtime {
+  font-size: 11px;
+}
+
+.notices {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 14px;
+  padding: 4px 12px 12px;
+  overflow-y: auto;
+  background: var(--field);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.notices:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+
+.notices h2 {
+  margin: 14px 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notices pre {
+  margin: 0;
+  font: 11px/1.45 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  /* A licence's own line breaks are kept, and a line too long for the field is folded. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notices p {
+  margin: 6px 0 0;
+}
+
+a {
+  color: var(--link);
+}
