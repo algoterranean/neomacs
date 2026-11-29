@@ -173,6 +173,9 @@ Three things about these are worth knowing.
   need looking into first, SQL among them, are ALG-8.
 - **A bare `$name` in a Kotlin string** is coloured as a name, and
   `kind_at` still calls it part of the string. What is in `${...}` is code.
+- **The Kotlin grammar wants a declaration to end its line.** `{ val c = 1 }`
+  on one line is an error in the tree. Around an error the editor does not
+  trust the tree for what is a string or a comment, and asks the table.
 
 ## 9. One language inside another
 

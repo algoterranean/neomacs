@@ -76,15 +76,21 @@ def loads(grammar: str) -> bool:
     return done.returncode == 0
 
 
-def run(mode: str, grammar: str, text: str) -> dict[str, Any]:
-    if not loads(grammar):
-        from neomacs.syntax import grammars
+def needs(*names: str) -> None:
+    """Skip the test if one of these grammars does not load.  Where the
+    pinned grammars are said to have been built (CI's job for them), a pinned
+    one that does not load is a failure, not a test to pass over."""
+    from neomacs.syntax import grammars
 
-        # Where the pinned grammars are said to have been built (CI's job for
-        # them), one that does not load is a failure, not a test to pass over.
-        if os.environ.get("NEOMACS_REQUIRE_GRAMMARS") and grammar in grammars.pins():
-            pytest.fail(f"the pinned grammar for {grammar} is required here and does not load")
-        pytest.skip(f"the tree-sitter grammar for {grammar} does not load here")
+    for grammar in names:
+        if not loads(grammar):
+            if os.environ.get("NEOMACS_REQUIRE_GRAMMARS") and grammar in grammars.pins():
+                pytest.fail(f"the pinned grammar for {grammar} is required here and does not load")
+            pytest.skip(f"the tree-sitter grammar for {grammar} does not load here")
+
+
+def run(mode: str, grammar: str, text: str) -> dict[str, Any]:
+    needs(grammar)
     done = subprocess.run(
         [sys.executable, "-c", SCRIPT, mode], input=text, text=True, capture_output=True,
         env={**os.environ, "PYTHON_GIL": "0"}, check=False,
@@ -445,12 +451,6 @@ def test_python_from_a_grammar_built_here() -> None:
 
 
 # -- one language inside another ------------------------------------------------------------------
-
-
-def needs(*grammars: str) -> None:
-    for grammar in grammars:
-        if not loads(grammar):
-            pytest.skip(f"the tree-sitter grammar for {grammar} does not load here")
 
 
 def test_markdown_from_three_kinds_of_parse_tree() -> None:
@@ -1167,12 +1167,17 @@ def test_kotlin_from_a_parse_tree() -> None:
         "// a line\n"
         "@Entity data class Box<T>(private val value: T) : Base(), Shape {\n"
         '    override fun name(items: List<T>): String = "box ${items.size + 1} of $LIMIT"\n'
-        "    companion object { const val LIMIT = 0x1F }\n"
-        "    fun run(): Boolean? { val c = 'a'; return if (value == null) null else max(1, 2) > 1.5 }\n"
+        "    companion object {\n"
+        "        const val LIMIT = 0x1F\n"
+        "    }\n"
+        "    fun run(): Boolean? {\n"
+        "        val c = 'a'\n"
+        "        return if (value == null) null else max(1, 2) > 1.5\n"
+        "    }\n"
         "} /* block */\n"
     )
     lines, kinds = faces_and_kinds("kotlin", "kotlin", text)
-    assert lines[:8] == [
+    assert lines[:13] == [
         [("package", "keyword")],
         [("import", "keyword")],
         [("// a line", "comment")],
@@ -1201,19 +1206,12 @@ def test_kotlin_from_a_parse_tree() -> None:
             ("LIMIT", "constant"),
             ('"', "string"),
         ],
+        [("companion", "keyword"), ("object", "keyword")],
+        [("const", "keyword"), ("val", "keyword"), ("0x1F", "number")],
+        [],
+        [("fun", "keyword"), ("run", "function"), ("Boolean", "type")],
+        [("val", "keyword"), ("'a'", "string")],
         [
-            ("companion", "keyword"),
-            ("object", "keyword"),
-            ("const", "keyword"),
-            ("val", "keyword"),
-            ("0x1F", "number"),
-        ],
-        [
-            ("fun", "keyword"),
-            ("run", "function"),
-            ("Boolean", "type"),
-            ("val", "keyword"),
-            ("'a'", "string"),
             ("return", "keyword"),
             ("if", "keyword"),
             ("null", "constant"),
@@ -1224,16 +1222,14 @@ def test_kotlin_from_a_parse_tree() -> None:
             ("2", "number"),
             ("1.5", "number"),
         ],
+        [],
         [("/* block */", "comment")],
     ]
     assert (
         kinds[4]
-        == "ccccccccccccccccccccccccccccccccccccccccccccccccsssssssssssssssssssssssssssssssss"
+        == "ccccccccccccccccccccccccccccccccccccccccccccccccsssssssccccccccccccccssssssssssss"
     )
-    assert (
-        kinds[6]
-        == "ccccccccccccccccccccccccccccccccccsssccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
-    )
+    assert kinds[9] == "ccccccccccccccccsss"
 
 
 def test_scala_from_a_parse_tree() -> None:

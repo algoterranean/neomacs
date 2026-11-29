@@ -59,8 +59,12 @@ jobs:
           uv python install 3.15t
           uv venv --python 3.15t .venv
           uv pip install --python .venv -e ".[dev]" tree-sitter
-          # JavaScript, Bash, Go and C are not pinned: their Python packages load.
-          uv pip install --python .venv tree-sitter-javascript tree-sitter-bash tree-sitter-go tree-sitter-c
+          # JavaScript, Bash, Go and C are not pinned: their Python packages are
+          # used where they load.  One that does not install on this Python is
+          # said and passed over, and its tests are skipped.
+          for package in tree-sitter-javascript tree-sitter-bash tree-sitter-go tree-sitter-c; do
+            uv pip install --python .venv "$package" || echo "::warning::$package does not install here"
+          done
       - name: Build every pinned grammar
         run: uv run --python .venv python -m neomacs grammars install --all
       - name: Highlighting from the grammars built
