@@ -45,13 +45,14 @@ def ui(engine_path: Path) -> Iterator[HeadlessUI]:
 def test_after_calls_once_on_the_owner_thread(client: Client) -> None:
     client.eval(
         "import threading, time; _seen = []; _t0 = time.monotonic()\n"
+        "_set = len(ed.timers)  # the editor's own: the look at the disk (ENGINE 11.2)\n"
         "_h = ed.after(0.05, lambda: _seen.append((threading.get_ident(), time.monotonic() - _t0)))"
     )
     wait_for(lambda: value(client, "len(_seen)") == 1)
     ident, elapsed = value(client, "_seen[0]")
     assert ident == value(client, "ed.main_thread") and 0.04 < elapsed < 2
     time.sleep(0.15)
-    assert value(client, "(len(_seen), _h.active, len(ed.timers))") == (1, False, 0)
+    assert value(client, "(len(_seen), _h.active, len(ed.timers) - _set)") == (1, False, 0)
 
 
 def test_a_cancelled_timer_does_not_run(client: Client) -> None:

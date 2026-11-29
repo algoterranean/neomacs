@@ -4,7 +4,7 @@
 
 import type { MenuItemConstructorOptions } from "electron";
 import { accelerator } from "./accelerator.ts";
-import { ABOUT_LABEL } from "./aboutpage.ts";
+import { ABOUT_LABEL, APP_NAME } from "./aboutpage.ts";
 
 export interface EngineMenuItem {
   label: string;
@@ -16,12 +16,29 @@ export interface EngineMenuItem {
 
 export interface MenuHost {
   mac: boolean;
-  /** The application's name, which macOS gives to the first menu. */
-  name: string;
   /** Hands a chosen item's command to the engine. */
   run: (command: string) => void;
   /** Shows the About window (about.ts). */
   about: () => void;
+}
+
+/**
+ * The items macOS expects of every application, under whatever comes first in
+ * its first menu.  Hide and Quit are given their labels here.  Left to their
+ * roles they would read Electron's name for the application, which is the
+ * `name` of package.json: "Hide neomacs-frontend" (ALG-21).  That name is not
+ * changed to suit the menu, because Electron also names its data directory
+ * with it, and "Neomacs" there would be the engine's own directory
+ * (`neomacs/paths.py`) on a file system that ignores case.
+ */
+function applicationItems(): MenuItemConstructorOptions[] {
+  return [
+    { role: "hide", label: `Hide ${APP_NAME}` },
+    { role: "hideOthers" },
+    { role: "unhide" },
+    { type: "separator" },
+    { role: "quit", label: `Quit ${APP_NAME}` },
+  ];
 }
 
 /** The menu template for a window. */
@@ -42,11 +59,7 @@ export function template(items: EngineMenuItem[], host: MenuHost): MenuItemConst
   // The About window is the frontend's own, not a command of the engine's (ALG-22).
   const about: MenuItemConstructorOptions = { label: ABOUT_LABEL, click: () => host.about() };
   if (host.mac) {
-    // The items macOS expects of every application.
-    menus.unshift({
-      label: host.name,
-      submenu: [about, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }],
-    });
+    menus.unshift({ label: APP_NAME, submenu: [about, { type: "separator" }, ...applicationItems()] });
     return menus;
   }
   // Elsewhere there is no application menu, and About is the last item of Help.
@@ -62,9 +75,9 @@ export function template(items: EngineMenuItem[], host: MenuHost): MenuItemConst
  * text out of a buffer.  This one holds only what a window of text to be
  * read can do, and each item acts on the window that has the focus.
  */
-export function aboutMenu(name: string): MenuItemConstructorOptions[] {
+export function aboutMenu(): MenuItemConstructorOptions[] {
   return [
-    { label: name, submenu: [{ role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] },
+    { label: APP_NAME, submenu: applicationItems() },
     { label: "Edit", submenu: [{ role: "copy" }, { role: "selectAll" }] },
     { label: "Window", submenu: [{ role: "close" }] },
   ];

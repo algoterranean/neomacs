@@ -155,6 +155,7 @@ async def delete(path: str = "") -> None:
     for buffer in visiting:
         if buffer.modified:
             kept += 1  # the text is all that is left of it: saving writes the file again
+            buffer.disk_stamp = None  # and it is no news that the file has gone
             continue
         for frame in list(ed.frames.values()):
             for view in list(frame.views.values()):

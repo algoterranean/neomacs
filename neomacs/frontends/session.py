@@ -43,6 +43,7 @@ class Session:
         self.batches = 0
         self.clipboard = ""  # stands in for the system clipboard
         self.open_frame_requests = 0
+        self.scale: int | None = None  # the last `ui.scale`, in percent
         self.on_redraw: Callable[[], None] | None = None
         self._reported: dict[int, tuple[int, int, int]] = {}
         self.arrangement = Arrangement()
@@ -133,6 +134,9 @@ class Session:
             return
         if method == "ui.open_frame":
             self.open_frame_requests += 1
+            return
+        if method == "ui.scale":
+            self.scale = int(params[0])
             return
         if method != "redraw":
             return

@@ -22,9 +22,14 @@ export class Rpc {
   private requests = new Map<string, RequestHandler>();
   private notifications = new Map<string, NotificationHandler>();
   private send: (line: string) => void;
+  /** How many lines have been sent and received.  A test waits until this stops changing. */
+  traffic = 0;
 
   constructor(send: (line: string) => void) {
-    this.send = send;
+    this.send = (line) => {
+      this.traffic += 1;
+      send(line);
+    };
   }
 
   call(method: string, ...params: Json[]): Promise<Json> {
@@ -56,6 +61,7 @@ export class Rpc {
   }
 
   handleLine(line: string): void {
+    this.traffic += 1;
     let msg: { id?: number; method?: string; params?: Json[]; result?: Json; error?: object };
     try {
       msg = JSON.parse(line);

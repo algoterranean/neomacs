@@ -475,13 +475,14 @@ def test_an_open_diff_does_not_go_on_comparing(ui: HeadlessUI, repo: Path) -> No
     ui.call("git.diff", "b.txt")
     ui.eval(
         "_n = [0]\n_d = _f.diff\n_real = _d.compute\n"
-        "def _counting():\n    _n[0] += 1\n    _real()\n_d.compute = _counting"
+        "def _counting():\n    _n[0] += 1\n    _real()\n_d.compute = _counting\n"
+        "import neomacs.diff as _dm\n_dm.RECOMPUTE_AFTER = 0.1"  # this engine is the test's own
     )
-    time.sleep(0.8)  # longer than it waits after an edit
+    time.sleep(0.5)  # longer than it waits after an edit, as it was when the marks were made
     assert value(ui, "_n[0]") == 0  # its own marks are not an edit
     ui.type("x")
     wait_for(lambda: value(ui, "_n[0]") == 1, "comparing after an edit")
-    time.sleep(0.8)
+    time.sleep(0.3)  # three times what it waits now
     assert value(ui, "_n[0]") == 1
 
 
@@ -510,6 +511,8 @@ def test_a_frame_that_goes_takes_its_diff_and_leaves_anothers_alone(
     second = value(ui, "ed.buffers.get('b.txt')._listeners and 0")  # the buffer is shared
     assert second == 0
     ui.eval(
+        # The second frame's frontend acknowledges nothing: it is not waited two seconds for.
+        "import neomacs.window as _w\n_w.STALL_SECONDS = 0.05\n"
         "from neomacs import diff as _dm\n_b = ed.buffers.get('b.txt')\n"
         "class _Conn:\n    closed = False\n    def notify(self, *a): pass\n"
         "from neomacs.window import Frame as _Frame\n"

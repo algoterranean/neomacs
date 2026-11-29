@@ -420,6 +420,48 @@ the name and version of Electron.
 - A component that the application ships later (CPython, `uv`, fonts:
   DISTRIBUTION.md section 9) needs its notice added to this window.
 
+### 8.5 The scale of everything
+
+The option `interface_scale` is the size at which a frontend draws
+everything, as a percentage. The default is 100, the least is 50 and the
+most is 300.
+
+- The capability `scale` is claimed at attach by a frontend that can draw at
+  a scale. The Electron frontend claims it. The terminal frontend does not,
+  because the size of its text belongs to the terminal.
+- The engine sends the notification `ui.scale(percent)` to each such
+  frontend when it attaches and whenever the option changes. Every window
+  therefore has the same scale.
+- The renderer passes the number to the main process, which sets the zoom
+  factor of the window's page to a hundredth of it
+  (`webContents.setZoomFactor`). Zooming the page multiplies every length on
+  it by the same factor: the text, the bars, the sidebars, the borders and
+  the spaces between them. Changing the font size instead would leave the
+  lengths that are written in pixels as they were.
+- Lengths in the page's own units do not change, so the renderer's layout
+  code is the same at every scale. The page becomes fewer or more of those
+  units wide, which the renderer handles as it handles a resized window.
+  Views measure a character and a line again, because text is drawn to
+  whole device pixels and the measurements can differ by a fraction.
+- On macOS the window's own buttons are drawn over the left end of the meta
+  bar, and they are the same size at every scale. The renderer therefore
+  also sets the factor as the CSS variable `--nm-scale`, and the room that
+  the bar leaves for the buttons is divided by it. That room is then the
+  same in the window's pixels at every scale: 80 wide, and no shorter than
+  the bar is at 100. Above 100 the bar is taller than the buttons need, and
+  the buttons stay near its top.
+- Three commands change the option by a step and write it to the user's
+  settings file, so that the next start has the same scale. The steps are
+  50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250 and 300.
+
+| Command            | Keys         | Effect                              |
+|--------------------|--------------|-------------------------------------|
+| `view.scale_up`    | `C-=`, `s-=` | The next step larger.               |
+| `view.scale_down`  | `C--`, `s--` | The next step smaller.              |
+| `view.scale_reset` | `C-0`, `s-0` | 100 again.                          |
+
+`C-=` was `expand_selection` before, which keeps `M-<up>`.
+
 ## 9. Resources and security
 
 - **Resource protocol.** The main process registers a private URL scheme.
@@ -635,4 +677,5 @@ All are now in ENGINE.md (draft 13):
 - `input.mouse` carries a click count.
 - `input.drop(paths, view, line, offset)`.
 - `ui.open_frame(options)`, engine to client.
+- `ui.scale(percent)`, engine to client, with the capability `scale` (8.5).
 - The `menu` redraw event.

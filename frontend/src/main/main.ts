@@ -13,6 +13,7 @@ import { Control, type Engine, LineSocket, startEngine } from "./engine.ts";
 import { type EngineMenuItem, install as installMenu } from "./menu.ts";
 import { DEFAULT as DEFAULT_BOUNDS, fit as fitBounds, read as readBounds, write as writeBounds } from "./bounds.ts";
 import { byteRange } from "./range.ts";
+import { zoomFactor } from "./scale.ts";
 import { appIconPath, showAppIcon } from "./appicon.ts";
 import { ABOUT_HOST, aboutResponse, closeAbout, showAbout } from "./about.ts";
 import { runSmoke } from "./smoke.ts";
@@ -337,6 +338,13 @@ ipcMain.on("neomacs:reveal", (event, target: unknown) => {
 
 ipcMain.on("neomacs:open-frame", (event) => {
   if (stateOf(event.sender)) createWindow(null);
+});
+
+// `ui.scale` (FRONTEND 8.5): the page is zoomed, so that everything on it is
+// scaled by the one factor.
+ipcMain.on("neomacs:scale", (event, percent: unknown) => {
+  const factor = zoomFactor(percent);
+  if (stateOf(event.sender) && factor !== null) event.sender.setZoomFactor(factor);
 });
 
 export function whenAttached(state: WindowState): Promise<void> {
