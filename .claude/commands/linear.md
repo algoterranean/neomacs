@@ -5,6 +5,24 @@ argument-hint: <ticket, e.g. ALG-123>
 
 The ticket is: $ARGUMENTS
 
+## One ticket to a session
+
+Before anything else, look at this conversation. If it already holds work on
+another task (an earlier ticket, a long discussion, a summary of earlier
+work), stop. Tell the user in one or two sentences that a ticket costs far
+less in a fresh session, and ask them to run `/clear` and then this command
+again. Go on in this session only if they say to.
+
+The reason is cost. Every turn of a session reads the whole conversation
+again, so the tenth ticket of a session pays for the nine before it at each
+step. Nothing from an earlier ticket is needed for the next one: the ticket,
+the repository and `CLAUDE.md` hold what the work needs.
+
+When a ticket's pull request has been merged, end the report by saying that
+the next task should start with `/clear`.
+
+## The work
+
 Access Linear and look up the given ticket. Then, in a new worktree made from
 main (of this repo), implement the ticket. If it requires multiple stages,
 break it into stages and commit after each one. Otherwise, when you're
@@ -12,6 +30,9 @@ finished and the tests pass, push the branch and cut a PR. Then monitor for
 Greptile comments, and if there are any, address them.
 
 ## Reaching Linear
+
+`.claude/scripts/linear_ticket.py` does this: it prints a ticket, and with
+`--file` saves an image attached to one. Use it, and do not write another.
 
 Use Linear's tools if this session has them. Otherwise use its GraphQL API
 (`https://api.linear.app/graphql`) with the key in `LINEAR_API_KEY`, which is
@@ -46,3 +67,33 @@ on whatever branch it is on with whatever is in it.
 - Leave the worktree in place when the PR is open: review comments are
   addressed in it. Say where it is in the final report. It is removed
   (`git worktree remove`) only once the PR has been merged, or when asked.
+
+## Keeping the session small
+
+What is printed into the conversation is read again at every later turn, so
+print what is needed and no more. None of this is a reason to check less:
+the checks are the same, and only what they print is shorter.
+
+- **Use the scripts that are here** for the steps that every ticket has, and
+  do not write them out again each time:
+  - `.claude/scripts/linear_ticket.py TICKET` looks the ticket up.
+  - `.claude/scripts/watch-pr.sh PR` waits for the checks and for Greptile's
+    review of the last commit, and prints a short account. Run it in the
+    background from the main checkout, once after each push, and do nothing
+    until it reports.
+  - `.claude/scripts/smoke.sh` runs the smoke test and prints the result and
+    the failed checks only.
+- **Bound what a command prints.** Send a long log to a file in the
+  scratchpad and print the lines that matter (`grep`, `tail`, `cut -c1-200`).
+  A passing test run needs its last line, not its dots.
+- **Read the part of a file that is needed**, by line range or by search,
+  and not the whole of a long file to find one function.
+- **Run the tests that the change touches**, as `CLAUDE.md` says, and the
+  smoke test once at the end, when the change reaches the frontend.
+- **Wait in the background.** One background command that ends when there is
+  something to read costs nothing while it waits. Do not poll, and do not
+  report that nothing has happened yet.
+- **Hand a wide search to the `Explore` agent** and keep its answer. Do not
+  spawn an agent for a lookup that one `grep` answers.
+- **Write the report once**, at the end of a stage, and keep it short. The
+  pull request's description holds the detail.
