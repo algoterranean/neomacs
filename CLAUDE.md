@@ -47,7 +47,7 @@ What each region holds is in `doc/WORKSPACE.md` (section 5). In short:
 
 | Name            | Holds                                                        |
 |-----------------|--------------------------------------------------------------|
-| meta bar        | A command palette field; toggles for the sidebars.           |
+| meta bar        | A field that searches everything; toggles for the sidebars.  |
 | project sidebar | The list of projects; click to switch.                       |
 | details sidebar | Split at half height: the file tree above, git status below. |
 | options sidebar | Nothing yet. The region exists and can be shown and hidden.  |

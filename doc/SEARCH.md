@@ -108,4 +108,46 @@ for the view to search for when it opens (an addition; `doc/SETTINGS.md`).
 
 ## 9. What was built
 
-Filled in when it was (see the end of this file).
+Built as above, with these details.
+
+- **Where things are.** `neomacs/apropos.py`: items, sources, matching,
+  order, use. `neomacs/std/apropos.py`: the commands `apropos.search` and
+  `apropos.forget`, and what choosing an item does. Electron: the field in
+  `workbench.ts`, and `settings.ts` for `find`.
+- **The search is about the view that had the keyboard** when it was
+  opened. The prompt takes the keyboard, and it is not the prompt's mode,
+  variables and keys that are wanted.
+- **A mode's own** are the commands and options that the module of the
+  mode's class defines, and the commands that the mode's keymaps run. The
+  modes everything is made from (`fundamental`, `text`, `prog`) own nothing.
+- **The files are asked for again** when the editor says the files have
+  changed, which is when the file tree is read again, and not at each key.
+- **The candidates are found by a task of the prompt's**, as any prompt's
+  are: a key typed while git is still answering starts the search again.
+- **A source that fails** is reported in the messages and passed over. The
+  other kinds are still listed.
+- **An extension adds a kind** with `@apropos.source("kind")` on a function
+  of the editor and the frame that returns items, and nothing else: an item
+  of a kind that `choose` does not know says so when chosen. Teaching
+  `choose` a new kind is not built.
+- **`apropos`**, the older command that lists what matches a regular
+  expression in a buffer, is as it was, on `C-h a`.
+- **Verified:** 12 tests with no engine (how well a text matches, the
+  narrowing characters, what is written as a key, the order, the count and
+  its fading, the file kept and read again, a file that is not ours, the
+  limit, a file that cannot be written, the walk of a directory). 13
+  against a running engine with a frontend attached: every kind found and
+  named, a file visited and then listed as its buffer, git's list and the
+  walk, a command run and a project shown, what was chosen first the next
+  time and kept, help, a key, a setting opening the settings view, what is
+  the buffer's own, the mode's own, nothing found, cancelling, and a
+  frontend with no settings view. In `npm run smoke`: the field opens the
+  search, and a setting found there opens the settings view with it
+  searched for. A picture was saved and looked at.
+- **Not verified:** a project with tens of thousands of files, for speed;
+  the terminal frontend by hand; the look of a long list in a visible
+  window.
+- **Not built:** fuzzy matching (letters in order, not together); searching
+  the text of files; a kind for the lines of the current buffer; showing a
+  kind's icon in the list, which is text; a way for an extension to say
+  what choosing its kind does.

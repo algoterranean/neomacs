@@ -108,6 +108,7 @@ frame whenever it changes, as the regions and the project list are.
 | Direction | Message | Meaning |
 |---|---|---|
 | engine → frontend | `["settings", description]` or `["settings", null]` | The settings view is open, with this in it; or it is closed. |
+| | `description["find"]`: `[name, count]` | Present when the view was opened to show one setting (`doc/SEARCH.md`): the view searches for `name`, once for each new `count`. |
 | frontend → engine | `settings.set(scope, name, value)` | Write a value. Answers when applied; an error says why not. |
 | frontend → engine | `settings.unset(scope, name)` | Remove the value the scope's file gives. |
 

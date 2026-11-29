@@ -1383,7 +1383,36 @@ export async function runSmoke(
       const goto = (await ui()).chrome.prompt;
       press("g", ["control"]);
       await settle();
-      check("workbench.the_palette_field_and_status_items_run_commands", palette === "M-x " && goto === "Go to line: ", { palette, goto });
+      check("workbench.the_search_field_and_status_items_run_commands", palette === "Search: " && goto === "Go to line: ", { palette, goto });
+
+      // The field searches everything (doc/SEARCH.md).  A setting found there opens the
+      // settings view with that setting searched for.
+      await mouseAt((field[0] as number) + (field[2] as number) / 2, (field[1] as number) + (field[3] as number) / 2);
+      await settle();
+      type("=wrap");
+      await settle();
+      let offered = (await ui()).chrome.popup;
+      for (let i = 0; i < 100 && (offered === null || offered[0] !== "wrap"); i++) {
+        await frames(3); // the candidates are found by a task of the prompt's own
+        offered = (await ui()).chrome.popup;
+      }
+      press("Return");
+      await settle();
+      await frames(6);
+      const atSetting = await js<{ open: boolean; search: string | null; rows: number }>(
+        `(() => { const r = document.querySelector('.nm-settings');
+          return { open: !!r && !r.hidden, search: document.querySelector('.nm-settings-search')?.value ?? null, rows: document.querySelectorAll('.nm-settings [data-setting]').length }; })()`,
+      );
+      await shot("14b-search-opens-a-setting");
+      await control.call("engine.call", "settings.close", []);
+      await frames(6);
+      await settle();
+      const closedAgain = await js<boolean>("document.querySelector('.nm-settings').hidden");
+      check(
+        "search.a_setting_found_in_the_field_opens_the_settings_view_at_it",
+        offered !== null && offered[0] === "wrap" && atSetting.open && atSetting.search === "wrap" && closedAgain,
+        { offered: offered?.slice(0, 4), atSetting, closedAgain },
+      );
 
       // -- the file tree, in the upper half of the details sidebar (WORKSPACE 5.4) --
       {

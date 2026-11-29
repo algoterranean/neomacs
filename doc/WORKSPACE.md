@@ -45,7 +45,7 @@ All by the user, 2026-11-27, unless a reason says otherwise.
 | W4 | Modelines stay. The status bar is one strip for the frame and shows frame-wide things. | `CLAUDE.md`: the status bar is not the modeline. |
 | W5 | Editor tabs are per window, as in VS Code. | |
 | W6 | In scope: tabs, git actions with side-by-side diffs, session restore. Out: section 1's non-goals. | |
-| W7 | The meta bar holds a command palette field and toggles for the sidebars. | |
+| W7 | The meta bar holds a field and toggles for the sidebars. The field ran `M-x` at first; since ALG-19 it searches everything (`doc/SEARCH.md`). | |
 | W8 | The options sidebar is built as a region that can be shown and hidden, and is empty. | Its contents are to be decided later. |
 | W9 | One engine holds every project. The kill ring, configuration, extensions and key bindings are shared. | Proposed here. Switching is then instant and nothing has to be handed between processes. |
 | W10 | The user-facing word is "project". In engine code the class is `Workspace`. | `neomacs/project.py` already means a directory's `.neomacs/settings.toml` (ENGINE D31). |
@@ -53,7 +53,7 @@ All by the user, 2026-11-27, unless a reason says otherwise.
 | W12 | Each frame has its own current project. Two Electron windows can show two projects. | |
 | W13 | A project with unsaved buffers cannot be removed until they are saved or killed. | |
 | W14 | A panel docked at the bottom sits under the main area only; the sidebars run the full height beside it. | As VS Code has it by default. |
-| W15 | The centre of the meta bar shows the project's name, as the button that opens the command palette. | |
+| W15 | The centre of the meta bar shows the project's name, as the button that opens the search (`apropos.search`; `M-x` before ALG-19). | |
 
 ## 3. Words
 
@@ -218,8 +218,10 @@ Decided by the user, 2026-11-28.
 - On macOS it is the window's title bar: the native bar is hidden, the
   traffic lights sit inset at its left, and the bar drags the window. On
   other platforms it is a strip under the native frame.
-- Centre: a field showing the project's name. Clicking it, or `s-P`, opens
-  the command palette (`execute_command`, which is the prompt that exists).
+- Centre: a field showing the project's name. Clicking it, or `s-p`, opens
+  the search of everything (`apropos.search`, `doc/SEARCH.md`). `s-P` and
+  `M-x` open the command palette (`execute_command`), which the field
+  opened before ALG-19.
 - Right: a toggle button for each sidebar and for the bottom panel, lit
   when the region is shown.
 
