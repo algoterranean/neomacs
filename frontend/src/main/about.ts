@@ -137,7 +137,7 @@ async function open(options: AboutOptions): Promise<BrowserWindow> {
   // On macOS the one menu is the application's, and while this window is in front it is
   // this window's: the editor's would change the text of the editor behind.  An editor
   // window puts its own back when it has the focus again (main.ts).
-  if (mac) window.on("focus", () => Menu.setApplicationMenu(Menu.buildFromTemplate(aboutMenu(app.name))));
+  if (mac) window.on("focus", () => Menu.setApplicationMenu(Menu.buildFromTemplate(aboutMenu())));
   else window.removeMenu();
   const contents = window.webContents;
   contents.setWindowOpenHandler(() => ({ action: "deny" }));
