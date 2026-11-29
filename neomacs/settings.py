@@ -322,6 +322,9 @@ def describe(frame: Frame) -> dict[str, Any]:
         choices = option.allowed()
         if choices is not None:
             entry["choices"] = [_plain(choice)[1] for choice in choices]
+            if option.choice_info is not None:
+                # Beside each choice: what it is called, and its heading.
+                entry["choices_shown"] = [list(option.choice_info(choice)) for choice in choices]
         if option.minimum is not None:
             entry["minimum"] = option.minimum
         if option.maximum is not None:

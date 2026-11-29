@@ -36,6 +36,7 @@ class Option:
         maximum: float | None = None,
         group: str = "",
         strict: bool = True,
+        choice_info: Callable[[Any], tuple[str, str]] | None = None,
     ) -> None:
         self.name = name
         self.type = type
@@ -50,6 +51,9 @@ class Option:
         # is not, the choices are what is offered and no more: the themes
         # there are, to which another may be added later.
         self.strict = strict
+        # For a choice: (what it is called where it is offered, the heading
+        # it is offered under), where that is more than the value itself.
+        self.choice_info = choice_info
         self.minimum = minimum
         self.maximum = maximum
         self.owner = caller_module()

@@ -88,6 +88,9 @@ class Editor:
         self.safe = False
         # What went wrong loading the user's code, until a frame has been told.
         self.startup_problems: list[str] = []
+        # "dark" or "light": what a frontend last said the system is set to
+        # (doc/THEMES.md T15).  None until one has said.
+        self.system_appearance: str | None = None
         # Unsaved text is kept here while the engine serves (ENGINE 11.1).
         self.journal: Journal | None = None
         self.session: Session | None = None

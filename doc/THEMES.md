@@ -1,7 +1,9 @@
 # Colour themes
 
-Status: designed (ALG-14), not built. Section 13 lists what the user has
-still to decide; the licence question there (T19) holds up stage 4 only.
+Status: stages 1 to 3 are built (ALG-14): the format, the faces, both
+frontends, choosing, and following the system. Section 15 says what was
+built and what was not. Stage 4, the themes ported from Emacs, is not
+started: it waits for the licence question of section 13 (T19).
 
 The ticket: give the editor proper support for colour themes, and port the
 fourteen most used theme packages of Emacs with their variants.
@@ -416,15 +418,18 @@ is taken from the system's appearance.
   prompt.
 - The theme under the highlight is shown at once, in every frame
   (`on_select`, with `submit_selects`). Showing does not touch the option.
-- Return sets the option (or the member of the pair, T15). `C-g` or Escape
-  shows the theme there was before.
+- Return sets the option (or the member of the pair, T15), and writes it to
+  the User settings file as the settings view would, so that the theme
+  chosen is the theme next time. `C-g` or Escape shows the theme there was
+  before, and writes nothing.
 - With an argument (`theme.select NAME`, from the palette field or a key)
   it sets it without asking.
 - The terminal's popup shows eight rows and does not scroll now. It is made
   to keep the highlighted row in view, or the chooser is no use there.
 
-`theme.next` and `theme.previous` go through the same list without a prompt.
-`theme.check` shows the check's report for the theme in use, in a buffer.
+`theme.next` and `theme.previous` go through the same list without a prompt,
+and write nothing: they are for looking. `theme.check` says the check's
+report for the theme in use.
 
 **The settings view.** The three theme options are drop-downs whose entries
 are grouped by family (`<optgroup>`) and say dark or light. A change is
@@ -703,3 +708,70 @@ Stages 1 to 3 are one PR. Stage 4 is three.
 - **Fidelity.** A port is made by reading a package's source, and a mistake
   in it looks like a matter of taste. The pictures, and the mapping written
   once, are what there is against it.
+
+## 15. As built
+
+Stages 1 to 3, as designed, with these differences and additions:
+
+- **A name that no theme has is kept however it was set** (T13 was changed
+  to say so). The option cannot tell a file's value from one set by hand.
+- **`theme.select` writes the choice to the User settings file.** The
+  design had it set the option only, which a restart forgot. If the file
+  cannot be written (it is open with unsaved changes, or does not parse)
+  the theme is still shown, and the message says why it was not kept.
+- **The chooser opens on the theme in use**, so opening it changes nothing.
+- **A theme that cannot be read is in the chooser**, marked "cannot be
+  read". Moving to it shows nothing new, and Return says what is wrong.
+- **What is still an opacity in the stylesheet is a state**: a button that
+  cannot be pressed, a tab being dragged, the toggles of the meta bar that
+  are off, the modeline of a window without the keyboard, and four or five
+  texts at 85%. Text that was muted by an opacity is in `dim`,
+  `sidebar-heading`, `popup-note` or `prompt` now.
+- **A row that is selected by the pointer in the file tree is in `hover`**,
+  and `list-selected` is for the row the keyboard is on and for the current
+  project.
+- **The terminal frontend's popup scrolls** to keep the highlighted row in
+  view, and shows a candidate's annotation in `popup-note`.
+- **Working out `dark` takes 1.2 ms** the first time and listing the themes
+  0.4 ms (macOS arm64, 2026-11-29), so nothing was done about start-up.
+
+Verified:
+
+- `tests/test_theme_format.py` (30): the format on its own, each error
+  with its message, the repair of T7, the check, the dotted captures.
+- `tests/test_theme_files.py`: every shipped theme whole, readable and
+  licensed; `dark` and `light` face by face against what they were.
+- `tests/test_themes.py` (13): the chooser's preview, cancelling, keeping;
+  the pair and `ui.appearance`; a person's file found, chosen, saved with a
+  change, saved with a mistake, put right; a name from `settings.toml` that
+  `init.py` defines, and one that nothing defines.
+- `tests/test_ext_loading.py`: an extension's themes chosen before it is
+  loaded, gone when it is disabled, back when it is enabled.
+- `tests/test_frontends.py`: the terminal's colour depth, the nearest of
+  256, the selection, a diff's row and its mark, and in a pseudo-terminal
+  the 256-colour output and the popup's face.
+- `npm test` (54) and `npm run smoke`, with two checks under `themes.`:
+  the chooser open over the sample of 10.3, each theme checked on six
+  surfaces against what the engine says of it as the highlight moves, with
+  no element rebuilt, Escape going back; and the pair following
+  `nativeTheme`. Pictures of the sample in `dark` and `light`, and of the
+  workbench, the git panel, the tabs and the settings view after the
+  stylesheet lost its own colours, were saved and looked at.
+
+Not done, and not verified:
+
+- **Stage 4.** No theme from Emacs is in. Sections 8 and 9 are the plan
+  for them, and the tests of `test_theme_files.py` run over whatever is in
+  the directory.
+- **The Markdown heading as `@heading`** is tested by
+  `tests/test_tree_languages.py`, which is skipped where the grammar is not
+  built, and it was not built here.
+- **The settings view's grouped drop-down** is tested as a function
+  (`choiceGroups`); the system's own list was not clicked in the smoke test.
+- **The terminal frontend by eye.** Its escape sequences are tested; no
+  picture of it under a theme was taken.
+- **`theme.check` says its report as a message**, which a long report
+  overflows. The tool at a shell prints all of it.
+- **Preview speed with many themes and frames** (section 14) was not
+  measured: there are two themes.
+- **By eye in a visible window**, by a person: not done here.

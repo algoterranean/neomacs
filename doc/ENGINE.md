@@ -190,6 +190,7 @@ timestamp, to a file for debugging.
 | `input.drop(paths, win, line, offset)` | notification | Files were dropped on a view. Handled by the `drop` command. |
 | `input.focus(gained)` | notification | Focus change. |
 | `input.interrupt()` | notification | Out-of-band cancel, handled on the reader thread. |
+| `ui.appearance(which)` | notification | The system the frontend is on is set to `"dark"` or `"light"`. Sent after attaching and when it changes, for a theme that follows the system (`doc/THEMES.md` T15). A frontend that cannot tell sends nothing. |
 
 ### 4.3 Engine to client: redraw
 

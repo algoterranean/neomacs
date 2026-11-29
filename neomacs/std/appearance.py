@@ -2,20 +2,26 @@
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 from neomacs.commands import command
-from neomacs.completion import Candidate, FunctionCompleter, rank
+from neomacs.completion import Candidate
 from neomacs.display import faces, themes
 from neomacs.editor import Editor, ed
-from neomacs.errors import NeomacsError
-from neomacs.hooks import ui_attached
+from neomacs.errors import NeomacsError, NoFrame
+from neomacs.hooks import system_appearance_changed, ui_attached
+from neomacs.minibuffer import Minibuffer
 from neomacs.options import Option
 from neomacs.text.buffer import Buffer, after_save
 
 
 def wanted() -> str:
-    """The theme the options ask for."""
+    """The theme the options ask for: one of the pair, where the theme
+    follows the system and a frontend has said what the system is set to."""
+    system = ed.system_appearance
+    if ed.options.theme_follows_system and system is not None:
+        return str(ed.options.theme_light if system == "light" else ed.options.theme_dark)
     return str(ed.options.theme)
 
 
@@ -37,22 +43,63 @@ def _show() -> None:
 def _apply(value: Any, buffer: Any) -> None:
     if buffer is not None:
         return
-    if not themes.exists(value) and ed.frames:
+    if isinstance(value, str) and not themes.exists(value) and ed.frames:
         ed.message(f"There is no theme called {value}", kind="warning")
     _show()
 
+
+def _choice(name: Any) -> tuple[str, str]:
+    """What a theme is called where it is offered, and the heading it is under."""
+    try:
+        item = themes.info(str(name))
+    except themes.ThemeError:
+        return str(name), ""
+    return f"{item.name} ({item.appearance})", item.family
+
+
+_ABOUT = " Your own go in the `themes` directory of the configuration directory, as TOML files."
 
 theme = Option(
     "theme",
     str,
     faces.DEFAULT_THEME,
-    "The theme: what colours everything has. Your own go in the `themes` directory"
-    " of the configuration directory, as TOML files.",
+    "The theme: what colours everything has." + _ABOUT,
     choices=themes.names,
     strict=False,
+    choice_info=_choice,
     group="Appearance",
 )
 theme.on_change.add(_apply)
+
+follows = Option(
+    "theme_follows_system",
+    bool,
+    False,
+    "Use one theme while the system is set to dark and another while it is set to light:"
+    " `theme_dark` and `theme_light`. In a terminal, which cannot tell, `theme` is used.",
+    group="Appearance",
+)
+
+
+def _follows_changed(value: Any, buffer: Any) -> None:
+    if buffer is None:
+        _show()
+
+
+follows.on_change.add(_follows_changed)
+
+for _which in ("dark", "light"):
+    _one = Option(
+        f"theme_{_which}",
+        str,
+        _which,
+        f"The theme while the system is set to {_which}, where the theme follows the system.",
+        choices=themes.names,
+        strict=False,
+        choice_info=_choice,
+        group="Appearance",
+    )
+    _one.on_change.add(_apply)
 
 
 def _current() -> Editor | None:
@@ -67,6 +114,13 @@ def _themes_changed() -> None:
 
 
 themes.changed.add(_themes_changed)
+
+
+def _system_changed(which: str) -> None:
+    _show()
+
+
+system_appearance_changed.add(_system_changed)
 
 
 def _saved(buffer: Buffer) -> None:
@@ -101,17 +155,138 @@ def _tell_of_a_missing_theme(frame: Any) -> None:
 ui_attached.add(_tell_of_a_missing_theme)
 
 
+# -- choosing (THEMES 7) -------------------------------------------------------------------
+
+
+def _option_chosen() -> str:
+    """The option that choosing a theme sets: `theme`, or the one of the pair in force."""
+    system = ed.system_appearance
+    if ed.options.theme_follows_system and system is not None:
+        return f"theme_{system}"
+    return "theme"
+
+
+def _choose(name: str, *, keep: bool) -> None:
+    """Make NAME the theme.  With KEEP, write it to the settings file as the
+    settings view would, so that it is the theme the next time too."""
+    try:
+        themes.resolve(name)
+    except themes.ThemeError as exc:
+        raise NeomacsError(str(exc)) from None  # there is none, or what is wrong with it
+    option = _option_chosen()
+    frame = ed.frame
+    why = ""
+    if keep and frame is not None:
+        from neomacs import settings
+
+        try:
+            settings.set_value(frame, settings.USER, option, name)
+        except settings.SettingsError as exc:
+            why = f" (for now: {exc})"
+    setattr(ed.options, option, name)  # also where code had set it after the file
+    ed.message(f"Theme: {name}{why}")
+
+
+class _Themes:
+    """The themes that can be chosen, in the order they are offered: by
+    family.  What is typed narrows by name, family, and dark or light."""
+
+    async def candidates(self, text: str, pos: int) -> list[Candidate]:
+        words = text.casefold().split()
+        found: list[Candidate] = []
+        for item in themes.listed():
+            about = f"{item.family} · {item.appearance}"
+            if item.error:
+                about += " · cannot be read"
+            if all(word in f"{item.name} {about}".casefold() for word in words):
+                found.append(Candidate(item.name, about))
+        # One whose name is what was typed is first, whatever its family.
+        found.sort(key=lambda candidate: candidate.text.casefold() != text.casefold())
+        return found
+
+
 @command(name="theme.select")
-async def select_theme() -> None:
-    """Choose a theme.  Every window changes at once."""
-    names = [Candidate(name) for name in themes.names()]
-    name = await ed.minibuffer.read(
-        "Theme: ", completer=FunctionCompleter(lambda text: rank(names, text)), history="themes"
-    )
-    if not themes.exists(name):
-        raise NeomacsError(f"There is no theme called {name}")
-    ed.options.theme = name
-    ed.message(f"Theme: {name}")
+async def select_theme(name: str = "") -> None:
+    """Choose a theme.  Every window changes at once.
+
+    Each theme is shown as the highlight moves over it; Return keeps it, and
+    C-g goes back to the one before.  Typing narrows the list by name, by
+    family, and by `dark` or `light`.  With an argument, that theme is
+    chosen without asking."""
+    if name:
+        _choose(name, keep=True)
+        return
+    frame = ed.frame
+    if frame is None:
+        raise NoFrame("nothing is attached to ask")
+    before = ed.faces.theme
+    box = Minibuffer(frame, "Theme: ", completer=_Themes(), history="themes", submit_selects=True)
+    box.max_candidates = None  # every theme can be walked to, however many there are
+    opened = False
+
+    def show(candidate: Candidate | None) -> None:
+        nonlocal opened
+        if not opened:
+            # The list opens on the theme in use, and so changes nothing.
+            opened = True
+            for index, other in enumerate(box.candidates):
+                if other.text == before:
+                    box.selected = index
+                    frame.popup_changed()
+                    return
+        if candidate is None or candidate.text == ed.faces.theme:
+            return
+        try:
+            ed.faces.load_theme(candidate.text)
+        except KeyError, themes.ThemeError:
+            pass  # one that cannot be read is listed, and looks like nothing
+
+    def back() -> None:
+        if ed.faces.theme != before and themes.exists(before):
+            ed.faces.load_theme(before)
+        _show()
+
+    box.on_select.add(show)
+    frame.prompt(box)
+    box.refresh_candidates()
+    answer = box.answer()
+    try:
+        typed = str(await ed.dispatcher.wait(answer))
+    except BaseException:
+        back()  # cancelled, or stopped any other way: as it was
+        raise
+    finally:
+        with contextlib.suppress(Exception):
+            box.close()
+        if answer.done() and not answer.cancelled():
+            answer.exception()  # seen: nothing is left to warn about
+    chosen = box.chosen.text if box.chosen is not None else typed
+    try:
+        _choose(chosen, keep=True)
+    except NeomacsError:
+        back()
+        raise
+
+
+def _step(delta: int) -> None:
+    names = themes.names()
+    if not names:
+        return
+    at = names.index(ed.faces.theme) if ed.faces.theme in names else -delta
+    _choose(names[(at + delta) % len(names)], keep=False)
+
+
+@command(name="theme.next")
+def next_theme() -> None:
+    """Show the next theme, in the order `theme.select` lists them.  It is
+    not written to the settings: `theme.select` keeps one."""
+    _step(1)
+
+
+@command(name="theme.previous")
+def previous_theme() -> None:
+    """Show the theme before this one, in the order `theme.select` lists them."""
+    _step(-1)
 
 
 @command(name="theme.check")

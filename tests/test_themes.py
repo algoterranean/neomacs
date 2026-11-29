@@ -251,3 +251,141 @@ def test_a_theme_named_in_the_settings_and_defined_by_init_is_shown(tmp_path: Pa
         assert ui.message == "There is no theme called never"  # said to whoever attaches
         assert value(ui.client, "ed.faces.theme") == "dark"
         ui.client.notify("ui.detach")
+
+
+# -- choosing (doc/THEMES.md 7) ------------------------------------------------------------
+
+
+@pytest.fixture
+def own(tmp_path: Path) -> Iterator[HeadlessUI]:
+    """An engine of its own, with three themes of a family in the user's
+    directory, and its settings file where the test can read it."""
+    config = tmp_path / "config"
+    (config / "themes").mkdir(parents=True)
+    for name, appearance, bg, fg in (
+        ("isle-night", "dark", "#101820", "#e0e8f0"),
+        ("isle-day", "light", "#f8f4ec", "#20242c"),
+        ("isle-dusk", "dark", "#2a2030", "#eadcf0"),
+    ):
+        (config / "themes" / f"{name}.toml").write_text(
+            f'[theme]\nfamily = "Isle"\nappearance = "{appearance}"\n'
+            f'[palette]\nbg = "{bg}"\nfg = "{fg}"\n'
+        )
+    (config / "themes" / "broken.toml").write_text("[theme\n")
+    env = {"NEOMACS_CONFIG_DIR": str(config), "NEOMACS_META_DIR": str(tmp_path / "meta")}
+    with running_engine(env=env) as path, HeadlessUI(path, rows=16, cols=70) as ui:
+        ui.settings_file = tmp_path / "meta" / "settings.toml"  # type: ignore[attr-defined]
+        yield ui
+        ui.client.notify("ui.detach")
+
+
+def ground(ui: HeadlessUI) -> str:
+    return str(ui.model.faces[0]["bg"])
+
+
+def test_each_theme_is_shown_as_the_highlight_moves_and_cancelling_goes_back(
+    own: HeadlessUI,
+) -> None:
+    ui = own
+    assert ground(ui) == "#1e1e1e"
+    ui.keys("M-x")
+    ui.type("theme.select")
+    ui.keys("<return>")
+    # By family, a family's dark ones first; each says its family and which it is.
+    assert ui.candidates() == ["broken", "isle-dusk", "isle-night", "isle-day", "dark", "light"]
+    notes = {item[0]: item[1] for item in ui.model.popup["items"]}  # type: ignore[index]
+    assert notes["isle-day"] == "Isle · light" and notes["dark"] == "Neomacs · dark"
+    assert notes["broken"].endswith("cannot be read")
+    # The list opens on the theme in use, and nothing has changed.
+    assert ui.model.popup["selected"] == 4 and ground(ui) == "#1e1e1e"  # type: ignore[index]
+    ui.keys("<down>")
+    assert ground(ui) == "#ffffff"  # light, shown at once
+    assert value(ui.client, "(ed.options.theme, ed.faces.theme)") == ("dark", "light")
+    ui.keys("<up>", "<up>")
+    assert ground(ui) == "#f8f4ec"  # isle-day
+    # Typing narrows: by family, and by dark or light.
+    ui.type("isle dark")
+    assert ui.candidates() == ["isle-dusk", "isle-night"] and ground(ui) == "#2a2030"
+    ui.keys("<down>")
+    assert ground(ui) == "#101820"
+    ui.keys("C-g")
+    assert ground(ui) == "#1e1e1e"  # cancelled: as it was
+    assert value(ui.client, "(ed.options.theme, ed.faces.theme)") == ("dark", "dark")
+    assert not ui.settings_file.exists() or "isle" not in ui.settings_file.read_text()  # type: ignore[attr-defined]
+
+
+def test_return_keeps_the_theme_and_writes_it_to_the_settings(own: HeadlessUI) -> None:
+    ui = own
+    ui.keys("M-x")
+    ui.type("theme.select")
+    ui.keys("<return>")
+    ui.type("dusk")
+    ui.keys("<return>")
+    assert ui.message == "Theme: isle-dusk" and ground(ui) == "#2a2030"
+    assert value(ui.client, "(ed.options.theme, ed.faces.theme)") == ("isle-dusk", "isle-dusk")
+    assert 'theme = "isle-dusk"' in ui.settings_file.read_text()  # type: ignore[attr-defined]
+    # One that cannot be read is listed, shows as nothing, and is not taken.
+    ui.keys("M-x")
+    ui.type("theme.select")
+    ui.keys("<return>")
+    ui.type("broken")
+    assert ground(ui) == "#2a2030"
+    ui.keys("<return>")
+    assert "broken.toml" in ui.message and ground(ui) == "#2a2030"
+    assert value(ui.client, "ed.options.theme") == "isle-dusk"
+    # With an argument it asks nothing; and the next and the one before, in the same order.
+    ui.call("theme.select", "isle-day")
+    assert ground(ui) == "#f8f4ec"
+    ui.call("theme.next")
+    assert (ui.message, ground(ui)) == ("Theme: dark", "#1e1e1e")
+    ui.call("theme.previous")
+    ui.call("theme.previous")
+    assert (ui.message, ground(ui)) == ("Theme: isle-night", "#101820")
+    assert 'theme = "isle-day"' in ui.settings_file.read_text()  # type: ignore[attr-defined]
+    ui.call("theme.select", "nowhere")
+    assert ui.message == "There is no theme called nowhere"
+
+
+def test_a_pair_of_themes_follows_the_system(own: HeadlessUI, tmp_path: Path) -> None:
+    ui = own
+    ui.eval("ed.options.theme_dark = 'isle-night'; ed.options.theme_light = 'isle-day'")
+    ui.eval("ed.options.theme_follows_system = True")
+    # No frontend has said what the system is set to: `theme` is used.
+    assert ground(ui) == "#1e1e1e"
+    ui.client.notify("ui.appearance", "light")
+    ui.idle()
+    assert ground(ui) == "#f8f4ec"
+    ui.client.notify("ui.appearance", "dark")
+    ui.idle()
+    assert ground(ui) == "#101820"
+    ui.client.notify("ui.appearance", "sepia")  # neither: nothing happens
+    ui.idle()
+    assert ground(ui) == "#101820"
+    # Choosing one while following sets the one of the pair that is in force.
+    ui.call("theme.select", "isle-dusk")
+    assert ground(ui) == "#2a2030"
+    assert value(ui.client, "(ed.options.theme, ed.options.theme_dark, ed.options.theme_light)") == (
+        "dark", "isle-dusk", "isle-day",
+    )  # fmt: skip
+    assert 'theme_dark = "isle-dusk"' in ui.settings_file.read_text()  # type: ignore[attr-defined]
+    ui.client.notify("ui.appearance", "light")
+    ui.idle()
+    assert ground(ui) == "#f8f4ec"
+    ui.eval("ed.options.theme_follows_system = False")
+    assert ground(ui) == "#1e1e1e"
+
+
+def test_the_settings_view_is_told_each_themes_family_and_which_it_is(own: HeadlessUI) -> None:
+    described = value(
+        own.client,
+        f"[e for e in __import__('neomacs.settings').settings.describe(ed.frames[{own.frame_id}])"
+        "['settings'] if e['name'] in ('theme', 'theme_dark', 'theme_follows_system')]",
+    )
+    by_name = {entry["name"]: entry for entry in described}
+    theme = by_name["theme"]
+    assert theme["kind"] == "choice" and theme["group"] == "Appearance"
+    shown = dict(zip(theme["choices"], theme["choices_shown"], strict=True))
+    assert shown["isle-day"] == ["isle-day (light)", "Isle"]
+    assert shown["dark"] == ["dark (dark)", "Neomacs"]
+    assert by_name["theme_dark"]["choices"] == theme["choices"]
+    assert by_name["theme_follows_system"]["kind"] == "boolean"

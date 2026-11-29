@@ -484,6 +484,18 @@ function dropElements(): void {
   blobUrls.clear();
 }
 
+// Whether the system is set to dark or to light (doc/THEMES.md T15): said to
+// the engine once attached and whenever it changes, for a theme that follows
+// it.  The media query is the system's setting, whatever `color-scheme` the
+// page itself has been given by the theme.
+const systemIsDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+function tellAppearance(): void {
+  if (attachedFrame !== null) rpc.notify("ui.appearance", systemIsDark.matches ? "dark" : "light");
+}
+
+systemIsDark.addEventListener("change", tellAppearance);
+
 async function attach(state: ConnectState): Promise<void> {
   rpc.abandon("reconnected");
   dropElements();
@@ -495,6 +507,7 @@ async function attach(state: ConnectState): Promise<void> {
     // The page was reloaded but the connection, and so the frame, survived.
     attachedFrame = state.frame;
     await rpc.call("ui.resync");
+    tellAppearance();
     return;
   }
   // "panels": this frontend draws window splits and panels (ENGINE 8.5).
@@ -518,6 +531,7 @@ async function attach(state: ConnectState): Promise<void> {
   const info = reply as { frame: number; token: string };
   attachedFrame = info.frame;
   host.attached(info.frame, info.token);
+  tellAppearance();
 }
 
 host.onLine((line) => rpc.handleLine(line));

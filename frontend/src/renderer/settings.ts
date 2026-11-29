@@ -21,6 +21,8 @@ export interface SettingEntry {
   /** What each scope's file gives it, where it gives it anything. */
   values: Record<string, SettingValue>;
   choices?: SettingValue[];
+  /** Beside each choice, where it has more to say than its value: [what it is called, its heading]. */
+  choices_shown?: [string, string][];
   minimum?: number;
   maximum?: number;
   /** What code (init.py) set, where that is not what the User file says. */
@@ -97,6 +99,32 @@ export function notes(entry: SettingEntry, scope: string, scopes: Record<string,
 
 export function display(value: SettingValue): string {
   return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+/** One heading of a drop-down, with the choices under it. */
+export interface ChoiceGroup {
+  /** "" for choices under no heading. */
+  heading: string;
+  items: { value: SettingValue; label: string }[];
+}
+
+/** The choices of ENTRY as a drop-down lists them: under their headings, in
+ *  the order the engine gave, each heading where its first choice was.  What
+ *  the file says may not be a choice any more: it is still listed, last. */
+export function choiceGroups(entry: SettingEntry, value: SettingValue): ChoiceGroup[] {
+  const groups: ChoiceGroup[] = [];
+  const under = (heading: string): ChoiceGroup => {
+    let group = groups.find((g) => g.heading === heading);
+    if (!group) groups.push((group = { heading, items: [] }));
+    return group;
+  };
+  const choices = entry.choices ?? [];
+  choices.forEach((choice, index) => {
+    const [label, heading] = entry.choices_shown?.[index] ?? [display(choice), ""];
+    under(heading).items.push({ value: choice, label });
+  });
+  if (!choices.some((choice) => choice === value)) under("").items.push({ value, label: display(value) });
+  return groups;
 }
 
 // -- the view ----------------------------------------------------------------------------------
@@ -353,13 +381,19 @@ export class SettingsView {
       const select = el("select", "nm-setting-select");
       select.dataset["focus"] = entry.name;
       select.setAttribute("aria-labelledby", labelledBy);
-      const choices = entry.choices ?? [];
-      // What the file says may not be a choice any more: it is still what is shown.
-      for (const choice of choices.some((c) => c === value) ? choices : [...choices, value]) {
-        const option = el("option", "", display(choice));
-        option.value = JSON.stringify(choice);
-        option.selected = choice === value;
-        select.append(option);
+      for (const group of choiceGroups(entry, value)) {
+        // (Themes are listed by family: doc/THEMES.md 7.)
+        const parent = group.heading ? el("optgroup", "") : select;
+        if (parent instanceof HTMLOptGroupElement) {
+          parent.label = group.heading;
+          select.append(parent);
+        }
+        for (const item of group.items) {
+          const option = el("option", "", item.label);
+          option.value = JSON.stringify(item.value);
+          option.selected = item.value === value;
+          parent.append(option);
+        }
       }
       select.addEventListener("change", () => commit(JSON.parse(select.value) as SettingValue));
       return select;
