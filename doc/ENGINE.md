@@ -174,6 +174,7 @@ timestamp, to a file for debugging.
 | `engine.api_info()` | request | Protocol version and the list of methods, generated from the Python signatures and docstrings. |
 | `engine.eval(source, mode="auto")` | request | Evaluate Python in the scratch module; returns `repr` or an error. Used by scripts and tests. |
 | `engine.call(command, args)` | request | Run a named command. |
+| `engine.about()` | request | The name, version, commit and copyright line of Neomacs, and `notices`: the licences of everything that the Python package contains, each with a title and a text. A frontend shows them in its About window (FRONTEND.md section 8.5). |
 | `engine.exit()` | notification | Ask the engine to exit. Sent by the app when it quits (DISTRIBUTION.md section 7). |
 | `engine.idle(timeout)` | request | Returns once all input has been handled and every responsive frame is up to date. For tests and scripts. |
 | `ui.attach(options)` | request | Carries the frontend's protocol version and capabilities, which must be compatible (STABILITY.md section 5). Create a frame for this connection and start receiving `redraw` for it. Options name the UI's capabilities, e.g. `{"rich_text": true, "images": true}`. Returns the frame id and a reattach token. With `{"frame": id, "token": ...}` it reattaches to an existing frame instead (4.6). |
