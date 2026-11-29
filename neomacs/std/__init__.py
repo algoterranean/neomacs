@@ -6,6 +6,7 @@ Everything here is written against the public API, as an extension would be.
 from neomacs.keymap import global_map
 from neomacs.std import (
     appearance,
+    apropos,
     cursors,
     editing,
     evaluation,
@@ -32,6 +33,7 @@ from neomacs.std import (
 )
 
 __all__ = [
+    "apropos",
     "appearance",
     "cursors",
     "editing",
@@ -123,6 +125,7 @@ _BINDINGS = {
     "C-c p p": "project.switch", "C-c p a": "project.add",
     "C-c p n": "project.next", "C-c p b": "project.previous",
     "s-b": "view.toggle_details_sidebar", "s-,": "settings.open", "s-P": "execute_command",
+    "s-p": "apropos.search",
     "s-E": "view.focus_files",
     # git
     "C-c g s": "git.stage", "C-c g u": "git.unstage", "C-c g c": "git.commit",

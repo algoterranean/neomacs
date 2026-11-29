@@ -41,6 +41,9 @@ export interface SettingsDescription {
   scopes: Record<string, SettingsScope>;
   groups: string[];
   settings: SettingEntry[];
+  /** A setting to search for, and a count that tells one asking from the
+   * next: "search everything" opened the view to show it (doc/SEARCH.md 7). */
+  find?: [name: string, asked: number];
 }
 
 export interface SettingsHost {
@@ -58,6 +61,12 @@ export interface SettingsHost {
 /** The settings a scope's tab lists: a project's tab has only what a project may set. */
 export function inScope(entries: SettingEntry[], scope: string): SettingEntry[] {
   return scope === "project" ? entries.filter((entry) => entry.project) : entries;
+}
+
+/** The tab on which the setting NAME can be seen: SCOPE if it is there,
+ * and User if it is not (a setting that a project cannot set). */
+export function scopeShowing(entries: SettingEntry[], scope: string, name: string): string {
+  return inScope(entries, scope).some((entry) => entry.name === name) ? scope : "user";
 }
 
 /** The entries a search finds: every word in the name, title, group or
@@ -140,6 +149,8 @@ export class SettingsView {
   readonly root: HTMLDivElement;
   private host: SettingsHost;
   private searchField: HTMLInputElement;
+  // The count of the last setting that was asked for by name, and found.
+  private found = 0;
   private count: HTMLSpanElement;
   private tabs: HTMLDivElement;
   private notice: HTMLDivElement;
@@ -203,9 +214,16 @@ export class SettingsView {
       return;
     }
     if (!(this.scope in description.scopes)) this.scope = "user";
+    // A setting was asked for by name: it is searched for, once for each asking.
+    const find = description.find ?? null;
+    const asked = find !== null && find[1] !== this.found;
+    if (find !== null) this.found = find[1];
+    // A setting that this tab does not have (one that a project cannot set,
+    // with the Project tab chosen) is shown where it is: under User.
+    if (asked && find !== null) this.scope = scopeShowing(description.settings, this.scope, find[0]);
     this.draw(false);
-    if (!was) {
-      this.searchField.value = "";
+    if (!was || asked) {
+      this.searchField.value = asked && find !== null ? find[0] : "";
       this.draw(true);
       this.searchField.focus({ preventScroll: true });
     }

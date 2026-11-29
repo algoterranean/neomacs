@@ -135,6 +135,8 @@ def open_settings() -> None:
     if not frame.draws_workbench:
         open_settings_file()
         return
+    if not frame.settings_open:
+        frame.settings_find = None  # opened to browse: nothing is searched for
     frame.settings_open = True
     ed.update_frames()
 
@@ -143,6 +145,7 @@ def open_settings() -> None:
 def close_settings() -> None:
     """Put the settings view away."""
     ed.frame.settings_open = False
+    ed.frame.settings_find = None
     ed.update_frames()
 
 

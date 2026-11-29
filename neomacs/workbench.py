@@ -246,6 +246,9 @@ def sync(frame: Frame, body: list[Any]) -> None:
         from neomacs import settings
 
         described = settings.describe(frame)
+        if frame.settings_find is not None:
+            # A setting the view is to search for (doc/SEARCH.md 7).
+            described["find"] = [frame.settings_find, frame.settings_finds]
     if described != frame.sent_workbench.get("settings"):
         body.append(["settings", described])
         frame.sent_workbench["settings"] = described

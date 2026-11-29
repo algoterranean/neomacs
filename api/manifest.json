@@ -2,6 +2,34 @@
  "format": 1,
  "names": [
   {
+   "name": "neomacs.apropos.Item",
+   "kind": "class",
+   "signature": "(kind: 'str', key: 'str', text: 'str', note: 'str' = '', data: 'Any' = None, same: 'str' = '', also: 'str' = '') -> None",
+   "tier": "provisional",
+   "since": "0.1"
+  },
+  {
+   "name": "neomacs.apropos.Usage",
+   "kind": "class",
+   "signature": "(file: 'Path | None' = None, clock: 'Callable[[], float]' = <built-in function time>) -> 'None'",
+   "tier": "provisional",
+   "since": "0.1"
+  },
+  {
+   "name": "neomacs.apropos.search",
+   "kind": "function",
+   "signature": "(editor: 'Editor', frame: 'Frame', query: 'str', limit: 'int' = 50, *, view: 'Any' = None) -> 'list[Item]'",
+   "tier": "provisional",
+   "since": "0.1"
+  },
+  {
+   "name": "neomacs.apropos.source",
+   "kind": "function",
+   "signature": "(kind: 'str') -> 'Callable[[Source], Source]'",
+   "tier": "provisional",
+   "since": "0.1"
+  },
+  {
    "name": "neomacs.clipboard.Entry",
    "kind": "class",
    "signature": "(pieces: 'list[str]', source: 'str' = 'kill', time: 'float' = <factory>) -> None",

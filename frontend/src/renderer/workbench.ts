@@ -129,14 +129,15 @@ export class Workbench {
   constructor(root: HTMLElement, main: HTMLElement, messages: HTMLElement, host: WorkbenchHost) {
     this.host = host;
 
-    // -- meta bar: a command palette field, and a toggle for each region --
+    // -- meta bar: the field that searches everything (doc/SEARCH.md), and a toggle for each region --
     this.metaBar = el("div", "nm-meta-bar", "Meta bar");
     this.metaBar.setAttribute("role", "toolbar");
     this.metaBar.classList.toggle("nm-own-title-bar", host.ownTitleBar);
     this.centre = el("button", "nm-meta-centre");
     this.centre.type = "button";
-    this.centre.title = "Run a command";
-    this.centre.addEventListener("click", () => host.command("execute_command"));
+    this.centre.title = "Search everything: projects, files, buffers, commands, settings, help and keys";
+    this.centre.setAttribute("aria-label", "Search everything");
+    this.centre.addEventListener("click", () => host.command("apropos.search"));
     const toggles = el("div", "nm-meta-toggles");
     for (const [region, icon, title, command] of TOGGLES) {
       const button = el("button", "nm-meta-toggle", title);
