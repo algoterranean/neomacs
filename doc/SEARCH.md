@@ -31,7 +31,7 @@ were used recently or often come first.
 | S5 | A first character narrows the search to one kind (section 4). Help and key bindings are found only so, or by a query that can only mean them. | Every command has help and most have a key: listed three times each, nothing else would be seen. |
 | S6 | Order: an exact match; then what has been used, by how much and how lately; then how well the text matches; then the kind; then the shorter text. | The ticket: used results are higher. An exact match is what was typed, and outranks habit. |
 | S7 | Use is counted for each item, and decays: a use is worth half after 14 days. Kept in `apropos.json` in the data directory, at most 2,000 items. | "Recently or most often" is one number so, and an old habit fades. |
-| S8 | A thing is listed once. A file that a buffer is visiting is listed as the buffer. A command of the buffer's mode is listed as that mode's, not as a command also. An option with a value of the buffer's own is listed as local, not as a setting also. | Fewer lines to read for the same things. |
+| S8 | A thing is listed once, as the kind nearest the buffer among the kinds that were asked for: a visited file as its buffer; a command as the mode's before a command; an option as local, then the mode's, then a setting. A kind that was not asked for hides nothing: `=` lists a mode's option as a setting. Use is counted against the thing, whichever kind listed it. | Fewer lines to read for the same things, and nothing lost by narrowing. |
 
 ## 3. The kinds
 
@@ -127,9 +127,17 @@ Built as above, with these details.
 - **A source that fails** is reported in the messages and passed over. The
   other kinds are still listed.
 - **An extension adds a kind** with `@apropos.source("kind")` on a function
-  of the editor and the frame that returns items, and nothing else: an item
-  of a kind that `choose` does not know says so when chosen. Teaching
+  of the editor and the frame that returns items. Its kind is searched with
+  the general ones, and its source goes when the extension is disabled. An
+  item of a kind that `choose` does not know says so when chosen: teaching
   `choose` a new kind is not built.
+- **The key beside a command is one that runs it here.** A sequence that a
+  nearer keymap gives to another command is not shown for this one: in a
+  program's buffer Return is `newline_and_indent`'s, not `newline`'s.
+- **A search opened from a search's prompt** is about what the first is
+  about. Each prompt keeps the view it is about.
+- **A setting that the chosen tab of the settings view does not have** (one
+  a project cannot set, with Project chosen) is shown under User.
 - **`apropos`**, the older command that lists what matches a regular
   expression in a buffer, is as it was, on `C-h a`.
 - **Verified:** 12 tests with no engine (how well a text matches, the

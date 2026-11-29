@@ -4,7 +4,7 @@
   {
    "name": "neomacs.apropos.Item",
    "kind": "class",
-   "signature": "(kind: 'str', key: 'str', text: 'str', note: 'str' = '', data: 'Any' = None) -> None",
+   "signature": "(kind: 'str', key: 'str', text: 'str', note: 'str' = '', data: 'Any' = None, same: 'str' = '') -> None",
    "tier": "provisional",
    "since": "0.1"
   },
@@ -18,7 +18,7 @@
   {
    "name": "neomacs.apropos.search",
    "kind": "function",
-   "signature": "(editor: 'Editor', frame: 'Frame', query: 'str', limit: 'int' = 50) -> 'list[Item]'",
+   "signature": "(editor: 'Editor', frame: 'Frame', query: 'str', limit: 'int' = 50, *, view: 'Any' = None) -> 'list[Item]'",
    "tier": "provisional",
    "since": "0.1"
   },

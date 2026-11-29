@@ -16,6 +16,7 @@ import os
 import re
 import time
 from collections.abc import Awaitable, Callable, Iterable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -24,6 +25,7 @@ from neomacs import commands as commands_module
 from neomacs import keys as keys_module
 from neomacs import options as options_module
 from neomacs import paths
+from neomacs.ownership import ownership
 from neomacs.stability import provisional
 
 if TYPE_CHECKING:
@@ -71,10 +73,14 @@ class Item:
     text: str  # what is matched, and shown
     note: str = ""  # shown beside it, and matched after the text
     data: Any = field(default=None, compare=False)  # what choosing it needs
+    # What it is, whichever kind lists it: an option is a setting, or the
+    # buffer's own, or its mode's.  Empty when only one kind has such things.
+    same: str = field(default="", compare=False)
 
     @property
     def identity(self) -> str:
-        return f"{self.kind}\t{self.key}"
+        """What use is counted against: the thing, whichever kind listed it."""
+        return self.same or f"{self.kind}\t{self.key}"
 
 
 # -- matching and order (SEARCH 5) ---------------------------------------------------------
@@ -110,10 +116,39 @@ def split(query: str) -> tuple[tuple[str, ...], str]:
     """The kinds QUERY searches, and what it searches them for."""
     if query[:1] in PREFIXES:
         return PREFIXES[query[0]], query[1:].strip()
-    kinds = GENERAL
+    # The kinds an extension has added are searched with the general ones.
+    kinds = (*GENERAL, *(kind for kind in sources if kind not in KINDS))
     if _KEYLIKE.search(query):
-        kinds = (*GENERAL, "key")
+        kinds = (*kinds, "key")
     return kinds, query.strip()
+
+
+# Which kind's line is kept when several kinds list one thing (SEARCH S8):
+# the nearest to the buffer first.
+_PRECEDENCE = ("buffer", "local", "mode", "command", "setting", "file")
+
+
+def once(items: Iterable[Item]) -> list[Item]:
+    """ITEMS with each thing listed once, as the kind nearest the buffer."""
+
+    def nearness(item: Item) -> int:
+        kind = item.kind
+        return _PRECEDENCE.index(kind) if kind in _PRECEDENCE else len(_PRECEDENCE)
+
+    listed = list(items)
+    best: dict[str, int] = {}
+    for item in listed:
+        if item.same:
+            best[item.same] = min(best.get(item.same, len(_PRECEDENCE)), nearness(item))
+    kept: list[Item] = []
+    seen: set[str] = set()
+    for item in listed:
+        if item.same:
+            if nearness(item) != best[item.same] or item.same in seen:
+                continue
+            seen.add(item.same)
+        kept.append(item)
+    return kept
 
 
 def order(items: Iterable[Item], query: str, score: Callable[[Item], float]) -> list[Item]:
@@ -239,6 +274,15 @@ def source(kind: str) -> Callable[[Source], Source]:
         # Evaluating a module again replaces its sources, and does not double them.
         listed[:] = [s for s in listed if _named(s) != _named(fn)]
         listed.append(fn)
+
+        def remove() -> None:
+            held = sources.get(kind, [])
+            held[:] = [s for s in held if s is not fn]
+            if not held:
+                sources.pop(kind, None)
+
+        # So that disabling the extension that added it takes it away.
+        ownership.record(_named(fn)[0], "apropos source", (kind, *_named(fn)), remove)
         return fn
 
     return register
@@ -248,10 +292,15 @@ def _named(fn: Any) -> tuple[str, str]:
     return getattr(fn, "__module__", ""), getattr(fn, "__qualname__", repr(fn))
 
 
+# The view a search is about, while its candidates are being found.  Each
+# prompt's search is a task of its own, with a value of its own.
+about: ContextVar[Any] = ContextVar("apropos_about", default=None)
+
+
 def subject(frame: Frame) -> Any:
     """The view a search is about: the one that had the keyboard when the
     search was opened, not the prompt it is typed in."""
-    view: Any = getattr(frame, "apropos_subject", None)
+    view: Any = about.get()
     if view is not None and view.id in frame.views:
         return view
     return frame.focus
@@ -261,14 +310,21 @@ def _first_line(text: str) -> str:
     return text.strip().split("\n", 1)[0]
 
 
-def _keys_of(frame: Frame, name: str) -> str:
-    """A key sequence that runs the command NAME where the cursor is, if one does."""
-    best: tuple[str, ...] | None = None
+def _keys_by_command(frame: Frame) -> dict[str, str]:
+    """For each command, a key sequence that runs it where the cursor is: the
+    shortest.  A sequence that an earlier keymap gives to another command
+    does not run this one, and is not it."""
+    runs: dict[tuple[str, ...], str] = {}
     for keymap in frame.editor.dispatcher.active_keymaps(frame, subject(frame)):
-        found = keymap.where_is(name)
-        if found is not None and (best is None or len(found) < len(best)):
-            best = found
-    return keys_module.describe(list(best)) if best is not None else ""
+        for sequence, name in keymap.bindings():
+            runs.setdefault(tuple(sequence), name)
+    best: dict[str, tuple[str, ...]] = {}
+    for sequence, name in runs.items():
+        held = best.get(name)
+        rank = (len(sequence), len(" ".join(sequence)), sequence)
+        if held is None or rank < (len(held), len(" ".join(held)), held):
+            best[name] = sequence
+    return {name: keys_module.describe(list(sequence)) for name, sequence in best.items()}
 
 
 def _modes_of(editor: Editor, buffer: Buffer) -> list[Any]:
@@ -321,7 +377,9 @@ def _buffers(editor: Editor, frame: Frame) -> list[Item]:
             continue  # one side of a diff: not a buffer anybody switches to
         owner = editor.workspaces.of(buffer)
         note = owner.name if owner is not None and owner is not frame.workspace else ""
-        found.append(Item("buffer", buffer.name, buffer.name, note, buffer.name))
+        # A buffer that visits a file is that file, listed once (SEARCH S8).
+        same = f"file\t{buffer.file}" if buffer.file is not None else ""
+        found.append(Item("buffer", buffer.name, buffer.name, note, buffer.name, same=same))
     return found
 
 
@@ -368,45 +426,44 @@ async def _files(editor: Editor, frame: Frame) -> list[Item]:
     root = frame.workspace.root
     if root is None:
         return []
-    visited = {buffer.file for buffer in editor.buffers if buffer.file is not None}
     found: list[Item] = []
     for name in await files_of(editor, root):
-        full = root / name
-        if full in visited:
-            continue  # listed as its buffer (SEARCH S8)
-        found.append(Item("file", str(full), name, "", str(full)))
+        full = str(root / name)
+        found.append(Item("file", full, name, "", full, same=f"file\t{full}"))
     return found
 
 
 @source("command")
 def _commands(editor: Editor, frame: Frame) -> list[Item]:
-    mine, _ = _mode_things(editor, subject(frame).buffer)
+    bound = _keys_by_command(frame)
     found: list[Item] = []
     for item in commands_module.commands.values():
-        if item.name in mine:
-            continue  # listed as the mode's (SEARCH S8)
-        keys = _keys_of(frame, item.name)
+        keys = bound.get(item.name, "")
         note = f"{keys}  {item.summary}" if keys else item.summary
-        found.append(Item("command", item.name, item.name, note, item.name))
+        same = f"command\t{item.name}"
+        found.append(Item("command", item.name, item.name, note, item.name, same=same))
     return found
 
 
 @source("mode")
 def _mode(editor: Editor, frame: Frame) -> list[Item]:
     mine, options = _mode_things(editor, subject(frame).buffer)
+    bound = _keys_by_command(frame)
     found: list[Item] = []
     for name, mode in mine.items():
         item = commands_module.lookup(name)
         if item is None:
             continue
-        keys = _keys_of(frame, name)
+        keys = bound.get(name, "")
         note = f"{mode} mode  {keys}  {item.summary}" if keys else f"{mode} mode  {item.summary}"
-        found.append(Item("mode", f"command {name}", name, note, ("command", name)))
+        same = f"command\t{name}"
+        found.append(Item("mode", f"command {name}", name, note, ("command", name), same=same))
     for name, mode in options.items():
         option = options_module.options.get(name)
         if option is not None:
             note = f"{mode} mode  {_first_line(option.doc)}"
-            found.append(Item("mode", f"option {name}", name, note, ("option", name)))
+            same = f"option\t{name}"
+            found.append(Item("mode", f"option {name}", name, note, ("option", name), same=same))
     return found
 
 
@@ -422,16 +479,12 @@ def _shown(value: Any) -> str:
 @source("setting")
 def _settings(editor: Editor, frame: Frame) -> list[Item]:
     buffer = subject(frame).buffer
-    _, mine = _mode_things(editor, buffer)
     found: list[Item] = []
     for option in options_module.options.values():
-        if option.name in mine:
-            continue  # listed as the mode's
-        origin, value = buffer.options.origin(option.name)
-        if origin in _OWN:
-            continue  # listed as the buffer's own (SEARCH S8)
+        _, value = buffer.options.origin(option.name)
         note = f"{_shown(value)}  {_first_line(option.doc)}"
-        found.append(Item("setting", option.name, option.name, note, option.name))
+        same = f"option\t{option.name}"
+        found.append(Item("setting", option.name, option.name, note, option.name, same=same))
     return found
 
 
@@ -443,9 +496,9 @@ def _locals(editor: Editor, frame: Frame) -> list[Item]:
         origin, value = buffer.options.origin(option.name)
         if origin in _OWN:
             note = f"{_shown(value)}  from the {origin}"
-            found.append(
-                Item("local", f"option {option.name}", option.name, note, ("option", option.name))
-            )
+            what = ("option", option.name)
+            same = f"option\t{option.name}"
+            found.append(Item("local", f"option {option.name}", option.name, note, what, same=same))
     for name in sorted(str(key) for key in buffer.locals):
         if not name.startswith("_"):
             note = f"{_shown(buffer.locals[name])}  a variable of {buffer.name}"
@@ -509,11 +562,18 @@ async def items_of(editor: Editor, frame: Frame, kinds: Iterable[str]) -> list[I
 
 
 @provisional("0.1")
-async def search(editor: Editor, frame: Frame, query: str, limit: int = MAX_SHOWN) -> list[Item]:
-    """What QUERY finds, best first (doc/SEARCH.md)."""
+async def search(
+    editor: Editor, frame: Frame, query: str, limit: int = MAX_SHOWN, *, view: Any = None
+) -> list[Item]:
+    """What QUERY finds, best first (doc/SEARCH.md).  VIEW is the view the
+    search is about, where that is not the one with the keyboard."""
+    if view is not None:
+        about.set(view)  # for this task, and what it awaits
     kinds, wanted = split(query)
     usage = usage_of(editor)
-    items = await items_of(editor, frame, kinds)
+    # Each thing once, among the kinds that were asked for: a kind that was
+    # not asked for hides nothing.
+    items = once(await items_of(editor, frame, kinds))
     if not wanted and query[:1] not in PREFIXES:
         # Nothing typed: what was used, then the buffers and the projects (SEARCH S4).
         items = [i for i in items if usage.score(i) > 0 or i.kind in ("buffer", "project")]

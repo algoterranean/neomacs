@@ -19,14 +19,22 @@ from neomacs.std import help as help_commands
 
 
 class _Everything:
-    """The prompt's candidates: what the text typed so far finds."""
+    """The prompt's candidates: what the text typed so far finds, for the
+    view that the search was opened from."""
+
+    def __init__(self, view: Any) -> None:
+        self.view = view
 
     async def candidates(self, text: str, pos: int) -> list[Candidate]:
         frame = ed.frame
         if frame is None:
             return []
-        found = await apropos.search(current(), frame, text)
+        found = await apropos.search(current(), frame, text, view=self.view)
         return [Candidate(item.text, _annotation(item), item) for item in found]
+
+
+# Where a search's prompt keeps the view that the search is about.
+_ABOUT = "_apropos_about"
 
 
 def _annotation(item: Item) -> str:
@@ -115,16 +123,19 @@ async def search_everything(query: str = "") -> None:
     if frame is None:
         raise NeomacsError("No frame")
     # What the search is about is the view the keyboard was in, which the
-    # prompt is about to take it from.
-    frame.apropos_subject = frame.focus  # pyright: ignore[reportAttributeAccessIssue]
+    # prompt is about to take it from.  Opened from another search's prompt,
+    # it is about what that one is about.
+    view: Any = frame.focus
+    view = view.buffer.locals.get(_ABOUT, view)
     box = Minibuffer(
         frame,
         "Search: ",
-        completer=_Everything(),
+        completer=_Everything(view),
         history="apropos",
         initial=query,
         submit_selects=True,
     )
+    box.buffer.locals[_ABOUT] = view
     box.max_candidates = apropos.MAX_SHOWN
     box.placeholder = "projects, files, buffers, commands, settings   > @ / # = ? ^ narrow"
     frame.prompt(box)
@@ -136,7 +147,6 @@ async def search_everything(query: str = "") -> None:
         raise
     finally:
         box.close()
-        frame.apropos_subject = None  # pyright: ignore[reportAttributeAccessIssue]
         if answer.done() and not answer.cancelled():
             answer.exception()  # seen: nothing is left to warn about
     chosen = box.chosen

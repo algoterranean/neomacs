@@ -86,6 +86,53 @@ def test_two_things_that_read_alike_are_told_apart_by_their_kind() -> None:
     assert Item("file", "/a/notes", "notes") != Item("file", "/b/notes", "notes")
 
 
+def test_a_thing_that_several_kinds_list_is_listed_once_as_the_nearest() -> None:
+    def thing(kind: str, same: str) -> Item:
+        return Item(kind, f"{kind} x", "x", same=same)
+
+    every = [
+        thing("setting", "option\tx"), thing("mode", "option\tx"), thing("local", "option\tx"),
+        thing("command", "command\tx"), thing("mode", "command\tx"),
+        thing("file", "file\t/x"), thing("buffer", "file\t/x"),
+        thing("help", ""), thing("help", ""),
+    ]  # fmt: skip
+    assert [(i.kind, i.same) for i in apropos.once(every)] == [
+        ("local", "option\tx"), ("mode", "command\tx"), ("buffer", "file\t/x"),
+        ("help", ""), ("help", ""),
+    ]  # fmt: skip
+    # Among the kinds that were asked for only: with no nearer kind there, the setting stays.
+    assert [i.kind for i in apropos.once(every[:1])] == ["setting"]
+    assert [i.kind for i in apropos.once(every[:2])] == ["mode"]
+    # And use is counted against the thing, whichever kind listed it.
+    assert thing("file", "file\t/x").identity == thing("buffer", "file\t/x").identity
+
+
+def test_a_kind_that_an_extension_adds_is_searched_and_goes_with_the_extension(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from neomacs.ownership import ownership
+
+    monkeypatch.setattr(apropos, "sources", {k: list(v) for k, v in apropos.sources.items()})
+
+    def recipes(editor: Any, frame: Any) -> list[Item]:
+        return [Item("recipe", "soup", "soup")]
+
+    recipes.__module__ = "an_extension"
+    assert "recipe" not in apropos.split("soup")[0]
+    apropos.source("recipe")(recipes)
+    assert "recipe" in apropos.split("soup")[0] and "recipe" in apropos.split("C-x")[0]
+    assert "recipe" not in apropos.split(">soup")[0]  # a narrowed search is of its kinds only
+    # Registered twice (its module evaluated again), it is there once.
+    apropos.source("recipe")(recipes)
+    assert len(apropos.sources["recipe"]) == 1
+    # Disabling the extension takes its source away.
+    assert ("apropos source", ("recipe", "an_extension", recipes.__qualname__)) in ownership.owned(
+        "an_extension"
+    )
+    ownership.release("an_extension")
+    assert "recipe" not in apropos.sources and "recipe" not in apropos.split("soup")[0]
+
+
 # -- use: no engine ----------------------------------------------------------------------------
 
 
@@ -217,6 +264,19 @@ def found(ui: HeadlessUI, query: str) -> list[tuple[str, str]]:
     ui.type(query)
     # The candidates are found by a task of the prompt's own, which may ask
     # git: wait until it has answered, and the frontend has been told.
+    done = (
+        "all(m._completion is None or m._completion.done() "
+        "for f in ed.frames.values() for m in f.minibuffers.values())"
+    )
+    wait_for(lambda: (ui.idle(), value(ui, done))[1], "the candidates")
+    ui.idle()
+    popup = ui.model.popup
+    return [(text, note.split("  ", 1)[0]) for text, note in (popup["items"] if popup else [])]
+
+
+def found_here(ui: HeadlessUI, query: str) -> list[tuple[str, str]]:
+    """Type QUERY in the search that is open, and say what is listed."""
+    ui.type(query)
     done = (
         "all(m._completion is None or m._completion.done() "
         "for f in ed.frames.values() for m in f.minibuffers.values())"
@@ -399,3 +459,71 @@ def test_what_belongs_to_the_buffers_mode_is_listed_as_the_modes(
         "mode  image mode  "
     )
     ui.keys("C-g")
+
+
+def test_a_narrowed_search_hides_nothing_that_a_kind_not_asked_for_would_list(
+    ui: HeadlessUI, project: Path
+) -> None:
+    ui.call("project.add", str(project))
+    ui.eval(f"ed.show(ed.buffers.visit({str(project / 'main.py')!r}), focus=True)")
+    mode_owned = value(
+        ui,
+        "sorted(__import__('neomacs.apropos').apropos._mode_things(ed, ed.buffer)[1])",
+    )
+    if not mode_owned:
+        pytest.skip("no mode of a Python buffer defines an option")
+    for name in mode_owned:
+        # `=` asks for settings and locals, not the mode's.  The option is
+        # there all the same, once: as the buffer's own if its value here is,
+        # and as a setting if not.
+        narrowed = [kind for text, kind in found(ui, f"={name}") if text == name]
+        ui.keys("C-g")
+        assert len(narrowed) == 1 and narrowed[0] in ("setting", "local"), (name, narrowed)
+        # A general search asks for the mode's too: once again, as the nearest.
+        general = [kind for text, kind in found(ui, name) if text == name]
+        ui.keys("C-g")
+        assert len(general) == 1 and general[0] in ("mode", "local"), (name, general)
+        assert (narrowed[0] == "local") == (general[0] == "local")
+
+
+def test_a_commands_key_is_one_that_runs_it_here(ui: HeadlessUI, project: Path) -> None:
+    ui.call("project.add", str(project))
+    ui.eval(f"ed.show(ed.buffers.visit({str(project / 'main.py')!r}), focus=True)")
+
+    def note_of(command: str) -> str:
+        found(ui, f">{command}")
+        popup = ui.model.popup
+        ui.keys("C-g")
+        assert popup is not None
+        return next(note for text, note in popup["items"] if text == command)
+
+    # In a program's buffer Return runs `newline_and_indent`, whatever the
+    # global keymap says it runs: `newline` is not said to be on Return.
+    assert "RET" in note_of("newline_and_indent") or "<return>" in note_of("newline_and_indent")
+    plain = note_of("newline")
+    assert "RET" not in plain and "<return>" not in plain
+
+
+def test_a_search_opened_from_a_search_is_about_the_same_buffer(ui: HeadlessUI) -> None:
+    ui.eval("ed.buffer.locals['marker'] = 42")
+    found(ui, "")
+    ui.keys("s-p")  # a second search, from the first one's prompt
+    ui.idle()
+    assert ("marker", "local") in found_here(ui, "=marker")  # it is about the buffer still
+    ui.keys("C-g")  # the inner one goes
+    ui.idle()
+    assert ui.prompt_label() == "Search: "
+    assert ("marker", "local") in found_here(ui, "=marker")  # and so is the outer one
+    ui.keys("C-g")
+
+
+def test_a_kind_nobody_knows_what_to_do_with_says_so(ui: HeadlessUI) -> None:
+    ui.eval(
+        "from neomacs import apropos as _a\n"
+        "@_a.source('recipe')\n"
+        "def _recipes(editor, frame):\n"
+        "    return [_a.Item('recipe', 'soup', 'soup-of-the-day')]\n"
+    )
+    assert found(ui, "soup-of") == [("soup-of-the-day", "recipe")]
+    ui.keys("<return>")
+    assert ui.message == "Nothing is known to do with a recipe"

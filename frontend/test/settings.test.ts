@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { choiceGroups, display, inScope, notes, search, type SettingEntry, type SettingsScope, shown } from "../src/renderer/settings.ts";
+import { choiceGroups, display, inScope, notes, scopeShowing, search, type SettingEntry, type SettingsScope, shown } from "../src/renderer/settings.ts";
 
 const entry = (name: string, more: Partial<SettingEntry> = {}): SettingEntry => ({
   name,
@@ -91,4 +91,13 @@ test("a drop-down lists its choices under their headings", () => {
   // Choices that say no more than their values are under no heading, as before.
   const plain: SettingEntry = { ...entry("line_numbers", { kind: "choice", default: "absolute" }), choices: ["off", "absolute"] };
   assert.deepEqual(choiceGroups(plain, "off"), [{ heading: "", items: [{ value: "off", label: "off" }, { value: "absolute", label: "absolute" }] }]);
+});
+
+test("a setting that was asked for by name is shown on a tab that has it", () => {
+  // One that a project can set is found on whichever tab is chosen.
+  assert.equal(scopeShowing(entries, "project", "wrap"), "project");
+  assert.equal(scopeShowing(entries, "user", "wrap"), "user");
+  // One that a project cannot set is not on the Project tab: it is shown under User.
+  assert.equal(scopeShowing(entries, "project", "theme"), "user");
+  assert.equal(scopeShowing(entries, "user", "theme"), "user");
 });

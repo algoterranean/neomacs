@@ -63,6 +63,12 @@ export function inScope(entries: SettingEntry[], scope: string): SettingEntry[] 
   return scope === "project" ? entries.filter((entry) => entry.project) : entries;
 }
 
+/** The tab on which the setting NAME can be seen: SCOPE if it is there,
+ * and User if it is not (a setting that a project cannot set). */
+export function scopeShowing(entries: SettingEntry[], scope: string, name: string): string {
+  return inScope(entries, scope).some((entry) => entry.name === name) ? scope : "user";
+}
+
 /** The entries a search finds: every word in the name, title, group or
  * documentation; `@modified` for those the scope's file sets. */
 export function search(entries: SettingEntry[], query: string, scope: string): SettingEntry[] {
@@ -212,6 +218,9 @@ export class SettingsView {
     const find = description.find ?? null;
     const asked = find !== null && find[1] !== this.found;
     if (find !== null) this.found = find[1];
+    // A setting that this tab does not have (one that a project cannot set,
+    // with the Project tab chosen) is shown where it is: under User.
+    if (asked && find !== null) this.scope = scopeShowing(description.settings, this.scope, find[0]);
     this.draw(false);
     if (!was || asked) {
       this.searchField.value = asked && find !== null ? find[0] : "";
