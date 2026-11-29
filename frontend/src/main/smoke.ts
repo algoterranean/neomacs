@@ -2301,6 +2301,77 @@ export async function runSmoke(
       check("settings.put_back", (await pyText("(ed.options.tab_width, ed.options.wrap, ed.options.line_numbers, len(ed.workspaces.all()) if hasattr(ed.workspaces, 'all') else 1)")).startsWith("(8, True, 'absolute'"), await pyText("(ed.options.tab_width, ed.options.wrap, ed.options.line_numbers)"));
     }
 
+    // -- the scale of everything (FRONTEND 8.5, ALG-29) --------------------------------------------
+    // C-= and C-- zoom the page.  In the page's own units nothing changes
+    // size, which is what keeps everything in proportion; the page has fewer
+    // or more of those units across it, and each is more or fewer pixels.
+    {
+      await control.eval(
+        `import neomacs.meta, neomacs.workbench, neomacs.settings as _zs\n_zu = _zs.user_file()\n_zbefore = _zu.read_text() if _zu.exists() else None\n` +
+          `_zf = ed.frames[${frame}]\n_zshown = {n: r['shown'] for n, r in _zf.regions.items()}\n` +
+          `[neomacs.workbench.set_region(_zf, n, True) for n in ('project', 'details', 'status')]\ned.update_frames()`,
+      );
+      await settle();
+      interface Sized { ratio: number; inner: number; font: number; char: number; line: number; sidebar: number; status: number }
+      const sized = () =>
+        js<Sized>(`(() => {
+          const box = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? { width: 0, height: 0 };
+          const m = window.neomacsDebug.metrics();
+          return { ratio: window.devicePixelRatio, inner: window.innerWidth,
+                   font: parseFloat(getComputedStyle(document.querySelector('.nm-frame')).fontSize),
+                   char: m.charWidth, line: m.lineHeight, sidebar: box('.nm-sidebar').width, status: box('.nm-status-bar').height };
+        })()`);
+      // The zoom reaches the page a moment after the key: wait for the page to see it.
+      const scaledTo = async (factor: number, from: Sized) => {
+        for (let i = 0; i < 100; i++) {
+          await settle();
+          const now = await sized();
+          if (Math.abs(contents.getZoomFactor() - factor) < 0.001 && Math.abs(now.ratio / from.ratio - factor) < 0.01) return now;
+        }
+        return sized();
+      };
+      const near = (a: number, b: number, within = 0.03) => Math.abs(a / b - 1) < within;
+      // Each part is as large as it was in the page's units, and the page is FACTOR times fewer of them wide.
+      const inProportion = (now: Sized, from: Sized, factor: number) =>
+        near(now.ratio / from.ratio, factor, 0.01) && near(from.inner / now.inner, factor, 0.01) && now.font === from.font &&
+        near(now.char, from.char) && near(now.line, from.line) && now.sidebar > 0 && near(now.sidebar, from.sidebar) &&
+        now.status > 0 && near(now.status, from.status);
+      const usual = await sized();
+      press("=", ["control"]);
+      const larger = await scaledTo(1.1, usual);
+      const saidLarger = (await ui()).chrome.message;
+      await shot("23b-scale-larger");
+      check(
+        "scale.c_equals_draws_everything_larger_in_proportion",
+        Math.abs(contents.getZoomFactor() - 1.1) < 0.001 && inProportion(larger, usual, 1.1) && saidLarger === "Scale: 110%",
+        { zoom: contents.getZoomFactor(), usual, larger, saidLarger },
+      );
+      press("-", ["control"]);
+      press("-", ["control"]);
+      const smaller = await scaledTo(0.9, usual);
+      const saidSmaller = (await ui()).chrome.message;
+      const keptSmaller = await pyText("ed.options.interface_scale");
+      check(
+        "scale.c_minus_draws_everything_smaller_in_proportion",
+        Math.abs(contents.getZoomFactor() - 0.9) < 0.001 && inProportion(smaller, usual, 0.9) && saidSmaller === "Scale: 90%" && keptSmaller === "90",
+        { zoom: contents.getZoomFactor(), usual, smaller, saidSmaller, keptSmaller },
+      );
+      press("0", ["control"]);
+      const back = await scaledTo(1, usual);
+      check(
+        "scale.c_zero_is_the_usual_size_again",
+        Math.abs(contents.getZoomFactor() - 1) < 0.001 && back.inner === usual.inner && back.char === usual.char && back.line === usual.line,
+        { zoom: contents.getZoomFactor(), usual, back },
+      );
+      // Put everything back as the checks before and after expect it.
+      await control.eval(
+        `(_zu.write_text(_zbefore) if _zbefore is not None else _zu.unlink(missing_ok=True))\nneomacs.meta.load(ed)\n` +
+          `[neomacs.workbench.set_region(_zf, n, shown) for n, shown in _zshown.items() if n in neomacs.workbench.REGIONS]\ned.update_frames()`,
+      );
+      await settle();
+      check("scale.put_back", (await pyText("ed.options.interface_scale")) === "100" && Math.abs(contents.getZoomFactor() - 1) < 0.001);
+    }
+
     // -- files that are looked at: an image, a drawing, a sound, a film, a PDF (doc/MEDIA.md) --
     {
       const dir = mkdtempSync(path.join(os.tmpdir(), "neomacs-smoke-media-"));
