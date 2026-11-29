@@ -81,6 +81,7 @@ class FishMode(ProgMode):
     """Major mode for the fish shell."""
 
     name = "fish"
+    grammar = "fish"
     label = "Fish"
     patterns = ["*.fish"]
     interpreters = ["fish"]

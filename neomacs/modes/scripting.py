@@ -15,6 +15,7 @@ class RubyMode(ProgMode):
     """Major mode for Ruby."""
 
     name = "ruby"
+    grammar = "ruby"
     label = "Ruby"
     patterns = [
         "*.rb",
@@ -50,6 +51,7 @@ class PhpMode(ProgMode):
     """Major mode for PHP."""
 
     name = "php"
+    grammar = "php"
     label = "PHP"
     patterns = ["*.php", "*.phtml", "*.php3", "*.php4", "*.php5", "*.phps"]
     interpreters = ["php"]
@@ -102,6 +104,7 @@ class LuaMode(ProgMode):
     """Major mode for Lua."""
 
     name = "lua"
+    grammar = "lua"
     label = "Lua"
     patterns = ["*.lua", "*.rockspec"]
     interpreters = ["lua", "luajit"]
@@ -139,6 +142,7 @@ class JuliaMode(ProgMode):
     """Major mode for Julia."""
 
     name = "julia"
+    grammar = "julia"
     label = "Julia"
     patterns = ["*.jl"]
     interpreters = ["julia"]
@@ -168,6 +172,7 @@ class ElixirMode(ProgMode):
     """Major mode for Elixir."""
 
     name = "elixir"
+    grammar = "elixir"
     label = "Elixir"
     patterns = ["*.ex", "*.exs", "*.heex", "mix.lock"]
     interpreters = ["elixir", "iex"]
@@ -196,6 +201,7 @@ class ErlangMode(ProgMode):
     """Major mode for Erlang."""
 
     name = "erlang"
+    grammar = "erlang"
     label = "Erlang"
     patterns = ["*.erl", "*.hrl", "*.escript", "rebar.config", "*.app.src"]
     interpreters = ["escript", "erl"]

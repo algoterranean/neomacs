@@ -1,8 +1,9 @@
 # Grammars the editor builds for itself
 
 Status: built. Every grammar pinned has been built with it and parses;
-nine languages are highlighted from grammars built this way, and Python can
-be. One language inside another (code in a Markdown fence, a script in HTML)
+thirty-two languages are highlighted from grammars built this way, and
+Python can be. CI builds them all and tests each language's highlighting
+(ALG-7). One language inside another (code in a Markdown fence, a script in HTML)
 is section 9.
 
 Decided by the user, 2026-11-28 (ALG-6): rather than wait for tree-sitter
@@ -58,6 +59,7 @@ reviewed. Nothing checks what the C does.
 - In the editor: `grammars.install` (asks for a name, then shows the
   address and asks again), `grammars.remove`, `grammars.list`.
 - From a shell: `neomacs grammars list`, `neomacs grammars install NAME...`,
+  `neomacs grammars install --all` for every grammar that is pinned,
   `neomacs grammars remove NAME...`. Asking by name at a shell is the asking;
   it does not ask again.
 - `NEOMACS_GRAMMARS_DIR` names another place to keep them than `grammars`
@@ -79,7 +81,7 @@ ABI 14 or 15, which the binding (15, back to 13) takes.
 | `json` | 0.24.8 | `json` | yes |
 | `toml` | 0.7.0 | `toml` | yes |
 | `yaml` | 0.7.2 | `yaml` | yes |
-| `css` | 0.25.0 | `css` (not `scss`: it does not read SCSS, Sass or Less) | yes |
+| `css` | 0.25.0 | `css` (not `scss` or `less`: it does not read SCSS, Sass or Less) | yes |
 | `html` | 0.23.2 | `html` | yes; a script is JavaScript and a style sheet CSS, where those load |
 | `rust` | 0.24.2 | `rust` | yes |
 | `typescript` | 0.23.2 | `typescript` | yes |
@@ -88,6 +90,49 @@ ABI 14 or 15, which the binding (15, back to 13) takes.
 | `markdown`, `markdown_inline` | 0.5.4 | `markdown` | yes: both are needed, one for blocks and one for what is in a paragraph |
 
 JavaScript, Bash, Go and C are not pinned: their Python packages load.
+
+Added by ALG-7, each at its latest tagged release on 2026-11-29. Every one
+has a generated `parser.c` in its tagged source and, where it has a scanner,
+one in C, so each builds as it is.
+
+| Grammar | Version | Mode | Highlights |
+|---|---|---|---|
+| `cpp` | 0.23.4 | `cpp` | yes |
+| `java` | 0.23.5 | `java` | yes |
+| `c_sharp` | 0.24.0 | `csharp` | yes |
+| `ruby` | 0.23.1 | `ruby` | yes |
+| `php` | 0.25.2 | `php` | yes; the variant that reads the HTML around `<?php` |
+| `lua` | 0.5.0 | `lua` | yes |
+| `make` | 1.1.1 | `makefile` | yes |
+| `dockerfile` | 0.2.0 | `dockerfile` | yes |
+| `xml` | 0.7.0 | `xml` | yes; the grammar for documents, not the one for DTDs |
+| `scss` | 1.0.0 | `scss` | yes; `*.scss` only: Sass's indented syntax and Less are the mode `less`, which has no grammar |
+| `diff` | 0.2.0 | `diff` | yes |
+| `kotlin` | 0.3.8 | `kotlin` | yes; from `fwcd/tree-sitter-kotlin` |
+| `scala` | 0.26.14 | `scala` | yes |
+| `zig` | 1.1.2 | `zig` | yes |
+| `haskell` | 0.24.1 | `haskell` | yes |
+| `ocaml` | 0.26.0 | `ocaml` | yes; the grammar for `.ml` files, of the three in its archive |
+| `julia` | 0.25.0 | `julia` | yes |
+| `elixir` | 0.3.5 | `elixir` | yes |
+| `erlang` | 0.22.0 | `erlang` | yes |
+| `clojure` | 0.0.13 | `clojure` | yes |
+| `cmake` | 0.7.6 | `cmake` | yes |
+| `graphql` | 0.3.0 | `graphql` | yes; from `joowani/tree-sitter-graphql` |
+| `fish` | 3.7.0 | `fish` | yes |
+
+Three things about these are worth knowing.
+
+- **SQL is not pinned.** `DerekStride/tree-sitter-sql` has no generated
+  `parser.c` in its tagged source at v0.3.13: it is made when the grammar is
+  released, and published elsewhere. It has moved to ALG-8, which is about
+  the grammars that need more than this builder does.
+- **SCSS has a mode to itself now.** The mode `scss` had `*.sass` and
+  `*.less` too, and the SCSS grammar reads neither. Those two are the new
+  mode `less`, which is highlighted from SCSS's table as all three were.
+- **The SCSS grammar does not read `!default`.** A declaration that ends
+  with it is an error in the tree, and is highlighted from what the parser
+  recovered.
 
 ## 7. Verification
 
@@ -105,18 +150,29 @@ JavaScript, Bash, Go and C are not pinned: their Python packages load.
   network.
 - `tests/test_tree_languages.py`: a test for each language above, through
   the editor's own highlighter against the grammar built, and four for one
-  language inside another (section 9). **They
-  are skipped where the grammar is not built, which is everywhere but a
-  machine it was built on: CI does not run them.**
+  language inside another (section 9). The 23 tests for the languages of
+  ALG-7 each hold one sample and everything the editor makes of it: the
+  faces of every line, and which characters of a line or two are in a
+  string or a comment. They are skipped where the grammar is not built.
+- **CI builds every pinned grammar** in a job of its own, on Linux with
+  gcc, and runs these tests there with `NEOMACS_REQUIRE_GRAMMARS` set, which
+  makes a pinned grammar that does not load a failure and not a test passed
+  over. A grammar that stops compiling, an archive whose checksum has
+  changed, or a query that no longer fits its grammar fails that job.
+- By hand, 2026-11-29, macOS arm64, Apple clang: all 34 pinned grammars
+  built with `neomacs grammars install`, and each of the 23 new ones loaded
+  and its sample looked at line by line before its test was written.
 
 ## 8. Not done
 
-- **CI builds no grammar**, so nothing there checks that a pinned grammar
-  still compiles, or that a query still fits it.
-- **Linux and other compilers** have not been tried. Windows is refused.
+- **Windows is refused**, and compilers other than clang and gcc have not
+  been tried.
 - **The commands in the editor** are defined and not exercised by a test;
   the shell command was run by hand.
-- **The other fifty-odd languages** have no grammar pinned.
+- **The remaining languages** have no grammar pinned. Those whose grammars
+  need looking into first, SQL among them, are ALG-8.
+- **A bare `$name` in a Kotlin string** is coloured as a name, and
+  `kind_at` still calls it part of the string. What is in `${...}` is code.
 
 ## 9. One language inside another
 

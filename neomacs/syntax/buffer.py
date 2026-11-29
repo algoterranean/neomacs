@@ -18,8 +18,19 @@ if TYPE_CHECKING:
 # give their nodes.  Code inside a string (what is computed in a template, a
 # command in a shell's string) is code again.
 _CODE_NODES = frozenset(
-    {"interpolation", "template_substitution", "command_substitution", "process_substitution"}
+    {
+        "interpolation",
+        "template_substitution",
+        "command_substitution",
+        "process_substitution",
+        "string_interpolation",  # Julia
+        "interpolated_expression",  # Kotlin
+    }
 )
+# Nodes whose name ends as a string's does and are not one: a word of a
+# Dockerfile that is not in quotes.
+_NOT_STRINGS = frozenset({"string_scalar", "unquoted_string"})
+_COMMENT_NODES = frozenset({"comment", "Comment", "haddock"})
 _STRING_NODES = frozenset(
     {
         "string",
@@ -32,6 +43,23 @@ _STRING_NODES = frozenset(
         "single_quote_scalar",
         "block_scalar",
         "quoted_attribute_value",
+        # What other grammars call a string, a character or a regular expression.
+        "interpolated_string_expression",
+        "encapsed_string",
+        "nowdoc",
+        "character_literal",
+        "character",
+        "char",
+        "charlist",
+        "sigil",
+        "str_lit",
+        "char_lit",
+        "regex_lit",
+        "quoted_argument",
+        "bracket_argument",
+        "command_literal",
+        "AttValue",
+        "CDSect",
     }
 )
 
@@ -39,9 +67,9 @@ _STRING_NODES = frozenset(
 def _kind_of(node_type: str) -> str | None:
     """ "comment", "string" or "code" if a node of this type settles what is
     inside it; None if its parent is to be asked."""
-    if node_type == "string_scalar":  # YAML's plain text, which is not in quotes
+    if node_type in _NOT_STRINGS:  # YAML's plain text, too, which is not in quotes
         return None
-    if node_type == "comment" or node_type.endswith("_comment"):
+    if node_type in _COMMENT_NODES or node_type.endswith("_comment"):
         return "comment"
     if node_type in _CODE_NODES:
         return "code"

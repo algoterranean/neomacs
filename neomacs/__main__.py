@@ -76,7 +76,8 @@ def main(argv: list[str] | None = None) -> int:
         prog="neomacs",
         description="The Neomacs engine.",
         epilog="`neomacs ext ...` manages extensions; see `neomacs ext --help`. "
-        "`neomacs grammars list|install NAME...|remove NAME...` builds tree-sitter grammars.",
+        "`neomacs grammars list|install NAME...|install --all|remove NAME...` "
+        "builds tree-sitter grammars.",
     )
     parser.add_argument("--version", action="store_true", help="print versions and exit")
     parser.add_argument("--listen", metavar="PATH", help="listen on a Unix socket at PATH")

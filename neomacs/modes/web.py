@@ -102,6 +102,7 @@ class XmlMode(SgmlMode):
     """Major mode for XML, and the formats that are XML: SVG, property lists."""
 
     name = "xml"
+    grammar = "xml"
     label = "XML"
     interactive = True
     patterns = [
@@ -135,15 +136,25 @@ class CssMode(ProgMode):
 
 
 class ScssMode(CssMode):
-    """Major mode for SCSS, Sass and Less."""
+    """Major mode for SCSS."""
 
     name = "scss"
-    grammar = None  # CSS's grammar does not read these
+    grammar = "scss"
     label = "SCSS"
-    patterns = ["*.scss", "*.sass", "*.less"]
+    patterns = ["*.scss"]
     syntax = replace(CssMode.syntax, line_comment="//")
     rules = (
         (r"[$@][A-Za-z_][\w-]*(?=\s*:)", "constant"),  # a variable being given a value
         (r"\$[A-Za-z_][\w-]*", "constant"),
         *CssMode.rules,
     )
+
+
+class LessMode(ScssMode):
+    """Major mode for Sass's indented syntax and for Less, which have SCSS's
+    words and not its grammar."""
+
+    name = "less"
+    grammar = None  # SCSS's grammar does not read these
+    label = "Sass/Less"
+    patterns = ["*.sass", "*.less"]

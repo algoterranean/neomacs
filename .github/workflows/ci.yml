@@ -42,6 +42,31 @@ jobs:
         # the 5 ms target; the target itself is checked on a development machine.
         run: uv run --python .venv python -m neomacs.tools.bench --keys 500 --check --limit-ms 15
 
+  grammars:
+    # Every tree-sitter grammar pinned in `neomacs/syntax/grammars.toml` is
+    # fetched, checked against its checksum and compiled, and each language's
+    # highlighting is tested against the grammar built (doc/GRAMMARS.md).
+    # Nowhere else in CI is a grammar built: the other jobs skip these tests.
+    name: grammars build and highlight
+    runs-on: ubuntu-latest
+    env:
+      NEOMACS_GRAMMARS_DIR: ${{ github.workspace }}/.grammars
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install free-threaded Python, the engine and the parser
+        run: |
+          uv python install 3.15t
+          uv venv --python 3.15t .venv
+          uv pip install --python .venv -e ".[dev]" tree-sitter
+      - name: Build every pinned grammar
+        run: uv run --python .venv python -m neomacs grammars install --all
+      - name: Highlighting from the grammars built
+        env:
+          # A pinned grammar that does not load fails its test here.
+          NEOMACS_REQUIRE_GRAMMARS: "1"
+        run: uv run --python .venv python -m pytest tests/test_tree_languages.py tests/test_grammars.py -q -rs
+
   frontend:
     name: frontend
     runs-on: ubuntu-latest

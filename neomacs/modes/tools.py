@@ -16,6 +16,7 @@ class MakefileMode(ProgMode):
     """Major mode for makefiles."""
 
     name = "makefile"
+    grammar = "make"
     label = "Makefile"
     keymap = Keymap("makefile")
     patterns = [
@@ -51,6 +52,7 @@ class CMakeMode(ProgMode):
     """Major mode for CMake."""
 
     name = "cmake"
+    grammar = "cmake"
     label = "CMake"
     patterns = ["CMakeLists.txt", "*.cmake", "*.cmake.in", "CMakeCache.txt"]
     syntax = replace(HASH, block_comment=("#[[", "]]"), quotes=('"',))
@@ -69,6 +71,7 @@ class DockerfileMode(ProgMode):
     """Major mode for Dockerfiles."""
 
     name = "dockerfile"
+    grammar = "dockerfile"
     label = "Dockerfile"
     patterns = [
         "Dockerfile",
@@ -133,6 +136,7 @@ class GraphQLMode(ProgMode):
     """Major mode for GraphQL."""
 
     name = "graphql"
+    grammar = "graphql"
     label = "GraphQL"
     patterns = ["*.graphql", "*.graphqls", "*.gql"]
     defaults = {"tab_width": 2}
@@ -194,6 +198,7 @@ class DiffMode(MarkupMode):
     """Major mode for diffs and patches."""
 
     name = "diff"
+    grammar = "diff"
     label = "Diff"
     patterns = ["*.diff", "*.patch", "*.rej"]
     defaults = {"wrap": False}

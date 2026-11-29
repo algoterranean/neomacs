@@ -105,7 +105,11 @@ def test_css_and_scss() -> None:
     scss = faces("scss", "$gap: 4px; // spacing\n.a { margin: $gap; @include big; }\n")
     assert scss[0] == [("$gap", "constant"), ("4px", "number"), ("// spacing", "comment")]
     assert ("$gap", "constant") in scss[1] and ("@include", "keyword") in scss[1]
-    assert mode_of("a.css") == "css" and mode_of("a.less") == mode_of("a.scss") == "scss"
+    assert mode_of("a.css") == "css" and mode_of("a.scss") == "scss"
+    # Sass's indented syntax and Less have SCSS's words; SCSS's grammar does not read them.
+    assert mode_of("a.less") == mode_of("a.sass") == "less"
+    less = faces("less", "@gap: 4px; // spacing\n.a { margin: @gap; }\n")
+    assert less[0][-1] == ("// spacing", "comment") and ("4px", "number") in less[0]
 
 
 # -- data and configuration ----------------------------------------------------------------
