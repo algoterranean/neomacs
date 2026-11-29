@@ -34,9 +34,10 @@ const letters = (text: string, colour: string): Icon => ({ shape: "letters", col
 const plain = (shape: Shape, colour: string | null = null): Icon => ({ shape, colour });
 
 // By the ending of the name, lower case, without its dot.
-const BY_ENDING: Record<string, Icon> = {};
+// (Maps, not objects: a file may be called `constructor`, and an object has one of those already.)
+const BY_ENDING = new Map<string, Icon>();
 const endings = (names: string, icon: Icon) => {
-  for (const name of names.split(" ")) BY_ENDING[name] = icon;
+  for (const name of names.split(" ")) BY_ENDING.set(name, icon);
 };
 // Languages: their letters, in a colour of their own.
 endings("py pyi pyw", letters("py", BLUE));
@@ -104,9 +105,9 @@ endings("mp4 m4v webm mov ogv mkv avi", plain("video", PINK));
 endings("zip tar gz tgz bz2 xz zst 7z rar jar whl deb rpm dmg iso", plain("archive", YELLOW));
 
 // By the whole name, lower case: these come before the ending.
-const BY_NAME: Record<string, Icon> = {};
+const BY_NAME = new Map<string, Icon>();
 const names = (list: string, icon: Icon) => {
-  for (const name of list.split(" ")) BY_NAME[name] = icon;
+  for (const name of list.split(" ")) BY_NAME.set(name, icon);
 };
 names(".gitignore .gitattributes .gitmodules .gitkeep .mailmap", plain("git", ORANGE));
 names("dockerfile containerfile .dockerignore", letters("dk", BLUE));
@@ -122,15 +123,15 @@ names("gemfile rakefile", letters("rb", RED));
 export function iconFor(name: string, directory: boolean, open = false): Icon {
   if (directory) return plain(open ? "folder-open" : "folder", FOLDER);
   const lower = name.toLowerCase();
-  const whole = BY_NAME[lower];
+  const whole = BY_NAME.get(lower);
   if (whole) return whole;
   // `.env.local` is an `.env`; `Dockerfile.dev` a Dockerfile.
   const stem = lower.startsWith(".") ? `.${lower.slice(1).split(".")[0]}` : (lower.split(".")[0] ?? "");
-  if (stem !== lower && (stem === ".env" || stem === "dockerfile")) return BY_NAME[stem] as Icon;
+  if (stem !== lower && (stem === ".env" || stem === "dockerfile")) return BY_NAME.get(stem) as Icon;
   const dot = lower.lastIndexOf(".");
   // A name that is all ending (`.bashrc`) has none.
   const ending = dot > 0 ? lower.slice(dot + 1) : "";
-  return BY_ENDING[ending] ?? plain("file");
+  return BY_ENDING.get(ending) ?? plain("file");
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -213,6 +214,7 @@ export function iconElement(icon: Icon): SVGSVGElement {
     svg.append(text);
     return svg;
   }
-  svg.append(...DRAWINGS[icon.shape]());
+  // (A shape there is no drawing for is a blank page, not an error that leaves the tree undrawn.)
+  svg.append(...(Object.hasOwn(DRAWINGS, icon.shape) ? DRAWINGS[icon.shape] : DRAWINGS.file)());
   return svg;
 }

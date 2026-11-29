@@ -53,3 +53,10 @@ test("what is not known is a file", () => {
   assert.deepEqual(["mystery", "a.xyz", ".bashrc", "trailing.", "no ending at all"].map(of), ["file", "file", "file", "file", "file"]);
   assert.equal(iconFor("mystery", false).colour, null); // the colour of the text around it
 });
+
+test("a name that an object has already is a file like any other", () => {
+  for (const name of ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "a.constructor", "a.__proto__", "b.toString", "x.valueOf"]) {
+    const icon = iconFor(name, false);
+    assert.deepEqual(icon, { shape: "file", colour: null }, name);
+  }
+});
