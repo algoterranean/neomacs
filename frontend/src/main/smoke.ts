@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import type { Control } from "./engine.ts";
+import { appIcon } from "./appicon.ts";
 
 interface State {
   window: BrowserWindow;
@@ -199,6 +200,17 @@ export async function runSmoke(
     // F0: connected, and the engine is who we think it is.
     const info = (await control.call("engine.api_info")) as { protocol: number; version: string };
     check("f0.api_info", info.protocol === 1, info.version);
+
+    // The application's icon (ALG-23) is read, is square, and has nothing
+    // around its picture: a corner is transparent and the middle is not.
+    {
+      const icon = appIcon();
+      const { width, height } = icon.getSize();
+      const bitmap = icon.toBitmap();
+      const alpha = (x: number, y: number) => bitmap[(y * width + x) * 4 + 3];
+      const seen = { empty: icon.isEmpty(), width, height, corner: alpha(0, 0), middle: alpha(width >> 1, height >> 1), edge: alpha(width >> 1, 2) };
+      check("app.icon_is_trimmed_and_transparent", !seen.empty && width === height && width >= 256 && seen.corner === 0 && seen.middle === 255 && seen.edge === 255, seen);
+    }
 
     // F1: a large file, in a proportional font, with a second face at a larger size.
     const file = bigFile();

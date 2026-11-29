@@ -80,6 +80,14 @@ as a child process with `--listen` on that path, and connects when it is
 ready. Every window of this app instance connects to that engine. When the
 app quits, the main process asks the engine to exit.
 
+**The application's icon.** The icon is `frontend/assets/icon.png`, a square
+PNG that is transparent wherever the picture is not drawn. The build copies
+it beside the main bundle. On macOS the main process sets it as the Dock's
+icon at launch, and on Windows and Linux each window is given it. The file
+that is run here is Electron's own, so its name and the icon that Finder
+shows for it stay Electron's until the app is packaged
+(DISTRIBUTION.md).
+
 **Reload and reconnect.**
 
 - Renderer reload (development, or a crash of the page): the socket stays
