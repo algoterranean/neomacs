@@ -355,9 +355,10 @@ def test_a_save_while_the_file_is_being_read_wins(ui: HeadlessUI, tmp_path: Path
     # The reading waits, as it would for a long file, until the test lets it go on.
     ui.eval(
         "import threading, neomacs.disk as _d\n"
-        "_go, _real = threading.Event(), _d._read\n"
+        "_was_read, _go, _real = threading.Event(), threading.Event(), _d._read\n"
         "def _slow(file, old):\n"
         "    found = _real(file, old)\n"
+        "    _was_read.set()\n"
         "    _go.wait(10)\n"
         "    return found\n"
         "_d._read = _slow"
@@ -365,6 +366,9 @@ def test_a_save_while_the_file_is_being_read_wins(ui: HeadlessUI, tmp_path: Path
     write(file, "theirs\n")
     tick = value(ui, "ed.buffer.tick")
     ui.eval("ed.disk.look()")
+    # The save comes after the file was read: one that came before would make
+    # what is read the saved text, which this is not about.
+    wait_for(lambda: value(ui, "_was_read.is_set()"), "the file to be read")
     ui.keys("C-x", "C-s")  # the file is the buffer's text again
     ui.eval("_go.set()")
     wait_for(lambda: not value(ui, "ed.disk._looking"), "the look at the disk")
