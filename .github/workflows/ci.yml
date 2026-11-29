@@ -100,9 +100,19 @@ jobs:
               print(len(report["results"]), "checks reached; last:", list(report["results"])[-1:])
               for name in report["failures"]:
                   print(name, json.dumps(report["results"].get(name))[:3000])
+              # A run that stopped says which wait it was in, what the page and
+              # the engine had in hand, and where the engine's threads were.
+              for name, value in (report["results"].get("stalled") or {}).items():
+                  print("stalled:", name, "=>", value if isinstance(value, str) else json.dumps(value))
           PY
           grep -o '"f5.performance_budgets":{[^}]*}[^}]*}[^}]*}[^}]*}[^}]*}[^}]*}[^}]*}' smoke.log || true
           exit ${status:-0}
+      - name: Keep the log of a run that failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-log
+          path: frontend/smoke.log
 
   wheel:
     name: wheel installs and starts

@@ -48,7 +48,7 @@ export function startEngine(python: string, cwd: string, env: Record<string, str
       if (out.includes("NEOMACS-LISTENING")) resolve({ process: child, socketPath: sock, log: () => err });
     });
     child.stderr?.on("data", (chunk: Buffer) => {
-      err = (err + chunk.toString()).slice(-8000);
+      err = (err + chunk.toString()).slice(-24000);
     });
     child.on("error", reject);
     child.on("exit", (code) => reject(new Error(`the engine exited (${code}) before listening\n${err}`)));
