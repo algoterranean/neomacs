@@ -42,6 +42,8 @@ def engine(
     with running_engine(env=settings) as path:
         with HeadlessUI(path, rows=14, cols=90, attach=attach or WORKBENCH) as ui:
             ui.eval(f"_f = ed.frames[{ui.frame_id}]; ed.options.session_delay = 0.05")
+            # The first look was set for the two seconds that are the default: set it again.
+            ui.eval("ed.session._timer.cancel(); ed.session._schedule()")
             yield ui
 
 

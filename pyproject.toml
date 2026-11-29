@@ -15,7 +15,7 @@ requires-python = ">=3.15"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest", "hypothesis", "ruff"]
+dev = ["pytest", "pytest-xdist", "hypothesis", "ruff"]
 # Optional (ENGINE 5.9, D21).  As of 2026-11 the binding turns the GIL back on when
 # imported on a free-threaded build, and tree-sitter-python does not import as published.
 # The grammars listed after it do (ENGINE 5.9, "Tree-sitter on this Python").

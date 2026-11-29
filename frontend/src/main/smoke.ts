@@ -111,9 +111,16 @@ export async function runSmoke(
         await frames(1);
       }
     }
-    for (let i = 0; i < 3; i++) {
+    // A round is the engine idle and then three frames drawn.  The work is
+    // done when a round passes in which the page sent nothing, received
+    // nothing and drew nothing.  That is nearly always the second round.
+    let before = -1;
+    for (let i = 0; i < 5; i++) {
       await control.call("engine.idle", 10);
       await frames(3);
+      const now = await js<number>("window.neomacsDebug.activity()");
+      if (i > 0 && now === before) break;
+      before = now;
     }
   };
   const view = async () => {

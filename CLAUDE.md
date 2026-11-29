@@ -60,7 +60,8 @@ What each region holds is in `doc/WORKSPACE.md` (section 5). In short:
 ## Testing: run what the change touches
 
 Run only the tests that are related to the code that you changed. The full
-suite takes minutes, and most of it has nothing to do with any one change.
+suite takes about two minutes on one core, and most of it has nothing to do
+with any one change.
 
 CI does not run the engine's tests at present. The `test` job of
 `.github/workflows/ci.yml`, which ran ruff, pyright, the whole of pytest, the
@@ -91,6 +92,12 @@ python -m pytest -q tests/test_git.py tests/test_workbench.py
 python -m pytest -q tests/test_commands.py -k "cancelled"
 cd frontend && node --test test/gitlines.test.ts
 ```
+
+Add `-n auto` to a pytest run of more than a few seconds. It runs the tests
+on every core (`pytest-xdist`, which the `dev` extra installs), so
+`tests/test_git.py` takes 4 seconds, not 18. Starting the workers costs about
+a second, so leave it out for one small file or one test, and for `--pdb`
+and `-s`, which do not work with it.
 
 ### The test pyramid
 
@@ -144,6 +151,9 @@ Run a wider set of tests in these cases, and say in your report that you did.
   `neomacs/rpc/`. Run the tests of everything that uses it.
 - You cannot tell which tests are related. Run the directory, not a guess.
 - The user asks for the full suite.
+
+Run a wide set with `-n auto`: the whole suite is then about a quarter of a
+minute (`python -m pytest -q -n auto`).
 
 Report which tests you ran, which you left to CI, and which neither ran. Do
 not say that "the tests pass" when you ran only some of them: say which ones

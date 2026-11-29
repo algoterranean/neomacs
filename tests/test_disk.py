@@ -161,7 +161,8 @@ def test_a_file_that_changes_is_read_again_unasked(ui: HeadlessUI, tmp_path: Pat
     file = tmp_path / "a.txt"
     file.write_text("one\ntwo\n")
     ui.open(file)
-    ui.eval("ed.options.auto_revert_interval = 0.1")  # taken up when the first look is done
+    # The first look was set for the default interval: set it again for this one.
+    ui.eval("ed.options.auto_revert_interval = 0.1\ned.disk._timer.cancel()\ned.disk._arm()")
     write(file, "one\ntwo\nthree\n")
     wait_for(lambda: text(ui, "a.txt") == "one\ntwo\nthree\n", "the buffer to be read again")
     ui.idle()
