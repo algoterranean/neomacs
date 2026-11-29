@@ -1232,6 +1232,13 @@ export async function runSmoke(
         open,
       );
 
+      // The status bar has a little room above and below what it shows.
+      const statusRoom = await js<number[]>(
+        `(() => { const bar = document.querySelector('.nm-status-bar').getBoundingClientRect();
+            return [...document.querySelectorAll('.nm-status-bar .nm-status-item')].flatMap((i) => { const r = i.getBoundingClientRect(); return [r.top - bar.top, bar.bottom - r.bottom]; }); })()`,
+      );
+      check("workbench.status_bar_is_padded", statusRoom.length > 0 && statusRoom.every((room) => room >= 3), statusRoom);
+
       // A window with no modeline has no bar where one would be: its text has the room.
       const modelineRoom = () =>
         js<number[]>(`[...document.querySelectorAll('.nm-window .nm-view')].map((v) => v.getBoundingClientRect().bottom - v.querySelector('.nm-scroller').getBoundingClientRect().bottom)`);
