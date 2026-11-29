@@ -379,7 +379,7 @@ class Disk:
                 return False
             if time.monotonic() - first[1] < EMPTY_WAIT:
                 return False
-        if not await self.revert(buffer):
+        if not await self._revert(buffer, stamp):
             return False
         self._tell(buffer, f"{buffer.name} changed on disk: read again", "info")
         return True
@@ -390,12 +390,26 @@ class Disk:
         has changed and whatever in the buffer is unsaved.  It is one step to
         undo.  False if the file could not be read, or the buffer was changed
         while it was: nothing is done then."""
+        return await self._revert(buffer, None)
+
+    async def _revert(self, buffer: Buffer, expected: Stamp | None) -> bool:
+        """Do what `revert` does.  With EXPECTED, which is the stamp that the
+        look found, it is done only if the file that was read has that stamp:
+        one that was written again since is left to the next look, which
+        decides about it as about any file (an empty one is not believed)."""
         file = buffer.file
         if file is None or buffer.media is not None:
             return False
-        tick = buffer.tick
+        tick, known = buffer.tick, buffer.disk_stamp
         read = await self.editor.in_thread(_read, file, buffer.store.snapshot())
-        if read is None or not self._visits(buffer, file) or buffer.tick != tick:
+        if read is None or not self._visits(buffer, file):
+            return False
+        # Typing changes the tick and saving changes the stamp: either way
+        # what was read was compared with a text that is no longer the buffer's,
+        # or is older than what the buffer has written since.
+        if buffer.tick != tick or buffer.disk_stamp != known:
+            return False
+        if expected is not None and read.stamp != expected:
             return False
         was = buffer.read_only
         buffer.read_only = False

@@ -345,3 +345,77 @@ def test_a_picture_that_is_written_again_is_shown_again(ui: HeadlessUI, tmp_path
     assert "100 bytes" in text(ui, "pic.png")
     assert value(ui, "_f.window.info()['media']['version']") != before
     assert value(ui, "(ed.buffer.modified, ed.buffer.read_only)") == (False, True)
+
+
+def test_a_save_while_the_file_is_being_read_wins(ui: HeadlessUI, tmp_path: Path) -> None:
+    file = tmp_path / "a.txt"
+    file.write_text("one\n")
+    ui.open(file)
+    no_timer(ui)
+    # The reading waits, as it would for a long file, until the test lets it go on.
+    ui.eval(
+        "import threading, neomacs.disk as _d\n"
+        "_go, _real = threading.Event(), _d._read\n"
+        "def _slow(file, old):\n"
+        "    found = _real(file, old)\n"
+        "    _go.wait(10)\n"
+        "    return found\n"
+        "_d._read = _slow"
+    )
+    write(file, "theirs\n")
+    tick = value(ui, "ed.buffer.tick")
+    ui.eval("ed.disk.look()")
+    ui.keys("C-x", "C-s")  # the file is the buffer's text again
+    ui.eval("_go.set()")
+    wait_for(lambda: not value(ui, "ed.disk._looking"), "the look at the disk")
+    # What was read is older than the save, and is not put in the buffer.
+    assert file.read_text() == "one\n"
+    assert value(ui, "(ed.buffer.text, ed.buffer.modified)") == ("one\n", False)
+    assert value(ui, "ed.buffer.tick") == tick  # not even for a moment
+
+
+def test_a_file_emptied_after_it_was_looked_at_is_not_believed_either(
+    ui: HeadlessUI, tmp_path: Path
+) -> None:
+    file = tmp_path / "a.txt"
+    file.write_text("one\ntwo\n")
+    ui.open(file)
+    no_timer(ui)
+    # Between the look that finds the file changed and the reading of it, a
+    # program begins to write it again.
+    ui.eval(
+        "import neomacs.disk as _d\n"
+        "_real = _d._read\n"
+        "def _emptied(file, old):\n"
+        "    file.write_bytes(b'')\n"
+        "    return _real(file, old)\n"
+        "_d._read = _emptied"
+    )
+    write(file, "one\ntwo\nthree\n")
+    look(ui)
+    assert text(ui, "a.txt") == "one\ntwo\n"
+    ui.eval("_d._read = _real")
+    look(ui)
+    assert text(ui, "a.txt") == "one\ntwo\n"  # empty, and not for long enough yet
+    write(file, "one\ntwo\nthree\n")
+    look(ui)
+    assert text(ui, "a.txt") == "one\ntwo\nthree\n"
+
+
+def test_a_picture_replaced_by_one_of_the_same_size_and_time_is_shown_again(
+    ui: HeadlessUI, tmp_path: Path
+) -> None:
+    file = tmp_path / "pic.png"
+    file.write_bytes(b"\x89PNG" + b"0" * 10)
+    ui.open(file)
+    no_timer(ui)
+    before = value(ui, "_f.window.info()['media']['version']")
+    was = file.stat()
+    other = tmp_path / "other.png"
+    other.write_bytes(b"\x89PNG" + b"1" * 10)
+    os.utime(other, ns=(was.st_atime_ns, was.st_mtime_ns))
+    os.replace(other, file)
+    now = file.stat()
+    assert (now.st_mtime_ns, now.st_size) == (was.st_mtime_ns, was.st_size)
+    look(ui)
+    assert value(ui, "_f.window.info()['media']['version']") != before

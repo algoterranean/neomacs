@@ -122,7 +122,9 @@ def version_of(path: Path) -> str:
     """Something that changes when the file is written again."""
     try:
         status = path.stat()
-        return f"{status.st_mtime_ns:x}-{status.st_size:x}"
+        # The inode too: a file put in the place of another can have the
+        # time and the size of the one it replaced.
+        return f"{status.st_mtime_ns:x}-{status.st_size:x}-{status.st_ino:x}"
     except OSError:
         return "0"
 
