@@ -109,12 +109,12 @@ type = { fg = "#ffeebb", underline = true }
 number = { fg = "#f280d0" }
 constant = { fg = "#f280d0" }
 decorator = { fg = "#ddbb88" }
-variable = {}
+variable = { fg = "#6688cc" }
 builtin = { fg = "#9966b8" }
 preprocessor = { fg = "#225588" }
 operator = { fg = "#225588" }
-punctuation = {}
-property = {}
+punctuation = { fg = "#6688cc" }
+property = { fg = "#6688cc" }
 attribute = { fg = "#ddbb88" }
 tag = { fg = "#225588" }
 heading = { fg = "#6688cc", weight = "bold" }

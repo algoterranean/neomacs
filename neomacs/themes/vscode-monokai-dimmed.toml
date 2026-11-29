@@ -109,11 +109,11 @@ type = { fg = "#9b0000" }
 number = { fg = "#6089b4" }
 constant = { fg = "#408080" }
 decorator = { fg = "#ce6700" }
-variable = {}
+variable = { fg = "#c5c8c6" }
 builtin = { fg = "#9872a2" }
 preprocessor = { fg = "#9872a2" }
 operator = { fg = "#676867" }
-punctuation = {}
+punctuation = { fg = "#c5c8c6" }
 property = { fg = "#9872a2" }
 attribute = { fg = "#d0b344" }
 tag = { fg = "#6089b4" }

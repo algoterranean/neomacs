@@ -71,7 +71,7 @@ sidebar = { fg = "#ffffff", bg = "#000000" }
 statusbar = { fg = "#ffffff", bg = "#000000" }
 tabbar = { fg = "#ffffff", bg = "#000000" }
 tab = { fg = "#ffffff", bg = "#000000", box = "#6fc3df" }
-"tab-active" = { fg = "#ffffff", bg = "#000000", box = "#6fc3df" }
+"tab-active" = { fg = "#ffffff", bg = "#000000", box = "#f38518" }
 hover = { bg = "#1a1a1a", box = "#f38518" }
 "list-selected" = { box = "#f38518" }
 input = { fg = "#ffffff", bg = "#000000", box = "#6fc3df" }

@@ -1030,8 +1030,10 @@ italic and underline come the same way.
 | `heading` | `markup.heading`, `entity.name.section` |
 | `string.escape`, `string.regexp` | `constant.character.escape`; `string.regexp` |
 
-Text that the theme has no rule for is in the text's own colour, as it is in
-VS Code, and not in `base`'s.
+A rule with no scope gives its colour and style to text of any scope, under
+every rule that matches; its colour is the colour of the theme's text where
+the theme names no `editor.foreground`. Text that the theme has no rule for
+has that, or the text's own colour, as it does in VS Code, and not `base`'s.
 
 Where this falls short: we have one face for a keyword, and VS Code's themes
 often have two colours. In Dark+ `if` and `return` are purple
@@ -1052,8 +1054,9 @@ theme tells them apart by their ground. VS Code has `contrastBorder` and
   `button` as a line just inside the edge of the thing.
 - `contrastBorder` is the `box` of the tabs, fields and buttons, and the
   colour of `chrome-border` and `divider`, so the regions have lines between
-  them. `contrastActiveBorder` is the `box` of `hover`, `list-selected` and
-  `popup-selected`. The focused window's edge was already `accent`, which is
+  them. `contrastActiveBorder` is the `box` of `hover`, `list-selected`,
+  `popup-selected` and the current tab, which has the same colours as the
+  other tabs and is told from them by that line alone. The focused window's edge was already `accent`, which is
   `focusBorder`.
 - A high contrast theme has `[check] floor = 7` (4.1), so the check holds
   all its text to 7 to 1, where it holds another theme's to 3.
@@ -1107,7 +1110,7 @@ comes from the Nord project's own extension, not from VS Code.
 
 ### 17.7 As built, and what was not verified
 
-- `tests/test_vscode_theme.py` (9): the converter with themes made up for
+- `tests/test_vscode_theme.py` (10): the converter with themes made up for
   the tests, and the table of defaults against the mapping.
 - `tests/test_theme_files.py` over the 23: no error, every face of `base`
   with a value, nothing repaired, the licence and its text.

@@ -113,7 +113,7 @@ variable = { fg = "#fb9a4b", slant = "italic" }
 builtin = { fg = "#ffb454" }
 preprocessor = { fg = "#f12727" }
 operator = { fg = "#f12727" }
-punctuation = {}
+punctuation = { fg = "#f8f8f8" }
 property = { fg = "#fb9a4b", slant = "italic" }
 attribute = { fg = "#fec758" }
 tag = { fg = "#aa5507" }

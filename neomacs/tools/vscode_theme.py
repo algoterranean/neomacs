@@ -330,6 +330,9 @@ def token_style(rules: list[tuple[list[str], dict[str, str]]], scope: str) -> di
     """What the rules give text of SCOPE: `foreground` and `fontStyle`, each
     from the most particular rule that sets it, and the later of two alike.
 
+    Nothing, if no rule that names a scope matches: the caller then asks of
+    another scope, or takes `global_style`.
+
     A selector matches a scope that it is, or is the start of at a dot
     (`keyword` matches `keyword.control`).  A selector of several scopes (a
     scope inside another) is matched on its last, and counts for less than
@@ -348,9 +351,22 @@ def token_style(rules: list[tuple[list[str], dict[str, str]]], scope: str) -> di
                 best = max(best, score)
         if best >= 0:
             found.append((best, index, settings))
-    style: dict[str, str] = {}
+    if not found:
+        return {}
+    # Under them, what the theme gives all text (`global_style`).
+    style = global_style(rules)
     for _, _, settings in sorted(found, key=lambda item: (item[0], item[1])):
         style.update({k: v for k, v in settings.items() if k in ("foreground", "fontStyle")})
+    return style
+
+
+def global_style(rules: list[tuple[list[str], dict[str, str]]]) -> dict[str, str]:
+    """What the theme gives text of any scope: the settings of its rules that
+    name no scope, the later over the earlier."""
+    style: dict[str, str] = {}
+    for selectors, settings in rules:
+        if not selectors:
+            style.update({k: v for k, v in settings.items() if k in ("foreground", "fontStyle")})
     return style
 
 
@@ -472,7 +488,7 @@ FACES: list[tuple[str, dict[str, Spec]]] = [
     ("tab", {"fg": C("tab.inactiveForeground", on=("tab.inactiveBackground",)),
              "bg": G("tab.inactiveBackground"), "box": C("contrastBorder")}),
     ("tab-active", {"fg": C("tab.activeForeground"), "bg": G("tab.activeBackground"),
-                    "box": C("contrastBorder")}),
+                    "box": C("contrastActiveBorder", "contrastBorder")}),
     ("hover", {"bg": C("list.hoverBackground", on=SIDE), "box": C("contrastActiveBorder")}),
     ("list-selected", {"fg": C("list.activeSelectionForeground"),
                        "bg": C("list.activeSelectionBackground", on=SIDE),
@@ -585,7 +601,13 @@ def _resolve(workbench: Workbench, spec: Spec) -> tuple[Any, str]:
 
 def convert(source: Source, kind: str, defaults: dict[str, Any]) -> Converted:
     """SOURCE, a VS Code theme of the type KIND, as a theme of ours."""
-    workbench = Workbench(source.colors, kind, defaults)
+    colors = dict(source.colors)
+    everywhere = global_style(source.rules).get("foreground")
+    if everywhere is not None and colors.get("editor.foreground") is None:
+        # The colour the theme gives text of any scope is the colour of its
+        # text, where it names no `editor.foreground` (Quiet Light).
+        colors["editor.foreground"] = everywhere
+    workbench = Workbench(colors, kind, defaults)
     notes: list[str] = []
     palette: list[tuple[str, str]] = []
     origins: dict[str, str] = {}
@@ -618,6 +640,11 @@ def convert(source: Source, kind: str, defaults: dict[str, Any]) -> Converted:
             if style:
                 origins[f"{face}.fg"] = f"the theme's colour for the scope {scope}"
                 break
+        if not style:
+            # No rule for it: what the theme gives all text, if it says, and
+            # otherwise nothing, which is the text's own colour.
+            style = global_style(source.rules)
+            notes.append(f"face {face}: no rule for {', '.join(scopes)}; the text's own colour")
         made = {}
         if "foreground" in style:
             made["fg"] = to_hex(over(parse_colour(style["foreground"]), parse_colour(ground)))
@@ -630,8 +657,6 @@ def convert(source: Source, kind: str, defaults: dict[str, Any]) -> Converted:
             made["underline"] = True
         if "strikethrough" in words:
             made["strike"] = True
-        if not style:
-            notes.append(f"face {face}: no rule for {', '.join(scopes)}; the text's own colour")
         # A face with nothing is written as nothing: text that the theme
         # says nothing of is in the default colour, not in base's.
         faces.append((face, made))

@@ -145,6 +145,33 @@ def test_the_most_particular_rule_gives_a_scope_its_colour() -> None:
     # Of two rules alike the later; one that needs a parent counts for less.
     assert vs.token_style(rules, "string") == {"foreground": "#aa0000", "fontStyle": "bold"}
     assert vs.token_style(rules, "entity.name.function") == {}
+    # What a rule with no scope gives is under every rule that matches,
+    styled = [
+        ([], {"fontStyle": "italic", "foreground": "#eeeeee"}),
+        (["keyword"], {"foreground": "#0000ff"}),
+    ]
+    assert vs.token_style(styled, "keyword") == {"foreground": "#0000ff", "fontStyle": "italic"}
+    # and is not itself a match: another scope is asked of first.
+    assert vs.token_style(styled, "string") == {}
+    assert vs.global_style(styled) == {"fontStyle": "italic", "foreground": "#eeeeee"}
+    assert vs.global_style(rules) == {"foreground": "#eeeeee"}
+
+
+def test_what_a_theme_gives_all_text_is_the_colour_of_its_text() -> None:
+    # (Found in review: Quiet Light names its text's colour in a rule with no scope.)
+    source = vs.Source(
+        colors={"editor.background": "#f5f5f5"},
+        rules=[([], {"foreground": "#333333", "fontStyle": "italic"}),
+               (["comment"], {"foreground": "#aaaaaa", "fontStyle": ""})],
+    )  # fmt: skip
+    faces = dict(vs.convert(source, "light", DEFAULTS).faces)
+    assert faces["default"] == {"fg": "#333333", "bg": "#f5f5f5"}  # not VS Code's #000000
+    # Text with no rule of its own has what the theme gives all text; a rule's own style outdoes it.
+    assert faces["string"] == {"fg": "#333333", "slant": "italic"}
+    assert faces["comment"] == {"fg": "#aaaaaa"}
+    # A theme that names its text's colour keeps it.
+    source.colors["editor.foreground"] = "#111111"
+    assert dict(vs.convert(source, "light", DEFAULTS).faces)["default"]["fg"] == "#111111"
 
 
 @pytest.fixture
@@ -203,6 +230,13 @@ def test_a_high_contrast_theme_has_lines_and_is_held_to_more(directory: Path) ->
     faces = data["faces"]
     # What another theme tells apart by its ground, this one tells apart by a line.
     assert faces["tab-active"] == {"fg": "#ffffff", "bg": "#000000", "box": "#6fc3df"}
+    # The current tab has the line that says where the keyboard is, where VS Code has one.
+    told = dict(
+        DEFAULTS,
+        contrastActiveBorder={k: "#f38518" for k in ("dark", "light", "hcDark", "hcLight")},
+    )
+    lined = dict(vs.convert(vs.Source(), "hc-dark", told).faces)
+    assert lined["tab-active"]["box"] == "#f38518" and lined["tab"]["box"] == "#6fc3df"
     assert faces["divider"] == {"fg": "#6fc3df"} and faces["chrome-border"] == {"fg": "#6fc3df"}
     assert faces["input"]["box"] == "#6fc3df"
     (directory / "stark.toml").write_text(text)
