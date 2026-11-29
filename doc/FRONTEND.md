@@ -82,8 +82,11 @@ app quits, the main process asks the engine to exit.
 
 **The application's icon.** The icon is `frontend/assets/icon.png`, a square
 PNG that is transparent wherever the picture is not drawn. The build copies
-it beside the main bundle. On macOS the main process sets it as the Dock's
-icon at launch, and on Windows and Linux each window is given it. The file
+it beside the main bundle. On Windows and Linux each window is given it. On
+macOS the main process sets it as the Dock's icon at launch, drawn smaller
+on the same canvas: the picture is 824 parts in 1024 of the width, which is
+the margin of Apple's template, so that it is the size of the icons beside
+it. The file
 that is run here is Electron's own, so its name and the icon that Finder
 shows for it stay Electron's until the app is packaged
 (DISTRIBUTION.md).

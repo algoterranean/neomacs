@@ -8,7 +8,8 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import type { Control } from "./engine.ts";
-import { appIcon } from "./appicon.ts";
+import { appIcon, dockIcon } from "./appicon.ts";
+import { bodySize } from "./dockicon.ts";
 
 interface State {
   window: BrowserWindow;
@@ -210,6 +211,26 @@ export async function runSmoke(
       const alpha = (x: number, y: number) => bitmap[(y * width + x) * 4 + 3];
       const seen = { empty: icon.isEmpty(), width, height, corner: alpha(0, 0), middle: alpha(width >> 1, height >> 1), edge: alpha(width >> 1, 2) };
       check("app.icon_is_trimmed_and_transparent", !seen.empty && width === height && width >= 256 && seen.corner === 0 && seen.middle === 255 && seen.edge === 255, seen);
+
+      // The Dock's icon is the same picture with a margin around it: nothing
+      // is drawn in the margin, and the picture starts where the margin ends.
+      const dock = dockIcon();
+      const size = dock.getSize();
+      const pixels = dock.toBitmap();
+      const margin = Math.floor((size.width - bodySize(size.width)) / 2);
+      const dockAlpha = (x: number, y: number) => pixels[(y * size.width + x) * 4 + 3];
+      const mid = size.width >> 1;
+      const drawn = {
+        empty: dock.isEmpty(), ...size, margin,
+        inMargin: [dockAlpha(mid, margin - 2), dockAlpha(margin - 2, mid), dockAlpha(mid, size.height - margin + 2), dockAlpha(size.width - margin + 2, mid)],
+        // Just inside the picture's edge the scaling leaves the alpha a little under 255.
+        inPicture: [dockAlpha(mid, margin + 6), dockAlpha(mid, mid), dockAlpha(mid, size.height - margin - 7)],
+        // The same place in the flat ground above the drawing, in each: the colours are the same ones.
+        ground: [...bitmap.subarray((Math.round(height * 0.08) * width + mid) * 4).subarray(0, 3)],
+        dockGround: [...pixels.subarray(((margin + Math.round(bodySize(size.width) * 0.08)) * size.width + mid) * 4).subarray(0, 3)],
+      };
+      const sameColours = drawn.ground.every((byte, i) => Math.abs(byte - (drawn.dockGround[i] ?? -255)) <= 12);
+      check("app.dock_icon_has_a_margin", !drawn.empty && size.width === width && size.height === height && margin > 0 && drawn.inMargin.every((a) => a === 0) && drawn.inPicture.every((a) => (a ?? 0) >= 250) && sameColours, drawn);
     }
 
     // F1: a large file, in a proportional font, with a second face at a larger size.
