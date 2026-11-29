@@ -1,7 +1,7 @@
 // A scripted run of the real app against a real engine: the checks for F0, F1 and Gate A
 // (doc/IMPLEMENTATION.md).  Prints one line, `SMOKE-RESULT {json}`, and exits 0 or 1.
 
-import { type BrowserWindow, clipboard, nativeTheme, net as electronNet } from "electron";
+import { type BrowserWindow, clipboard, Menu, nativeTheme, net as electronNet } from "electron";
 import type { Shell } from "./main.ts";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -1226,6 +1226,21 @@ export async function runSmoke(
       );
       const aboutShots = process.env["NEOMACS_SMOKE_SHOTS"];
       if (about && aboutShots) writeFileSync(path.join(aboutShots, "about.png"), (await limited("a picture of the About window", () => about.webContents.capturePage())).toPNG());
+      if (about && process.platform === "darwin") {
+        // The window is not shown here, so the focus it would be given is given by hand.
+        const top = () => (Menu.getApplicationMenu()?.items ?? []).map((i) => i.label);
+        const roles = () => (Menu.getApplicationMenu()?.items ?? []).flatMap((i) => i.submenu?.items ?? []).map((i) => String(i.role ?? "").toLowerCase()).filter((r) => r.length > 0);
+        about.emit("focus");
+        const whileAbout = { top: top(), roles: roles() };
+        state.window.emit("focus");
+        const afterwards = top();
+        check(
+          "about.has_its_own_menu_while_in_front",
+          !whileAbout.top.includes("File") && whileAbout.top.includes("Edit") && whileAbout.roles.includes("copy") && whileAbout.roles.includes("selectall") &&
+            !whileAbout.roles.includes("cut") && !whileAbout.roles.includes("paste") && afterwards.includes("File") && afterwards.includes("Tools"),
+          { whileAbout, afterwards },
+        );
+      }
       const sameWindow = about !== null && (await limited("the About window again", () => shell.about())) === about;
       const closed = about ? new Promise<void>((resolve) => about.once("closed", () => resolve())) : Promise.resolve();
       about?.close();

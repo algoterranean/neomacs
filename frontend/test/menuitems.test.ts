@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { MenuItemConstructorOptions } from "electron";
-import { type EngineMenuItem, template } from "../src/main/menuitems.ts";
+import { aboutMenu, type EngineMenuItem, template } from "../src/main/menuitems.ts";
 
 const items: EngineMenuItem[] = [
   { label: "File", children: [{ label: "Open…", command: "files.find", key: "C-x C-f" }, { label: "Nothing" }] },
@@ -55,4 +55,15 @@ test("elsewhere, before the engine has sent a menu, Help holds About alone", () 
   const menus = template([], host(false));
   assert.deepEqual(menus.map((m) => m.label), ["Help"]);
   assert.deepEqual(submenu(menus[0]).map((i) => i.label), ["About Neomacs"]);
+});
+
+test("the About window's menu acts on that window alone: nothing in it runs a command of the editor's", () => {
+  const menus = aboutMenu("Neomacs");
+  assert.deepEqual(menus.map((m) => m.label), ["Neomacs", "Edit", "Window"]);
+  const all = menus.flatMap(submenu);
+  // Every item is a role, which the system gives to the window that has the focus.
+  assert.ok(all.every((item) => item.click === undefined && (item.role !== undefined || item.type === "separator")));
+  assert.deepEqual(submenu(menus[1]).map((i) => i.role), ["copy", "selectAll"]);
+  assert.deepEqual(submenu(menus[2]).map((i) => i.role), ["close"]);
+  assert.ok(!all.some((item) => item.role === "cut" || item.role === "paste" || item.role === "about"));
 });

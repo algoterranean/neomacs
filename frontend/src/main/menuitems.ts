@@ -55,3 +55,17 @@ export function template(items: EngineMenuItem[], host: MenuHost): MenuItemConst
   else menus.push({ label: "Help", submenu: [about] });
   return menus;
 }
+
+/**
+ * The application menu of macOS while the About window is the one in front.
+ * The editor's menu would act on the editor behind it: Cut there would take
+ * text out of a buffer.  This one holds only what a window of text to be
+ * read can do, and each item acts on the window that has the focus.
+ */
+export function aboutMenu(name: string): MenuItemConstructorOptions[] {
+  return [
+    { label: name, submenu: [{ role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] },
+    { label: "Edit", submenu: [{ role: "copy" }, { role: "selectAll" }] },
+    { label: "Window", submenu: [{ role: "close" }] },
+  ];
+}

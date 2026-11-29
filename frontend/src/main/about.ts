@@ -4,13 +4,14 @@
 // to the main process: the page is written here (aboutpage.ts) and served to
 // it under the application's own scheme.
 
-import { app, BrowserWindow, nativeTheme, net as electronNet, shell as systemShell } from "electron";
+import { app, BrowserWindow, Menu, nativeTheme, net as electronNet, shell as systemShell } from "electron";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { appIconPath } from "./appicon.ts";
 import type { Control } from "./engine.ts";
 import { ABOUT_LABEL, aboutInfo, aboutPage, engineAbout, type EngineAbout, type Notice } from "./aboutpage.ts";
+import { aboutMenu } from "./menuitems.ts";
 
 /** The host of the window's addresses: `<scheme>://about/`. */
 export const ABOUT_HOST = "about";
@@ -133,7 +134,11 @@ async function open(options: AboutOptions): Promise<BrowserWindow> {
   });
   current = window;
   // The menu of a window elsewhere than macOS is the window's own, and this one has none.
-  if (!mac) window.removeMenu();
+  // On macOS the one menu is the application's, and while this window is in front it is
+  // this window's: the editor's would change the text of the editor behind.  An editor
+  // window puts its own back when it has the focus again (main.ts).
+  if (mac) window.on("focus", () => Menu.setApplicationMenu(Menu.buildFromTemplate(aboutMenu(app.name))));
+  else window.removeMenu();
   const contents = window.webContents;
   contents.setWindowOpenHandler(() => ({ action: "deny" }));
   // The page goes nowhere.  Its one link is to Chromium's notices, which the system's browser shows.
@@ -149,8 +154,8 @@ async function open(options: AboutOptions): Promise<BrowserWindow> {
       void systemShell.openPath(chromiumNotices);
     }
   });
-  // The application's menu is the editor's, whose keys go to the engine.  The
-  // few keys a window of text wants are answered here.
+  // The few keys a window of text wants are answered here, on every system:
+  // only macOS has a menu to give them to.
   contents.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown") return;
     const command = mac ? input.meta : input.control;

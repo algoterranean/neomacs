@@ -410,6 +410,11 @@ the name and version of Electron.
   main process writes it as text (`src/main/aboutpage.ts`), escapes every
   value, and serves it at `neomacs-app://about/`. Escape and Cmd-W or
   Ctrl-W close the window, and the keys for copying and selecting all work.
+- On macOS the application menu is replaced while the About window has the
+  focus. The replacement holds Hide, Quit, Copy, Select All and Close, and
+  each acts on the About window. The editor's menu would act on the editor
+  behind it: Cut would remove text from a buffer. An editor window installs
+  its own menu again when it regains the focus.
 - The window uses the colours of the system, light or dark, and not the
   editor's theme.
 - A component that the application ships later (CPython, `uv`, fonts:
