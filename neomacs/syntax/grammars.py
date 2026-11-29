@@ -328,9 +328,11 @@ def capsule(address: int) -> Any:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`neomacs grammars list|install NAME...|remove NAME...`"""
+    """`neomacs grammars list|install NAME...|install --all|remove NAME...`"""
     arguments = sys.argv[1:] if argv is None else argv
     action, names = (arguments[0] if arguments else "list"), arguments[1:]
+    if action == "install" and names == ["--all"]:
+        names = sorted(pins())  # every grammar that is pinned
     if action == "list":
         have = installed()
         for name, pin in sorted(pins().items()):

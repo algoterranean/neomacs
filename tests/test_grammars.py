@@ -204,6 +204,24 @@ def test_only_a_grammars_name_is_removed_never_a_path(tmp_path: Path) -> None:
 
 
 @needs_compiler
+def test_install_all_builds_every_grammar_that_is_pinned(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    asked: list[str] = []
+
+    def record(name: str) -> Path:
+        asked.append(name)
+        return Path("/built") / name
+
+    monkeypatch.setattr(grammars, "install", record)
+    assert grammars.main(["install", "--all"]) == 0
+    assert asked == sorted(grammars.pins()) and len(asked) >= 34
+    assert "cpp: built at" in capsys.readouterr().out
+    # By itself `--all` is not a grammar's name, and with a name it is not all of them.
+    asked.clear()
+    assert grammars.main(["install", "json", "--all"]) == 0 and asked == ["json", "--all"]
+
+
 def test_two_builds_of_one_grammar_at_once_do_not_share_a_file(tmp_path: Path) -> None:
     import threading
 

@@ -880,7 +880,7 @@ and, where a file may have a `#!` line, by its interpreter:
 | Module | Modes |
 |---|---|
 | `python.py` | Python |
-| `web.py` | JavaScript (and JSX), TypeScript (and TSX), HTML, XML, CSS, SCSS (and Sass, Less) |
+| `web.py` | JavaScript (and JSX), TypeScript (and TSX), HTML, XML, CSS, SCSS, Sass and Less |
 | `data.py` | JSON, YAML, TOML, INI, EditorConfig, environment files, CSV |
 | `systems.py` | C, C++, Objective-C, Rust, Go, Zig, assembly, Java, Kotlin, Scala, C#, F#, Swift |
 | `scripting.py` | Ruby, PHP, Perl, Lua, R, Julia, Elixir, Erlang |

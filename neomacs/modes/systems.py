@@ -49,7 +49,7 @@ class CppMode(CMode):
 
     name = "cpp"
     label = "C++"
-    grammar = None  # C's grammar does not read C++
+    grammar = "cpp"
     patterns = [
         "*.cpp",
         "*.cc",
@@ -188,6 +188,7 @@ class ZigMode(ProgMode):
     """Major mode for Zig."""
 
     name = "zig"
+    grammar = "zig"
     label = "Zig"
     patterns = ["*.zig", "*.zon"]
     syntax = replace(C_LIKE, block_comment=None)
@@ -236,6 +237,7 @@ class JavaMode(ProgMode):
     """Major mode for Java."""
 
     name = "java"
+    grammar = "java"
     label = "Java"
     patterns = ["*.java"]
     syntax = replace(C_LIKE, quotes=('"""', '"', "'"))
@@ -259,6 +261,7 @@ class KotlinMode(ProgMode):
     """Major mode for Kotlin."""
 
     name = "kotlin"
+    grammar = "kotlin"
     label = "Kotlin"
     patterns = ["*.kt", "*.kts"]
     syntax = replace(C_LIKE, nested_comments=True, quotes=('"""', '"', "'"))
@@ -289,6 +292,7 @@ class ScalaMode(ProgMode):
     """Major mode for Scala."""
 
     name = "scala"
+    grammar = "scala"
     label = "Scala"
     patterns = ["*.scala", "*.sc", "*.sbt"]
     syntax = replace(C_LIKE, nested_comments=True, quotes=('"""', '"', "'"))
@@ -322,6 +326,7 @@ class CSharpMode(ProgMode):
     """Major mode for C#."""
 
     name = "csharp"
+    grammar = "c_sharp"
     label = "C#"
     patterns = ["*.cs", "*.csx"]
     syntax = replace(C_LIKE, quotes=('"""', '"', "'"))

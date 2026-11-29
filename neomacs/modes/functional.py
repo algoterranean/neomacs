@@ -16,6 +16,7 @@ class HaskellMode(ProgMode):
     """Major mode for Haskell."""
 
     name = "haskell"
+    grammar = "haskell"
     label = "Haskell"
     patterns = ["*.hs", "*.lhs", "*.hsc", "*.hs-boot"]
     interpreters = ["runhaskell", "runghc", "stack"]
@@ -41,6 +42,7 @@ class OCamlMode(ProgMode):
     """Major mode for OCaml."""
 
     name = "ocaml"
+    grammar = "ocaml"
     label = "OCaml"
     patterns = ["*.ml", "*.mli", "*.mll", "*.mly", "*.re", "*.rei"]
     interpreters = ["ocaml"]
@@ -72,6 +74,7 @@ class ClojureMode(ProgMode):
     """Major mode for Clojure, ClojureScript and EDN."""
 
     name = "clojure"
+    grammar = "clojure"
     label = "Clojure"
     patterns = ["*.clj", "*.cljs", "*.cljc", "*.cljx", "*.edn", "*.bb"]
     interpreters = ["clojure", "clj", "bb", "lein"]
