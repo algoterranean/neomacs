@@ -4,6 +4,7 @@
 // Everything a row does is a command sent to the engine.
 
 import type { WorkspaceInfo } from "./model.ts";
+import { iconElement, iconFor } from "./icons.ts";
 
 export interface FileEntry {
   name: string;
@@ -189,12 +190,14 @@ export class FileTree {
       item.title = this.absolute(path);
       const twist = el("span", "nm-file-twist");
       twist.textContent = directory ? (this.open.has(path) ? "▾" : "▸") : "";
+      // What kind of thing it is, at a glance: by its name alone.
+      const icon = iconElement(iconFor(entry.name, directory, directory && this.open.has(path)));
       const name = el("span", "nm-file-name");
       name.textContent = entry.name; // text, never markup
       const mark = el("span", "nm-file-mark");
       mark.textContent = entry.git ? (directory ? "●" : (GIT_MARKS[entry.git] ?? "")) : "";
       if (entry.git) mark.title = entry.git;
-      item.append(twist, name, mark);
+      item.append(twist, icon, name, mark);
       item.addEventListener("click", () => {
         this.select(path, false);
         this.activate(row, false);

@@ -1342,6 +1342,46 @@ export async function runSmoke(
             (first[0] ?? -9) >= filesPane[0] - 1 && (first[1] ?? -9) >= filesPane[1] - 1 && (first[1] ?? 0) < filesPane[1] + filesPane[3],
           { atFirst, unseen, rows: listed.rows.map((r) => r.path), first, filesPane },
         );
+        // Each row has an icon for what it is, by its name: between the twist and the name (icons.ts).
+        {
+          interface IconShown { path: string; shape: string | null; letters: string | null; colour: string | null; box: number[]; twistRight: number; nameLeft: number; hidden: string | null }
+          const icons = () => js<IconShown[]>(`[...document.querySelectorAll('.nm-file')].map((row) => {
+            const svg = row.querySelector('svg.nm-file-icon'); const r = svg ? svg.getBoundingClientRect() : null;
+            return { path: row.dataset.path, shape: svg ? svg.dataset.shape : null, letters: svg ? (svg.dataset.letters || null) : null,
+              colour: svg ? getComputedStyle(svg).color : null, box: r ? [r.left, r.top, r.width, r.height] : [],
+              twistRight: row.querySelector('.nm-file-twist').getBoundingClientRect().right, nameLeft: row.querySelector('.nm-file-name').getBoundingClientRect().left,
+              hidden: svg ? svg.getAttribute('aria-hidden') : null };
+          })`);
+          const kinds = ["main.py", "app.tsx", "lib.rs", "notes.md", "data.json", "photo.png", "song.mp3", "clip.mp4", "bundle.zip", "run.sh", "table.csv", "conf.toml", "Makefile", "mystery"];
+          await control.eval(`for _n in ${JSON.stringify(kinds)}: (_wd / 'alpha' / 'icons' / _n).parent.mkdir(exist_ok=True); (_wd / 'alpha' / 'icons' / _n).write_text('x\\n')`);
+          await control.call("engine.call", "files.refresh", []);
+          await frames(6);
+          await settle();
+          const shut = (await icons()).find((i) => i.path === "icons");
+          await clickRow("icons");
+          const drawn = await icons();
+          await shot("16b-file-tree-icons");
+          const by = (name: string) => drawn.find((i) => i.path === name || i.path === `icons/${name}`);
+          const said = (name: string) => { const i = by(name); return i ? (i.letters ?? i.shape) : null; };
+          const expected: Record<string, string> = {
+            "main.py": "py", "app.tsx": "tsx", "lib.rs": "rs", "notes.md": "md", "data.json": "{}", "photo.png": "image", "song.mp3": "audio",
+            "clip.mp4": "video", "bundle.zip": "archive", "run.sh": "terminal", "table.csv": "table", "conf.toml": "gear", "Makefile": "mk", "mystery": "file",
+          };
+          const wrong = Object.entries(expected).filter(([name, want]) => said(name) !== want).map(([name]) => [name, said(name)]);
+          const placed = drawn.every((i) => i.shape !== null && i.hidden === "true" && (i.box[2] ?? 0) >= 12 && Math.abs((i.box[2] ?? 0) - (i.box[3] ?? 1)) < 1 && (i.box[0] ?? 0) >= i.twistRight - 0.5 && (i.box[0] ?? 0) + (i.box[2] ?? 0) <= i.nameLeft + 0.5);
+          check(
+            "files.each_row_has_an_icon_for_what_it_is",
+            wrong.length === 0 && placed && shut?.shape === "folder" && by("icons")?.shape === "folder-open" && said(".gitignore") === "git" && said("alpha.txt") === "text" &&
+              by("main.py")?.colour !== by("lib.rs")?.colour && by("main.py")?.colour === "rgb(77, 157, 224)",
+            { wrong, placed, shut: shut?.shape, open: by("icons")?.shape, py: by("main.py"), plain: by("mystery") },
+          );
+          // Put the tree back as the checks that follow expect it.
+          await clickRow("icons");
+          await control.eval(`import shutil\nshutil.rmtree(_wd / 'alpha' / 'icons')`);
+          await control.call("engine.call", "files.refresh", []);
+          await frames(6);
+          await settle();
+        }
         const ignored = listed.rows.find((r) => r.path === "noise.log");
         const fresh = listed.rows.find((r) => r.path === "zeta.txt");
         check(
