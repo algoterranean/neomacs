@@ -10,6 +10,7 @@ import zlib from "node:zlib";
 import type { Control } from "./engine.ts";
 import { appIcon, dockIcon } from "./appicon.ts";
 import { bodySize } from "./dockicon.ts";
+import { GLIDE_MS } from "../renderer/glide.ts";
 
 interface State {
   window: BrowserWindow;
@@ -432,6 +433,59 @@ export async function runSmoke(
     check("f2.focus_is_on_the_page", u.activeIsRoot && u.input.editContext, [u.activeIsRoot, u.input.editContext]);
     check("f2.typing", (await pyText("_k.text")) === "'hello world'", [await pyText("_k.text"), u.input.keys]);
     check("f2.cursor_drawn", u.view.cursors === 1, u.view.cursors);
+    // A move shows the cursor at once: its blink starts again, so that the cursor
+    // is not left hidden for the rest of a blink that began where it was (ALG-30).
+    const blink = () =>
+      js<{ now: number; age: number | null }>(
+        `(() => { const b = document.querySelector('.nm-window .nm-primary')?.getAnimations().find((a) => a instanceof CSSAnimation);` +
+          ` return { now: performance.now(), age: b ? Number(b.currentTime) : null }; })()`,
+      );
+    const beforeMove = await blink();
+    press("Left");
+    await settle();
+    const afterMove = await blink();
+    check("f2.a_move_starts_the_blink_again", afterMove.age !== null && afterMove.age <= afterMove.now - beforeMove.now, { beforeMove, afterMove });
+    // A move glides from where the cursor was last put, and a glide that is
+    // still running when the next move comes is ended (FRONTEND F12).  Each
+    // glide is paused as it starts, so that the first is running at the second.
+    const primary = `document.querySelector('.nm-window .nm-primary')`;
+    const glideStart = await js<{ transform: string; left: number }>(
+      `(() => { const real = Element.prototype.animate; const seen = []; window.__glides = { real, seen };` +
+        ` Element.prototype.animate = function (frames, options) { const a = real.call(this, frames, options);` +
+        ` if (this.classList.contains('nm-primary')) { seen.push({ a, from: frames[0].transform, to: frames[1].transform, duration: options.duration }); a.pause(); } return a; };` +
+        ` const el = ${primary}; return { transform: el.style.transform, left: el.getBoundingClientRect().left }; })()`,
+    );
+    press("Left");
+    await settle();
+    press("Left");
+    await settle();
+    const glideEnd = await js<{ glides: { from: string; to: string; duration: number; state: string }[]; transform: string; left: number }>(
+      `(() => { const g = window.__glides; Element.prototype.animate = g.real; delete window.__glides;` +
+        ` const glides = g.seen.map((s) => ({ from: s.from, to: s.to, duration: s.duration, state: s.a.playState })); for (const s of g.seen) s.a.finish();` +
+        ` const el = ${primary}; return { glides, transform: el.style.transform, left: el.getBoundingClientRect().left }; })()`,
+    );
+    const translateX = (transform: string) => Number(/translate\((-?[\d.]+)px/.exec(transform)?.[1]);
+    // The style of an element has its numbers rounded, and a keyframe has not.
+    const sameX = (a: string, b: string) => Math.abs(translateX(a) - translateX(b)) < 0.01;
+    const [glide1, glide2] = glideEnd.glides;
+    check(
+      "f2.a_glide_starts_where_the_cursor_was_last_put",
+      glideEnd.glides.length === 2 &&
+        sameX(glide1!.from, glideStart.transform) &&
+        sameX(glide1!.to, glide2!.from) &&
+        sameX(glide2!.to, glideEnd.transform) &&
+        !sameX(glide1!.to, glide1!.from) &&
+        !sameX(glide2!.to, glide2!.from) &&
+        glide1!.duration === GLIDE_MS &&
+        glide2!.duration === GLIDE_MS,
+      { glideStart, glideEnd },
+    );
+    check("f2.a_new_move_ends_the_glide_before_it", glideEnd.glides.length === 2 && glide1!.state === "idle" && glide2!.state === "paused", glideEnd.glides);
+    check(
+      "f2.a_glide_ends_at_the_cursor's_place",
+      Math.abs(glideEnd.left - glideStart.left - (translateX(glideEnd.transform) - translateX(glideStart.transform))) < 1 && glideEnd.left < glideStart.left,
+      { glideStart, glideEnd },
+    );
     press("Home");
     press("f", ["alt"]);
     await settle();
