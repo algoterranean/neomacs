@@ -21,6 +21,7 @@ from neomacs.std import (
     mouse,
     movement,
     prefix,
+    preview,
     projects,
     prompts,
     recovery,
@@ -53,6 +54,7 @@ __all__ = [
     "movement",
     "projects",
     "prefix",
+    "preview",
     "prompts",
     "recovery",
     "scale",
@@ -153,6 +155,12 @@ _BINDINGS = {
     "<mouse-1>": "mouse.set_cursor", "<drag-mouse-1>": "mouse.drag",
     "M-<mouse-1>": "mouse.add_cursor",
     "<double-mouse-1>": "mouse.select_word", "<triple-mouse-1>": "mouse.select_line",
+    # In a buffer drawn as a document (doc/PREVIEW.md).  These are here and
+    # not in the document's own keys, so that a press reaches a window that
+    # does not have the keyboard yet.
+    "<preview-mouse-1>": "preview.set_cursor",
+    "<preview-double-mouse-1>": "preview.text_at_click",
+    "<preview-triple-mouse-1>": "preview.text_at_click",
 }  # fmt: skip
 
 for _keys, _command in _BINDINGS.items():
@@ -216,6 +224,7 @@ MENU = [
     ("View/Tabs", "view.toggle_tabs"),
     ("View/Modelines", "view.toggle_modeline"),
     ("View/Only the Text", "view.toggle_workbench"),
+    ("View/Preview", "preview.toggle"),
     ("View/Larger", "view.scale_up"),
     ("View/Smaller", "view.scale_down"),
     ("View/Usual Size", "view.scale_reset"),

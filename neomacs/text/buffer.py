@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import codecs
 import contextlib
+import contextvars
 import os
 import re
 import tempfile
@@ -28,6 +29,12 @@ if TYPE_CHECKING:
     from neomacs.editor import Editor
 
 before_change = Hook("before_change", "Run before a buffer changes, with (buffer, start, end).")
+# A buffer that the command now running may not change, and what to say if
+# it tries.  The command was run from a window that shows something in place
+# of that buffer's text (doc/PREVIEW.md), so the change would not be seen.
+looked_at: contextvars.ContextVar[tuple[Buffer, str] | None] = contextvars.ContextVar(
+    "neomacs_looked_at", default=None
+)
 after_change = Hook(
     "after_change", "Run after a buffer changes, with (buffer, start, old_end, new_end)."
 )
@@ -243,6 +250,15 @@ class Buffer:
         self.replace(start, end, "")
         return removed
 
+    def check_writable(self) -> None:
+        """Raise `ReadOnly` if the text may not be changed now.  For what has
+        something to lose by finding that out part of the way through."""
+        if self.read_only:
+            raise ReadOnly(f"buffer {self.name} is read-only")
+        guarded = looked_at.get()
+        if guarded is not None and guarded[0] is self:
+            raise ReadOnly(guarded[1])
+
     @provisional("0.1")
     def replace(self, start: int, end: int, text: str) -> None:
         """Replace [START, END) with TEXT.  Every change to the text goes through here."""
@@ -256,8 +272,7 @@ class Buffer:
             text = self.text_filter(text)
         if start == end and not text:
             return
-        if self.read_only:
-            raise ReadOnly(f"buffer {self.name} is read-only")
+        self.check_writable()
         before_change.run(self, start, end, buffer=self)
         removed = self.store.slice(start, end)
         self.undo.record(start, removed, text)

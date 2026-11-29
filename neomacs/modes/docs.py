@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Any
 
+from neomacs import markdown
+from neomacs.keymap import Keymap
 from neomacs.modes import MarkupMode
 
 _BULLET = (r"^\s*(?:[-*+]|\d+[.)])(?=\s)", "constant")  # the mark of an item in a list
@@ -39,6 +42,16 @@ class MarkdownMode(MarkupMode):
         _BULLET,
         (r"^\s*\|?[\s:|-]*-{3,}[\s:|-]*$", "comment"),  # the line under a table's heading
     )
+    keymap = Keymap("markdown")
+
+    def preview(self, text: str) -> list[dict[str, Any]] | None:
+        return markdown.parse(text)
+
+
+# The document that the text describes, in place of the text (doc/PREVIEW.md).
+assert MarkdownMode.keymap is not None
+MarkdownMode.keymap.bind("C-c C-c", "preview.toggle")
+MarkdownMode.keymap.bind("<double-mouse-1>", "preview.show_at_click")
 
 
 class RstMode(MarkupMode):

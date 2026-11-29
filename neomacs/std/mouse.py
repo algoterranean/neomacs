@@ -10,7 +10,9 @@ from neomacs.editor import ed
 from neomacs.window import View
 
 
-def _target() -> tuple[View, int] | None:
+def target() -> tuple[View, int] | None:
+    """The view that the mouse event now being handled is in, and the
+    position in its buffer that the event is at."""
     frame = ed.frame
     event: Any = frame.last_event if frame is not None else None
     if frame is None or not isinstance(event, dict):
@@ -28,10 +30,10 @@ def _target() -> tuple[View, int] | None:
 @command(name="mouse.set_cursor")
 def set_cursor() -> None:
     """Put the one cursor where the mouse was pressed, focusing that view."""
-    target = _target()
-    if target is None:
+    found = target()
+    if found is None:
         return
-    view, pos = target
+    view, pos = found
     view.frame.focus_view(view)
     view.selections.extending = False
     view.selections.keep_primary()
@@ -41,9 +43,9 @@ def set_cursor() -> None:
 @command(name="mouse.drag")
 def drag() -> None:
     """Extend the selection to where the mouse has been dragged."""
-    target = _target()
-    if target is not None:
-        view, pos = target
+    found = target()
+    if found is not None:
+        view, pos = found
         primary = view.selections.primary
         primary.select(primary.anchor.pos, pos)
 
@@ -51,9 +53,9 @@ def drag() -> None:
 @command(name="mouse.add_cursor")
 def add_cursor() -> None:
     """Add a cursor where the mouse was pressed."""
-    target = _target()
-    if target is not None:
-        view, pos = target
+    found = target()
+    if found is not None:
+        view, pos = found
         view.frame.focus_view(view)
         view.selections.add(pos)
 
@@ -61,9 +63,9 @@ def add_cursor() -> None:
 @command(name="mouse.select_word")
 def select_word() -> None:
     """Select the word under the mouse."""
-    target = _target()
-    if target is not None:
-        view, pos = target
+    found = target()
+    if found is not None:
+        view, pos = found
         word = view.buffer.syntax.word_at(pos)
         if word is not None:
             view.selections.keep_primary()
@@ -73,9 +75,9 @@ def select_word() -> None:
 @command(name="mouse.select_line")
 def select_line() -> None:
     """Select the line under the mouse."""
-    target = _target()
-    if target is not None:
-        view, pos = target
+    found = target()
+    if found is not None:
+        view, pos = found
         buf = view.buffer
         line = buf.line_of(pos)
         end = buf.line_start(line + 1) if line < buf.line_count else buf.line_end(line)

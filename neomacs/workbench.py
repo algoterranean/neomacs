@@ -232,7 +232,9 @@ def describe_status(frame: Frame) -> tuple[list[dict[str, Any]], list[dict[str, 
         right.append(_item(f"{count} selections"))
     mode = buffer.mode
     if mode is not None:
-        right.append(_item(mode.display(), title="Mode"))
+        # A window that shows the document and not the text says so.
+        shown = f"{mode.display()} Preview" if window.preview else mode.display()
+        right.append(_item(shown, title="Mode"))
         tree = _tree_item(buffer)
         if tree is not None:
             right.append(tree)

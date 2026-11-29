@@ -96,6 +96,9 @@ class UndoLog:
         """Undo the most recent group.  Returns it, or None if there is nothing to undo."""
         if not self._undo:
             return None
+        # Refused before the group is taken: one that was taken and then not
+        # replayed would be in neither list, and so lost.
+        self.buffer.check_writable()
         group = self._undo.pop()
         self._replaying = True
         try:
@@ -110,6 +113,7 @@ class UndoLog:
     def redo(self) -> UndoGroup | None:
         if not self._redo:
             return None
+        self.buffer.check_writable()
         group = self._redo.pop()
         self._replaying = True
         try:

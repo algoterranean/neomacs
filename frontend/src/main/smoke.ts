@@ -2678,6 +2678,184 @@ export async function runSmoke(
       check("media.the_viewer_goes_with_its_buffer", !gone.present && (await js<number>("document.querySelectorAll('.nm-has-media').length")) === 0, gone.present);
     }
 
+    // -- a Markdown file drawn as a document, in the same window (doc/PREVIEW.md) --
+    {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "neomacs-smoke-preview-"));
+      const file = (name: string) => path.join(dir, name);
+      writeFileSync(file("dot.png"), makePng(40, [20, 160, 220]));
+      const source = [
+        "# Preview *Test*",
+        "",
+        "Intro with **bold**, `code` and a [link](#the-middle).",
+        "",
+        'Hostile: <img src=x onerror="window.__pwned=11"> <script>window.__pwned=12</script> [bad](javascript:window.__pwned=13)',
+        "",
+        "<script>window.__pwned=14</script>",
+        "",
+        "![local](dot.png) ![remote](https://example.invalid/a.png)",
+        "",
+        "- [x] done",
+        "- [ ] todo",
+        "",
+        "| a | b |",
+        "|---|--:|",
+        "| 1 | 2 |",
+        "",
+        "> quoted",
+        "",
+        "```py",
+        "x = 1",
+        "```",
+        "",
+      ];
+      const lineOf: Record<string, number> = {};
+      for (let n = 1; n <= 60; n++) {
+        if (n === 40) source.push("## The Middle", "");
+        lineOf[`p${n}`] = source.length + 1;
+        source.push(`Paragraph ${n} of the long part.`, "");
+      }
+      const text = `${source.join("\n")}\n`;
+      writeFileSync(file("notes.md"), text);
+      const target = lineOf["p20"] as number;
+      const back = lineOf["p30"] as number;
+      await control.eval(
+        `_pvprev = ${win}.buffer\n_pvb = ed.buffers.visit(${JSON.stringify(file("notes.md"))})\n${win}.show(_pvb)\n` +
+          `${win}.selections.primary.select(_pvb.position(${target}, 0), _pvb.position(${target}, 0))\n${win}.reveal(_pvb.position(${target}, 0), 'center')\ned.update_frames()`,
+      );
+      await settle();
+      const vid = Number(await pyText(`${win}.id`));
+
+      interface Shown {
+        present: boolean; rect: number[]; view: number[]; tags: string[]; scrollTop: number; pwned: unknown; forbidden: number;
+        images: { src: string; natural: number }[]; missing: string[]; links: string[]; htmlText: string | null; tops: Record<string, number>; here: number | null; tasks: string[];
+      }
+      const shown = (lines: number[] = []) =>
+        js<Shown>(`(() => {
+        const root = document.querySelector('.nm-preview');
+        const box = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
+        const none = { present: false, rect: [], view: [], tags: [], scrollTop: 0, pwned: window.__pwned ?? null, forbidden: 0, images: [], missing: [], links: [], htmlText: null, tops: {}, here: null, tasks: [] };
+        if (!root) return none;
+        const tops = {};
+        for (const line of ${JSON.stringify(lines)}) { const e = root.querySelector('[data-line="' + line + '"]'); if (e) tops[line] = Math.round(e.getBoundingClientRect().top); }
+        const here = root.querySelector('.nm-preview-here');
+        return { ...none, present: true, rect: box(root), view: box(root.parentElement.querySelector('.nm-scroller')),
+          tags: [...new Set([...root.querySelectorAll('*')].map((e) => e.tagName.toLowerCase()))].sort(),
+          scrollTop: Math.round(root.scrollTop),
+          forbidden: root.querySelectorAll('script, a, iframe, style, [onerror], [href]').length,
+          images: [...root.querySelectorAll('img')].map((i) => ({ src: i.src, natural: i.complete ? i.naturalWidth : -1 })),
+          missing: [...root.querySelectorAll('.nm-preview-missing')].map((e) => e.textContent), links: [...root.querySelectorAll('.nm-preview-link')].map((e) => e.dataset.href),
+          htmlText: root.querySelector('.nm-preview-html')?.textContent ?? null, tops,
+          here: here ? Number(here.dataset.line) : null,
+          tasks: [...root.querySelectorAll('.nm-preview-box')].map((e) => e.getAttribute('aria-checked')) };
+      })()`);
+      // Where a character of the first piece of text of a block is, for aiming the mouse.
+      const charAt = (line: number, index: number) =>
+        js<{ x: number; y: number } | null>(`(() => {
+        const e = document.querySelector('.nm-preview [data-line="${line}"]');
+        const node = e && e.firstChild;
+        if (!node || node.nodeType !== 3) return null;
+        const range = document.createRange(); range.setStart(node, ${index}); range.setEnd(node, ${index} + 1);
+        const r = range.getBoundingClientRect();
+        return { x: r.left + 1, y: (r.top + r.bottom) / 2 };
+      })()`);
+      const loaded = async (lines: number[]) => {
+        for (let i = 0; i < 100; i++) {
+          const d = await shown(lines);
+          if (d.present && d.images.every((image) => image.natural >= 0)) return d;
+          await frames(3);
+        }
+        return shown(lines);
+      };
+
+      // A double click in the text: the document, over the same window, with that place where it was.
+      const before = await shown();
+      const at = await pointAt(vid, target, 4);
+      await mouseAt(at?.x ?? 0, at?.y ?? 0, 1);
+      await mouseAt(at?.x ?? 0, at?.y ?? 0, 2);
+      let d = await loaded([target]);
+      await shot("30-preview-at-the-place-clicked");
+      const targetTop = d.tops[target] ?? -999;
+      check(
+        "preview.a_double_click_in_the_text_shows_the_document_at_that_place",
+        !before.present && d.present && (await pyText(`${win}.preview`)) === "True" &&
+          d.rect[0] === d.view[0] && d.rect[1] === d.view[1] && d.rect[2] === d.view[2] && (d.rect[3] ?? 0) >= (d.view[3] ?? 1) - 1 &&
+          Math.abs(targetTop - (at?.y ?? 0)) <= 20 && d.here === target && (await pyText(`${win}.buffer.line_offset(${win}.cursor.pos)`)) === `(${target}, 4)`,
+        { before: before.present, present: d.present, rect: d.rect, view: d.view, targetTop, clickedAt: at?.y, here: d.here, cursor: await pyText(`${win}.buffer.line_offset(${win}.cursor.pos)`) },
+      );
+
+      // What is drawn: elements of the document, and nothing that the file's own markup asked for.
+      await js<void>("document.querySelector('.nm-preview').scrollTop = 0");
+      await frames(4);
+      await settle();
+      d = await loaded([]);
+      await shot("31-preview-top");
+      const wanted = ["blockquote", "code", "em", "h1", "h2", "img", "li", "p", "pre", "strong", "table", "td", "th", "ul"];
+      check(
+        "preview.the_document_is_drawn_and_the_markup_in_the_file_is_inert",
+        wanted.every((tag) => d.tags.includes(tag)) && d.pwned === null && d.forbidden === 0 &&
+          d.images.length === 1 && (d.images[0]?.src ?? "").startsWith("neomacs-resource://") && d.images[0]?.natural === 40 &&
+          JSON.stringify(d.missing) === '["remote"]' && JSON.stringify(d.links) === '["#the-middle","javascript:window.__pwned=13"]' && d.htmlText === "<script>window.__pwned=14</script>\n" && JSON.stringify(d.tasks) === '["true","false"]',
+        { tags: d.tags, pwned: d.pwned, forbidden: d.forbidden, images: d.images, missing: d.missing, links: d.links, htmlText: d.htmlText, tasks: d.tasks },
+      );
+
+      // A link to a heading of the document goes there.
+      const link = await js<number[]>(`(() => { const r = document.querySelector('.nm-preview-link[data-href="#the-middle"]').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`);
+      await mouseAt(...centre(link), 1);
+      const middle = (lineOf["p40"] as number) - 2;
+      d = await shown([middle]);
+      // The press is the window's as any other is: the cursor in the text is at the link.
+      const atLink = await pyText(`${win}.buffer.line_of(${win}.cursor.pos)`);
+      check("preview.a_link_to_a_heading_goes_to_it", d.present && Math.abs((d.tops[middle] ?? -999) - (d.rect[1] ?? 0) - 8) <= 2 && atLink === "3", { top: d.tops[middle], rect: d.rect, scrollTop: d.scrollTop, atLink });
+
+      // Keys: what would type is refused, and a key that moves scrolls the document.
+      const scrolledTo = d.scrollTop;
+      type("x");
+      await settle();
+      press("v", ["control"]);
+      await frames(4);
+      await settle();
+      d = await shown();
+      const untouched = await pyText(`(${win}.buffer.text == ${JSON.stringify(text)}, ${win}.buffer.modified)`);
+      check("preview.typing_changes_nothing_and_a_key_that_moves_scrolls", d.present && untouched === "(True, False)" && d.scrollTop > scrolledTo + 100, { untouched, before: scrolledTo, after: d.scrollTop });
+
+      // A double click in the document: the text, with the cursor at that character, where it was clicked.
+      await js<void>(`document.querySelector('.nm-preview [data-line="${back}"]').scrollIntoView({ block: 'center' })`);
+      await frames(4);
+      await settle();
+      // The engine has been told which lines of the text the document shows now.
+      const seen = ((await pyText(`${win}.preview_viewport`)).match(/\d+/g) ?? []).map(Number);
+      const word = await charAt(back, 10);
+      await mouseAt(word?.x ?? 0, word?.y ?? 0, 1);
+      const afterOne = await pyText(`(${win}.preview, ${win}.buffer.line_offset(${win}.cursor.pos))`);
+      await mouseAt(word?.x ?? 0, word?.y ?? 0, 2);
+      d = await shown();
+      const cursor = await pyText(`${win}.buffer.line_offset(${win}.cursor.pos)`);
+      const drawn = await pointAt(vid, back, 10);
+      await shot("32-preview-back-to-the-text");
+      check(
+        "preview.a_double_click_in_the_document_shows_the_text_with_the_cursor_there",
+        seen.length === 2 && (seen[0] ?? 0) > 23 && (seen[0] ?? 0) < back && (seen[1] ?? 0) > back && (seen[1] ?? 0) < back + 40 &&
+          afterOne === `(True, (${back}, 10))` && !d.present && (await pyText(`${win}.preview`)) === "False" && cursor === `(${back}, 10)` &&
+          drawn !== null && Math.abs(drawn.y - (word?.y ?? -999)) <= 20 && (await js<number>("document.querySelectorAll('.nm-has-preview').length")) === 0,
+        { seen, afterOne, present: d.present, cursor, drawnAt: drawn?.y, clickedAt: word?.y },
+      );
+
+      // By key, there and back.
+      press("c", ["control"]);
+      press("c", ["control"]);
+      await settle();
+      const byKey = (await shown()).present;
+      press("c", ["control"]);
+      press("c", ["control"]);
+      await settle();
+      check("preview.the_key_changes_between_the_two", byKey && !(await shown()).present, byKey);
+
+      await control.eval(
+        `${win}.show(_pvprev)\nfor _b in list(ed.buffers):\n    if _b.file is not None and str(_b.file).startswith(${JSON.stringify(dir)}): ed.buffers.kill(_b)\ned.update_frames()`,
+      );
+      await settle();
+    }
+
     // -- editor tabs: a strip above each window (WORKSPACE 7) --
     {
       const mid = (r: number[]) => [(r[0] ?? 0) + (r[2] ?? 0) / 2, (r[1] ?? 0) + (r[3] ?? 0) / 2] as [number, number];

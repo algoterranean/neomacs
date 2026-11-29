@@ -153,6 +153,7 @@ ViewElement.host = {
     // this frame (FRONTEND 9).  The version makes a file written again another address.
     return `neomacs-resource://frame-${attachedFrame}/${id}?v=${encodeURIComponent(version)}`;
   },
+  previewSeen: (view, first, last) => rpc.notify("preview.viewport", view, first, Math.min(last, 2 ** 31 - 1)),
   resourceUrl: (id) => {
     const resource = frame.resources.get(id);
     if (!resource || resource.kind !== "image") return null;
@@ -522,7 +523,7 @@ async function attach(state: ConnectState): Promise<void> {
   }
   // "panels": this frontend draws window splits and panels (ENGINE 8.5).
   // "places": the parts of the window a minibuffer can be shown in besides the prompt (ENGINE 7.5).
-  const options: { [key: string]: Json } = { protocol: PROTOCOL, capabilities: ["panels", "workbench", "scale"], places: [SEARCH_PLACE, CHOOSER_PLACE] };
+  const options: { [key: string]: Json } = { protocol: PROTOCOL, capabilities: ["panels", "workbench", "scale", "preview"], places: [SEARCH_PLACE, CHOOSER_PLACE] };
   let reply: Json;
   try {
     if (state.frame !== null && state.token !== null) {

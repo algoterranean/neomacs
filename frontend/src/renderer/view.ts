@@ -6,6 +6,7 @@ import { HeightIndex } from "./heights.ts";
 import type { FrameModel, Line, Run, ViewModel } from "./model.ts";
 import { cpLength } from "./positions.ts";
 import { MediaView } from "./media.ts";
+import { PreviewView } from "./previewview.ts";
 
 export type Viewport = [first: number, last: number, pageLines: number];
 
@@ -19,6 +20,8 @@ export interface ViewHost {
   inlineRoot(view: number): HTMLElement | null;
   /** Something drawn has changed size by itself (an image arrived): lay out again. */
   resized(): void;
+  /** The lines of the text that a view's preview now shows (doc/PREVIEW.md). */
+  previewSeen(view: number, first: number, last: number): void;
 }
 
 /** What is under a point in a view: where in the text, or which part of the view. */
@@ -225,6 +228,8 @@ export class ViewElement {
     // A sound that was playing in it stops with it.
     this.media?.dispose();
     this.media = null;
+    this.preview?.dispose();
+    this.preview = null;
     this.root.remove();
   }
 
@@ -274,6 +279,12 @@ export class ViewElement {
     if (align === "top") target = top;
     else if (align === "bottom") target = bottom - page;
     else if (align === "center") target = top - (page - h.height(line)) / 2;
+    else if (align === "same") {
+      // Where the place was pressed in the document that was over this text
+      // (doc/PREVIEW.md), so that the text arrives under the pointer.
+      const y = this.pressedInPreview;
+      target = y === null ? top - (page - h.height(line)) / 2 : top - Math.max(0, Math.min(page - h.height(line), y - h.height(line) / 2));
+    }
     else if (top < current) target = top;
     else if (bottom > current + page) target = bottom - page;
     else return;
@@ -397,6 +408,46 @@ export class ViewElement {
     this.model.pendingMediaActions = [];
   }
 
+  /** The buffer drawn as a document, over the text, while the engine says this view shows one (doc/PREVIEW.md). */
+  preview: PreviewView | null = null;
+  /** Where in the document, in pixels below the view's top, the mouse was last pressed before it went away. */
+  private pressedInPreview: number | null = null;
+
+  private syncPreview(): void {
+    const doc = this.model.preview;
+    if (!doc) {
+      this.model.pendingPreviewActions = [];
+      if (this.preview) {
+        this.pressedInPreview = this.preview.lastPress;
+        this.preview.dispose();
+        this.preview = null;
+        this.root.classList.remove("nm-has-preview");
+      }
+      return;
+    }
+    if (!this.preview) {
+      const id = this.model.id;
+      this.preview = new PreviewView((first, last) => ViewElement.host?.previewSeen(id, first, last));
+      this.root.classList.add("nm-has-preview");
+      this.root.append(this.preview.root);
+    }
+    this.pressedInPreview = null;
+    // Over the text and not over the modeline, where there is one.
+    const below = this.modelineEl.isConnected && !this.modelineEl.hidden ? this.modelineEl.offsetHeight : 0;
+    this.preview.root.style.bottom = `${below}px`;
+    this.preview.update(doc, (resource, version) => ViewElement.host?.mediaUrl(resource, version) ?? null);
+    for (const action of this.model.pendingPreviewActions) this.preview.act(action, (line) => this.drawnAt(line));
+    this.model.pendingPreviewActions = [];
+  }
+
+  /** How far below the top of the view a line of the text is drawn, or null if it is not in sight. */
+  private drawnAt(line: number): number | null {
+    const h = this.heights;
+    if (line < 1 || line > this.model.lineCount) return null;
+    const y = h.top(line) - (h.top(this.model.topLine) + this.model.topOffset);
+    return y >= 0 && y + h.height(line) <= this.scroller.clientHeight ? y : null;
+  }
+
   /** Bring the DOM into line with the model.  Called once per frame at most. */
   render(): void {
     const model = this.model;
@@ -408,6 +459,7 @@ export class ViewElement {
     const label = this.mini ? "Input" : `Buffer ${info.name ?? ""}`;
     if (this.root.getAttribute("aria-label") !== label) this.root.setAttribute("aria-label", label);
     this.syncMedia();
+    this.syncPreview();
     this.root.setAttribute("aria-current", this.focused ? "true" : "false");
     this.linesEl.style.tabSize = String(Math.max(1, info.tab_width));
     this.applyPresentation();
