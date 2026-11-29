@@ -19,3 +19,5 @@ await Promise.all([
 ]);
 await cp("src/renderer/index.html", "out/renderer/index.html");
 await cp("src/renderer/styles.css", "out/renderer/styles.css");
+// The application's icon, beside the main bundle (src/main/appicon.ts).
+await cp("assets/icon.png", "out/icon.png");

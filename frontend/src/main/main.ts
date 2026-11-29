@@ -13,6 +13,7 @@ import { Control, type Engine, LineSocket, startEngine } from "./engine.ts";
 import { type EngineMenuItem, install as installMenu } from "./menu.ts";
 import { DEFAULT as DEFAULT_BOUNDS, fit as fitBounds, read as readBounds, write as writeBounds } from "./bounds.ts";
 import { byteRange } from "./range.ts";
+import { appIconPath, showAppIcon } from "./appicon.ts";
 import { runSmoke } from "./smoke.ts";
 
 const SCHEME = "neomacs-app";
@@ -196,6 +197,8 @@ function createWindow(file: string | null): WindowState {
     // Before the engine has sent a theme: the ground of the editor's own dark
     // or light one, by what the system is set to.
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#1e1e1e" : "#ffffff",
+    // The window's icon on Windows and Linux. macOS has none: its icon is the Dock's (appicon.ts).
+    icon: appIconPath(),
     // On macOS the meta bar is the title bar: the window's own is hidden and
     // its buttons sit inset at the bar's left (WORKSPACE 5.2).
     ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset" as const } : {}),
@@ -401,6 +404,7 @@ async function engineGone(gone: Engine, code: number | null, signal: string | nu
 
 async function main(): Promise<void> {
   await app.whenReady();
+  showAppIcon();
   const rendererDir = path.join(__dirname, "renderer");
   protocol.handle(SCHEME, (request) => {
     const url = new URL(request.url);
