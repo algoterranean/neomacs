@@ -29,7 +29,7 @@ source, and `cols` has the offset in its line at which each begins.
 An inline is one of these:
 
     ["t", text, line, offset]            text, as it is in the source from there
-    ["code", text, line, offset]
+    ["code", inlines]                    of "t" only: one for each line it is on
     ["em" | "strong" | "del", inlines]
     ["a", destination, title, inlines]
     ["img", source, description, title, line, offset]
@@ -262,9 +262,9 @@ def _plain(nodes: list[Any]) -> str:
     parts: list[str] = []
     for node in nodes:
         kind = node[0]
-        if kind in ("t", "code"):
-            parts.append(" " if node[1] == "\n" else node[1])
-        elif kind in ("em", "strong", "del"):
+        if kind == "t" or (kind == "code" and isinstance(node[1], str)):
+            parts.append(node[1].replace("\n", " "))
+        elif kind in ("em", "strong", "del", "code"):  # code, once it is in pieces
             parts.append(_plain(node[1]))
         elif kind == "a":
             parts.append(_plain(node[3]))
@@ -298,7 +298,17 @@ def _emit(nodes: list[Any], where: Callable[[int], tuple[int, int]]) -> list[Any
             continue
         last = None
         if kind == "code":
-            out.append(["code", node[1], *where(node[2])])
+            # Code that goes over the end of a line is a piece for each line,
+            # so that each has its own place in the source.
+            pieces: list[Any] = []
+            at = node[2]
+            for index, part in enumerate(node[1].split("\n")):
+                if index:
+                    pieces.append(["t", " ", *where(at - 1)])
+                if part:
+                    pieces.append(["t", part, *where(at)])
+                at += len(part) + 1
+            out.append(["code", pieces])
         elif kind in ("em", "strong", "del"):
             out.append([kind, _emit(node[1], where)])
         elif kind == "a":
@@ -589,10 +599,16 @@ class _Parser:
 
     def _slug(self, text: str) -> str:
         """The name by which a link in the document reaches a heading, made as GitHub makes it."""
-        slug = re.sub(r"[^\w\- ]", "", text.strip().lower()).replace(" ", "-")
-        seen = self._slugs.get(slug, 0)
-        self._slugs[slug] = seen + 1
-        return f"{slug}-{seen}" if seen else slug
+        base = slug = re.sub(r"[^\w\- ]", "", text.strip().lower()).replace(" ", "-")
+        # A name that was made for an earlier heading is taken, whether it
+        # was that heading's own text or its text with a number added.
+        count = self._slugs.get(base, 0)
+        while slug in self._slugs:
+            count += 1
+            slug = f"{base}-{count}"
+        self._slugs[base] = count
+        self._slugs.setdefault(slug, 0)
+        return slug
 
     def inlines(self, raw: list[_Line]) -> list[Any]:
         starts: list[tuple[int, int, int]] = []
@@ -710,9 +726,15 @@ class _Parser:
         for closing in _TICKS.finditer(s, opening.end()):
             if len(closing.group()) != len(opening.group()):
                 continue
-            content = s[opening.end() : closing.start()].replace("\n", " ")
+            # The ends of lines are kept until the pieces are given their places.
+            content = s[opening.end() : closing.start()]
             src = opening.end()
-            if len(content) > 1 and content[0] == " " and content[-1] == " " and content.strip():
+            if (
+                len(content) > 1
+                and content[0] in " \n"
+                and content[-1] in " \n"
+                and content.strip()
+            ):
                 content = content[1:-1]
                 src += 1
             nodes.append(["code", content, src])

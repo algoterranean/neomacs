@@ -41,6 +41,7 @@ class Document:
     resources: list[int]  # the pictures in it, for a frame to be told of
     tick: int
     mode: type
+    file: Path | None  # what the names of its pictures were looked for beside
 
 
 def available(buffer: Buffer) -> bool:
@@ -55,7 +56,12 @@ def document(editor: Editor, buffer: Buffer) -> Document | None:
     if not isinstance(mode, Mode):
         return None
     cached = buffer.locals.get("_preview")
-    if isinstance(cached, Document) and cached.tick == buffer.tick and cached.mode is type(mode):
+    if (
+        isinstance(cached, Document)
+        and cached.tick == buffer.tick
+        and cached.mode is type(mode)
+        and cached.file == buffer.file
+    ):
         return cached
     blocks = mode.preview(buffer.text)
     if blocks is None:
@@ -71,7 +77,7 @@ def document(editor: Editor, buffer: Buffer) -> Document | None:
             resource = editor.resources.file(path, "image", kind[1])
             resources.append(resource)
             image.extend([resource, media.version_of(path)])
-    made = Document(next(_versions), blocks, resources, buffer.tick, type(mode))
+    made = Document(next(_versions), blocks, resources, buffer.tick, type(mode), buffer.file)
     buffer.locals["_preview"] = made
     return made
 

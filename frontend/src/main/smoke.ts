@@ -2712,7 +2712,9 @@ export async function runSmoke(
       await mouseAt(...centre(link), 1);
       const middle = (lineOf["p40"] as number) - 2;
       d = await shown([middle]);
-      check("preview.a_link_to_a_heading_goes_to_it", d.present && Math.abs((d.tops[middle] ?? -999) - (d.rect[1] ?? 0) - 8) <= 2, { top: d.tops[middle], rect: d.rect, scrollTop: d.scrollTop });
+      // The press is the window's as any other is: the cursor in the text is at the link.
+      const atLink = await pyText(`${win}.buffer.line_of(${win}.cursor.pos)`);
+      check("preview.a_link_to_a_heading_goes_to_it", d.present && Math.abs((d.tops[middle] ?? -999) - (d.rect[1] ?? 0) - 8) <= 2 && atLink === "3", { top: d.tops[middle], rect: d.rect, scrollTop: d.scrollTop, atLink });
 
       // Keys: what would type is refused, and a key that moves scrolls the document.
       const scrolledTo = d.scrollTop;
@@ -2729,6 +2731,8 @@ export async function runSmoke(
       await js<void>(`document.querySelector('.nm-preview [data-line="${back}"]').scrollIntoView({ block: 'center' })`);
       await frames(4);
       await settle();
+      // The engine has been told which lines of the text the document shows now.
+      const seen = ((await pyText(`${win}.preview_viewport`)).match(/\d+/g) ?? []).map(Number);
       const word = await charAt(back, 10);
       await mouseAt(word?.x ?? 0, word?.y ?? 0, 1);
       const afterOne = await pyText(`(${win}.preview, ${win}.buffer.line_offset(${win}.cursor.pos))`);
@@ -2739,9 +2743,10 @@ export async function runSmoke(
       await shot("32-preview-back-to-the-text");
       check(
         "preview.a_double_click_in_the_document_shows_the_text_with_the_cursor_there",
-        afterOne === `(True, (${back}, 10))` && !d.present && (await pyText(`${win}.preview`)) === "False" && cursor === `(${back}, 10)` &&
+        seen.length === 2 && (seen[0] ?? 0) > 23 && (seen[0] ?? 0) < back && (seen[1] ?? 0) > back && (seen[1] ?? 0) < back + 40 &&
+          afterOne === `(True, (${back}, 10))` && !d.present && (await pyText(`${win}.preview`)) === "False" && cursor === `(${back}, 10)` &&
           drawn !== null && Math.abs(drawn.y - (word?.y ?? -999)) <= 20 && (await js<number>("document.querySelectorAll('.nm-has-preview').length")) === 0,
-        { afterOne, present: d.present, cursor, drawnAt: drawn?.y, clickedAt: word?.y },
+        { seen, afterOne, present: d.present, cursor, drawnAt: drawn?.y, clickedAt: word?.y },
       );
 
       // By key, there and back.

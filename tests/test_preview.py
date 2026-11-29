@@ -293,3 +293,47 @@ def test_the_modeline_says_which_of_the_two_is_shown(tmp_path: Path) -> None:
         assert "(markdown preview)" in ui.modeline
         # With a status bar, the modeline is there when asked for, and says the same.
         assert value(ui, "ed.window._modeline_items()[-1][1]") == "Markdown Preview"
+
+
+def test_undo_in_a_window_that_shows_the_document_loses_nothing(
+    ui: HeadlessUI, notes: Path
+) -> None:
+    ui.type("ab")
+    assert value(ui, "ed.buffer.text") == "ab" + TEXT
+    ui.call("preview.toggle")
+    ui.call("undo")
+    assert "not for editing" in ui.message and value(ui, "ed.buffer.text") == "ab" + TEXT
+    # The step that was refused is still there to be undone, in the text.
+    ui.call("preview.toggle")
+    ui.call("undo")
+    assert value(ui, "ed.buffer.text") == TEXT
+    # And one that was undone is still there to be done again.
+    ui.call("preview.toggle")
+    ui.call("redo")
+    assert value(ui, "ed.buffer.text") == TEXT
+    ui.call("preview.toggle")
+    ui.call("redo")
+    assert value(ui, "ed.buffer.text") == "ab" + TEXT
+
+
+def test_a_file_saved_elsewhere_has_the_pictures_that_are_beside_it_there(
+    ui: HeadlessUI, tmp_path: Path
+) -> None:
+    (tmp_path / "one").mkdir()
+    (tmp_path / "two").mkdir()
+    (tmp_path / "one" / "dot.png").write_bytes(PNG)
+    (tmp_path / "two" / "dot.png").write_bytes(PNG + b"\0")
+    path = tmp_path / "one" / "notes.md"
+    path.write_text("![dot](dot.png)\n")
+    ui.open(path)
+    ui.call("preview.toggle")
+    assert ui.view.preview is not None
+    first = ui.view.preview["blocks"][0]["c"][0][6]
+    assert ui.model.resources[first][1]["path"] == str((tmp_path / "one" / "dot.png").resolve())
+    # The same text, in a file that is somewhere else.
+    ui.call("preview.toggle")
+    ui.eval(f"ed.buffer.file = __import__('pathlib').Path({str(tmp_path / 'two' / 'notes.md')!r})")
+    ui.call("preview.toggle")
+    assert ui.view.preview is not None
+    second = ui.view.preview["blocks"][0]["c"][0][6]
+    assert ui.model.resources[second][1]["path"] == str((tmp_path / "two" / "dot.png").resolve())

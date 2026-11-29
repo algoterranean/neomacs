@@ -8,8 +8,8 @@
 // somewhere to scroll to.
 
 import { cpLength } from "./positions.ts";
-import { codePlaces, findPlace, headingOf, indexIn, linesSeen, sourceOf } from "./preview.ts";
-import type { Block, CodeBlock, Inline, Place, PreviewAction, PreviewDoc } from "./preview.ts";
+import { codePlaces, findPlace, headingOf, indexIn, inSourceOrder, linesSeen, sourceOf } from "./preview.ts";
+import type { Block, CodeBlock, Inline, Measured, Place, PreviewAction, PreviewDoc } from "./preview.ts";
 
 /** A piece that was drawn, with where it came from. */
 interface Piece extends Place {
@@ -74,6 +74,8 @@ export class PreviewView {
     this.headings.clear();
     const fragment = document.createDocumentFragment();
     for (const block of doc.blocks) fragment.append(this.block(block, urlOf));
+    // The search for a place needs them in the order of the source.
+    this.pieces = inSourceOrder(this.pieces);
     this.page.replaceChildren(fragment);
     if (this.pinned) this.reveal(this.pinned.line, this.pinned.offset, this.pinned.align, this.pinned.y, false);
     else if (kept) this.scrollTo(this.topOf(kept.line, kept.col) - kept.delta);
@@ -218,21 +220,42 @@ export class PreviewView {
     requestAnimationFrame(() => {
       this.reportQueued = false;
       if (this.disposed) return;
-      const lines: number[] = [];
-      const tops: number[] = [];
-      for (const child of this.page.children) {
-        const piece = this.byNode.get(child);
-        if (!piece) continue;
-        lines.push(piece.line);
-        tops.push((child as HTMLElement).offsetTop);
-      }
-      const top = this.root.scrollTop;
-      const [first, last] = linesSeen(lines, tops, top, top + this.root.clientHeight);
+      const edges = this.root.getBoundingClientRect();
+      const [first, last] = linesSeen(this.measured(this.page), edges.top, edges.top + this.root.clientHeight);
       // Said once for each change of what is seen.
       if (first === this.seen[0] && last === this.seen[1]) return;
       this.seen = [first, last];
       this.onSeen(first, last);
     });
+  }
+
+  /**
+   * The pieces directly inside an element, with where each is on the screen:
+   * the blocks of the page, the items of a list, the rows of a table, the
+   * lines of a block of code, the runs of text of a paragraph.
+   */
+  private measured(within: Node): Measured[] {
+    const found: Measured[] = [];
+    const walk = (parent: Node): void => {
+      for (const node of parent.childNodes) {
+        const piece = this.byNode.get(node);
+        if (!piece) {
+          // Not from the source itself (the body of a table, the `code` in a `pre`): what is in it may be.
+          if (node instanceof HTMLElement) walk(node);
+          continue;
+        }
+        let box: DOMRect;
+        if (node instanceof Text) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          box = range.getBoundingClientRect();
+        } else box = (node as HTMLElement).getBoundingClientRect();
+        if (box.height <= 0) continue; // the end of a line inside a paragraph takes no room
+        found.push({ line: piece.line, top: box.top, bottom: box.bottom, inside: () => this.measured(node) });
+      }
+    };
+    walk(within);
+    return found;
   }
 
   // -- drawing ------------------------------------------------------------------
@@ -262,7 +285,7 @@ export class PreviewView {
       case "code":
       case "html":
       case "front":
-        made = this.code(block);
+        made = el("pre", `nm-preview-${block.t}`);
         break;
       case "quote":
         made = el("blockquote");
@@ -298,7 +321,9 @@ export class PreviewView {
     }
     made.dataset["line"] = String(block.line);
     this.remember(made, block.line, -1, 0);
+    // The block is remembered before what is in it, as the source has them.
     if (block.t === "heading" || block.t === "p") this.inlines(made, block.c, urlOf);
+    else if (block.t === "code" || block.t === "html" || block.t === "front") this.code(made, block);
     else if (block.t === "quote" || block.t === "list" || block.t === "item") {
       for (const child of block.c) made.append(this.block(child, urlOf));
     } else if (block.t === "table") {
@@ -333,8 +358,7 @@ export class PreviewView {
     return made;
   }
 
-  private code(block: CodeBlock): HTMLElement {
-    const pre = el("pre", `nm-preview-${block.t}`);
+  private code(pre: HTMLElement, block: CodeBlock): void {
     const code = el("code");
     if (block.lang) pre.dataset["lang"] = block.lang;
     // A line of the block is a line of the source, and is remembered as one.
@@ -342,7 +366,6 @@ export class PreviewView {
       code.append(this.remember(document.createTextNode(`${text}\n`), place.line, place.col, place.length));
     }
     pre.append(code);
-    return pre;
   }
 
   private inlines(parent: HTMLElement, inlines: Inline[], urlOf: UrlOf): void {
@@ -351,15 +374,10 @@ export class PreviewView {
         case "t":
           this.text(parent, inline[1], inline[2], inline[3]);
           break;
-        case "code": {
-          const code = el("code");
-          this.text(code, inline[1], inline[2], inline[3]);
-          parent.append(code);
-          break;
-        }
         case "em":
         case "strong":
-        case "del": {
+        case "del":
+        case "code": {
           const made = el(inline[0]);
           this.inlines(made, inline[1], urlOf);
           parent.append(made);

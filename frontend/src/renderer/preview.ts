@@ -6,10 +6,11 @@
 import { cpLength, cpToUtf16, utf16ToCp } from "./positions.ts";
 
 /** Text, as it is in the source from that line and offset on. */
-export type TextInline = ["t" | "code", string, number, number];
+export type TextInline = ["t", string, number, number];
 export type Inline =
   | TextInline
-  | ["em" | "strong" | "del", Inline[]]
+  // Code holds text only: a run for each line of the source that it is on.
+  | ["em" | "strong" | "del" | "code", Inline[]]
   | ["a", string, string, Inline[]]
   // source, description, title, line, offset, then the resource to draw (or null) and its version
   | ["img", string, string, string, number, number, number | null, string]
@@ -77,9 +78,21 @@ export interface Place {
   length: number;
 }
 
-/** Whether place `a` comes before place `b` in the source. */
+/** Whether a piece starts at or before a place in the source. */
 function before(a: Place, line: number, col: number): boolean {
   return a.line < line || (a.line === line && a.col <= col);
+}
+
+/**
+ * The pieces in the order of the source, which `findPlace` needs.  Pieces
+ * that start at the same place stay in the order they were drawn in: a block
+ * comes before the blocks inside it.
+ */
+export function inSourceOrder<T extends Place>(places: T[]): T[] {
+  return places
+    .map((place, index) => ({ place, index }))
+    .sort((a, b) => a.place.line - b.place.line || a.place.col - b.place.col || a.index - b.index)
+    .map(({ place }) => place);
 }
 
 /**
@@ -124,32 +137,45 @@ export function codePlaces(block: CodeBlock): { text: string; place: Place }[] {
 }
 
 /**
- * The first and the last line of the source that are seen, given the lines
- * that the blocks of the document start on, where each block's top is, and
- * what part of the document is in the window.  The last block goes on to the
- * end of the text, which is not known here: `Number.MAX_SAFE_INTEGER` stands for it.
+ * A piece of the drawn document as it is measured: the line of the source
+ * that it starts on, its top and bottom edges, and the pieces inside it.
+ * Those are asked for only where they are needed, because measuring is not free.
  */
-export function linesSeen(lines: readonly number[], tops: readonly number[], top: number, bottom: number): [number, number] {
-  if (lines.length === 0) return [1, Number.MAX_SAFE_INTEGER];
-  // The last block that starts at or above the top edge is the first one seen.
-  let first = 0;
-  let below = lines.length; // the first block that starts at or below the bottom edge
-  for (let low = 0, high = lines.length; low < high; ) {
-    const middle = (low + high) >> 1;
-    if (tops[middle]! <= top) {
-      first = middle;
-      low = middle + 1;
-    } else high = middle;
+export interface Measured {
+  line: number;
+  top: number;
+  bottom: number;
+  inside?: () => Measured[];
+}
+
+/**
+ * The first and the last line of the source that are seen, given the blocks
+ * of the document, in order, and the top and bottom edges of the window.
+ *
+ * The search goes into the block at each edge, so that half way down a long
+ * list, table or block of code the answer is the item, row or line there
+ * and not the line that the whole block starts on.  The last piece of the
+ * document goes on to the end of the text, which is not known here:
+ * `Number.MAX_SAFE_INTEGER` stands for it.
+ */
+export function linesSeen(blocks: Measured[], top: number, bottom: number): [number, number] {
+  let first = blocks[0]?.line ?? 1;
+  for (let level = blocks; level.length > 0; ) {
+    const at = level.find((piece) => piece.bottom > top);
+    if (!at) break;
+    first = at.line;
+    level = at.inside?.() ?? [];
   }
-  for (let low = first, high = lines.length; low < high; ) {
-    const middle = (low + high) >> 1;
-    if (tops[middle]! >= bottom) {
-      below = middle;
-      high = middle;
-    } else low = middle + 1;
+  // The first piece that starts below the bottom edge: the line before it is the last one seen.
+  let below: number | null = null;
+  for (let level = blocks; level.length > 0; ) {
+    let last = -1;
+    while (last + 1 < level.length && level[last + 1]!.top < bottom) last += 1;
+    if (last + 1 < level.length) below = level[last + 1]!.line;
+    if (last < 0) break;
+    level = level[last]!.inside?.() ?? [];
   }
-  const last = below < lines.length ? Math.max(lines[first]!, lines[below]! - 1) : Number.MAX_SAFE_INTEGER;
-  return [lines[first]!, last];
+  return [first, below === null ? Number.MAX_SAFE_INTEGER : Math.max(first, below - 1)];
 }
 
 /** The heading that a link inside the document leads to, or null for a link that leads elsewhere. */

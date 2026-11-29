@@ -246,6 +246,15 @@ class Buffer:
         self.replace(start, end, "")
         return removed
 
+    def check_writable(self) -> None:
+        """Raise `ReadOnly` if the text may not be changed now.  For what has
+        something to lose by finding that out part of the way through."""
+        if self.read_only:
+            raise ReadOnly(f"buffer {self.name} is read-only")
+        guarded = looked_at.get()
+        if guarded is not None and guarded[0] is self:
+            raise ReadOnly(guarded[1])
+
     @provisional("0.1")
     def replace(self, start: int, end: int, text: str) -> None:
         """Replace [START, END) with TEXT.  Every change to the text goes through here."""
@@ -259,11 +268,7 @@ class Buffer:
             text = self.text_filter(text)
         if start == end and not text:
             return
-        if self.read_only:
-            raise ReadOnly(f"buffer {self.name} is read-only")
-        guarded = looked_at.get()
-        if guarded is not None and guarded[0] is self:
-            raise ReadOnly(guarded[1])
+        self.check_writable()
         before_change.run(self, start, end, buffer=self)
         removed = self.store.slice(start, end)
         self.undo.record(start, removed, text)

@@ -64,7 +64,7 @@ protocol.
 | Inline | Meaning |
 |---|---|
 | `["t", text, line, offset]` | Text. Its characters are those of the source from that place on, one for one. An entity such as `&amp;` is a run of its own. A run that is `"\n"` is the end of a line inside a paragraph. |
-| `["code", text, line, offset]` | Code in a line. |
+| `["code", inlines]` | Code in a line. Its inlines are text only: one run for each line of the source that the code is on, with a space between them. |
 | `["em" \| "strong" \| "del", inlines]` | Emphasis, strong emphasis, struck-out text. |
 | `["a", destination, title, inlines]` | A link. |
 | `["img", source, description, title, line, offset]` | A picture. The engine adds two more items before sending: the resource to draw (or null) and its version. |

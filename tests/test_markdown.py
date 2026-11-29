@@ -49,6 +49,9 @@ def test_headings_of_both_kinds() -> None:
 def test_a_heading_has_a_name_that_a_link_can_reach() -> None:
     blocks = parse("# Hello, *World*!\n\n## API (v2)\n\n## API (v2)")
     assert [b["id"] for b in blocks] == ["hello-world", "api-v2", "api-v2-1"]
+    # A name that was made by adding a number is taken, for a heading written so.
+    blocks = parse("# A\n\n# A\n\n# A-1\n\n# A")
+    assert [b["id"] for b in blocks] == ["a", "a-1", "a-1-1", "a-2"]
 
 
 def test_rules() -> None:
@@ -222,9 +225,21 @@ def test_struck_out() -> None:
 
 
 def test_code_in_a_line() -> None:
-    assert inlines("a `b*c*` d") == [["t", "a ", 1, 0], ["code", "b*c*", 1, 3], ["t", " d", 1, 8]]
-    assert inlines("`` a`b ``") == [["code", "a`b", 1, 3]]
+    assert inlines("a `b*c*` d") == [
+        ["t", "a ", 1, 0], ["code", [["t", "b*c*", 1, 3]]], ["t", " d", 1, 8],
+    ]  # fmt: skip
+    assert inlines("`` a`b ``") == [["code", [["t", "a`b", 1, 3]]]]
     assert inlines("`open") == [["t", "`open", 1, 0]]
+
+
+def test_code_that_goes_over_the_end_of_a_line_has_a_place_on_each() -> None:
+    # A click on `two` is a place on the second line, not on the first.
+    assert inlines("a `one\n  two` b") == [
+        ["t", "a ", 1, 0],
+        ["code", [["t", "one", 1, 3], ["t", " ", 1, 6], ["t", "two", 2, 2]]],
+        ["t", " b", 2, 6],
+    ]
+    assert one("`a\nb`\n---")["id"] == "a-b"
 
 
 def test_links() -> None:

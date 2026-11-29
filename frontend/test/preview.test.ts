@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FrameModel } from "../src/renderer/model.ts";
-import { codePlaces, findPlace, headingOf, indexIn, linesSeen, type Place, sourceOf } from "../src/renderer/preview.ts";
+import { codePlaces, findPlace, headingOf, indexIn, inSourceOrder, linesSeen, type Measured, type Place, sourceOf } from "../src/renderer/preview.ts";
 
 // The pieces of a small document, in the order of the source: a heading on
 // line 1, and a paragraph on lines 3 and 4 with emphasis in its first line.
@@ -68,16 +68,57 @@ test("each line of a block of code is a line of the source", () => {
   assert.deepEqual(codePlaces({ t: "code", line: 5, first: 6, text: "", cols: [] }), []);
 });
 
+// Blocks that start on lines 1, 3, 10 and 20, each 100 pixels tall.
+const blocks: Measured[] = [1, 3, 10, 20].map((line, index) => ({ line, top: index * 100, bottom: index * 100 + 100 }));
+
 test("the lines of the source that are seen", () => {
-  // Blocks that start on lines 1, 3, 10 and 20, each 100 pixels tall.
-  const lines = [1, 3, 10, 20];
-  const tops = [0, 100, 200, 300];
-  assert.deepEqual(linesSeen(lines, tops, 0, 150), [1, 9]);
-  assert.deepEqual(linesSeen(lines, tops, 0, 100), [1, 2]);
-  assert.deepEqual(linesSeen(lines, tops, 150, 250), [3, 19]);
+  assert.deepEqual(linesSeen(blocks, 0, 150), [1, 9]);
+  assert.deepEqual(linesSeen(blocks, 0, 100), [1, 2]);
+  assert.deepEqual(linesSeen(blocks, 150, 250), [3, 19]);
   // The last block goes on to the end of the text.
-  assert.deepEqual(linesSeen(lines, tops, 250, 400), [10, Number.MAX_SAFE_INTEGER]);
-  assert.deepEqual(linesSeen([], [], 0, 100), [1, Number.MAX_SAFE_INTEGER]);
+  assert.deepEqual(linesSeen(blocks, 250, 400), [10, Number.MAX_SAFE_INTEGER]);
+  assert.deepEqual(linesSeen([], 0, 100), [1, Number.MAX_SAFE_INTEGER]);
+});
+
+test("half way down a long block, what is seen is what is there and not where the block starts", () => {
+  // A list of 100 items from line 5, each 20 pixels tall, between two paragraphs.
+  let asked = 0;
+  const items = (): Measured[] => {
+    asked += 1;
+    return Array.from({ length: 100 }, (_, n) => ({ line: 5 + n, top: 100 + n * 20, bottom: 120 + n * 20 }));
+  };
+  const long: Measured[] = [
+    { line: 1, top: 0, bottom: 100 },
+    { line: 5, top: 100, bottom: 2100, inside: items },
+    { line: 110, top: 2100, bottom: 2200 },
+  ];
+  assert.deepEqual(linesSeen(long, 1000, 1400), [50, 69]);
+  // Only the block at an edge is measured inside.
+  asked = 0;
+  assert.deepEqual(linesSeen(long, 0, 50), [1, 4]);
+  assert.equal(asked, 0);
+  // The end of the list and the paragraph after it.
+  assert.deepEqual(linesSeen(long, 2000, 2150), [100, Number.MAX_SAFE_INTEGER]);
+  // A list inside an item: the search goes as deep as the pieces do.
+  const nested: Measured[] = [{ line: 1, top: 0, bottom: 400, inside: () => [{ line: 1, top: 0, bottom: 400, inside: () => [1, 2, 3, 4].map((line, n) => ({ line, top: n * 100, bottom: n * 100 + 100 })) }] }];
+  assert.deepEqual(linesSeen(nested, 150, 250), [2, 3]);
+});
+
+test("pieces are searched in the order of the source, whatever order they were drawn in", () => {
+  // A block of code whose lines were remembered before the block itself.
+  const drawn: Place[] = [
+    { line: 2, col: 0, length: 5 },
+    { line: 3, col: 0, length: 5 },
+    { line: 1, col: -1, length: 0 },
+  ];
+  const ordered = inSourceOrder(drawn);
+  assert.deepEqual(ordered.map((place) => place.line), [1, 2, 3]);
+  assert.equal(ordered[findPlace(ordered, 3, 2)]?.line, 3);
+  // Pieces that start at the same place keep the order they were drawn in: a list, then its first item.
+  const list = { line: 5, col: -1, length: 0 };
+  const item = { line: 5, col: -1, length: 0 };
+  assert.deepEqual(inSourceOrder([list, item]), [list, item]);
+  assert.equal(inSourceOrder([list, item])[0], list);
 });
 
 test("a link that starts with # leads to a heading of the document", () => {
