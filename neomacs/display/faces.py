@@ -76,7 +76,7 @@ def define_theme(
         unknown = set(attrs) - ATTRIBUTES
         if unknown:
             raise ValueError(f"unknown face attributes in {face}: {sorted(unknown)}")
-    themes[name] = themes_module.Raw(
+    made = themes_module.Raw(
         name=name,
         origin="code",
         title=title or name,
@@ -86,6 +86,18 @@ def define_theme(
         faces={face: dict(attrs) for face, attrs in faces.items()},
         lenient=True,
     )
+    if base == name:
+        # NAME over itself: what it is now, with FACES over that.  It cannot
+        # extend itself, so what it is now is written out: its palette, for
+        # FACES to name colours of, and every face as it was worked out.
+        now = themes_module.resolve(name)
+        made.extends = themes_module.ROOT
+        made.appearance = appearance or now.appearance
+        made.palette = dict(now.palette)
+        made.faces = {face: dict(attrs) for face, attrs in now.faces.items()} | made.faces
+        if title is None and family is None:
+            made.title, made.family = now.title, now.family
+    themes[name] = made
 
     def remove() -> None:
         if themes.pop(name, None) is not None:

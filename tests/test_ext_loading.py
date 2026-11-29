@@ -176,6 +176,41 @@ def test_an_extensions_themes_can_be_chosen_before_it_is_loaded(tmp_path: Path) 
 
 
 @needs_uv
+@pytest.mark.parametrize("loaded", [False, True])
+def test_an_upgrade_that_moves_an_extensions_themes_is_taken_up(
+    tmp_path: Path, loaded: bool
+) -> None:
+    wheels = tmp_path / "wheels"
+    extension(
+        wheels,
+        "themed",
+        source=LAZY_SOURCE.replace("lazy.", "themed."),
+        declarations=THEMED,
+        extra={"themes/sea.toml": SEA},
+    )
+    env = install(tmp_path, "neomacs-themed")
+    site = env.site_packages()
+    assert site is not None
+    names = "[i.name for i in THEMES.listed() if i.origin == 'themes:themed']"
+    with running_engine(env=dirs(tmp_path)) as path, HeadlessUI(path, rows=8, cols=70) as ui:
+        c = ui.client
+        c.eval("from neomacs.display import themes as THEMES")
+        if loaded:
+            ui.call("themed.hello")
+        assert value(c, names) == ["sea"]
+        # The new version keeps its themes somewhere else, and has another.
+        package = site / "neomacs_themed"
+        (package / "looks").mkdir()
+        (package / "looks" / "reef.toml").write_text(SEA.replace("Sea", "Reef"))
+        (package / "neomacs_extension.toml").write_text(THEMED.replace('"themes"', '"looks"'))
+        site_expr = f"__import__('pathlib').Path({str(site)!r})"
+        value(c, f"await ed.extensions.refresh({site_expr}, {{'neomacs-themed'}})")
+        assert value(c, names) == ["reef"]
+        ui.eval("ed.options.theme = 'reef'")
+        assert ui.model.faces[0] == {"fg": "#cfe8ff", "bg": "#001a2b"}
+
+
+@needs_uv
 def test_visiting_a_file_loads_the_extension_that_has_its_mode(tmp_path: Path) -> None:
     wheels = tmp_path / "wheels"
     extension(wheels, "lazy", source=LAZY_SOURCE, declarations=LAZY)

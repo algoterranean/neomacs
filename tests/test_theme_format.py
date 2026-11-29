@@ -183,6 +183,15 @@ def test_a_face_replaces_the_one_it_extends_whole(directory: Path) -> None:
         (PLAIN.replace("[palette]", 'extends = "nobody"\n[palette]'), "extends nobody"),
         (PLAIN.replace("[palette]", 'extends = "wrong"\n[palette]'), "extends itself"),
         (PLAIN + "[colours]\n", "unknown table colours"),
+        # A value that TOML has and a frontend cannot be sent.
+        (PLAIN + "[faces]\nkeyword = { size = 2026-11-29 }\n", "keyword.size must be a number"),
+        (
+            PLAIN + "[faces]\nkeyword = { underline = [1] }\n",
+            "keyword.underline must be true or false",
+        ),
+        (PLAIN + "[faces]\nkeyword = { strike = 1 }\n", "keyword.strike must be true or false"),
+        (PLAIN + "[faces]\nkeyword = { weight = true }\n", "keyword.weight must be text"),
+        (PLAIN + "[faces]\nkeyword = { family = 3 }\n", "keyword.family must be text"),
     ],
 )
 def test_what_is_wrong_with_a_file_is_said(directory: Path, text: str, said: str) -> None:

@@ -569,12 +569,18 @@ class Extensions:
                 done.append(f"added {name} {new.version}")
                 continue
             replaced = normalize(new.distribution) in changed or old.version != new.version
-            declared = old.commands != new.commands or old.modes != new.modes
+            declared = (
+                old.commands != new.commands or old.modes != new.modes or old.themes != new.themes
+            )
             uses = sorted(libraries & set(new.needs))
             if not (replaced or declared or uses):
                 continue
             new.state, new.gil, new.error = old.state, old.gil, old.error
             self.known[name] = new
+            if old.themes != new.themes and old.state != "disabled":
+                # Its themes are where the new version says, loaded or not.
+                ownership.release(old.themes_owner)
+                self._themes(new)
             if old.state == "known":
                 ownership.release(old.stub_owner)
                 self.make_available(new)

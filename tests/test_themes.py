@@ -158,6 +158,35 @@ def test_a_theme_made_in_code_may_write_its_colours_as_a_file_does(ui: HeadlessU
     ui.eval("__import__('neomacs.ownership').ownership.ownership.release('neomacs_scratch')")
 
 
+def test_a_theme_defined_over_itself_is_what_it_was_with_the_faces_over_it(
+    ui: HeadlessUI,
+) -> None:
+    # `base` is "dark" when it is not given, so this is `dark` over itself.
+    ui.eval(
+        "from neomacs.display.faces import define_theme\n"
+        "define_theme('dark', {'keyword': {'fg': '#123456'}, 'string': {'fg': 'red'}})"
+    )
+    found = colours(ui)
+    assert found["keyword"] == {"fg": "#123456"}
+    assert (
+        found["default"] == {"fg": "#d4d4d4", "bg": "#1e1e1e"} and found["popup"]["bg"] == "#252526"
+    )
+    now = themes_of(ui, "dark")
+    assert now["string"] == {"fg": "#f44747"} and now["comment"]["fg"] == "#6a9955"
+    # Again over that, and a theme made from it: each has what came before.
+    ui.eval(
+        "define_theme('dark', {'type': {'fg': '#654321'}})\n"
+        "define_theme('darker', {'default': {'fg': '#d4d4d4', 'bg': '#000000'}}, base='dark')"
+    )
+    now, darker = themes_of(ui, "dark"), themes_of(ui, "darker")
+    assert (now["keyword"], now["type"]) == ({"fg": "#123456"}, {"fg": "#654321"})
+    assert darker["keyword"] == {"fg": "#123456"} and darker["default"]["bg"] == "#000000"
+    # Taken away, the file's own is back.
+    ui.eval("__import__('neomacs.ownership').ownership.ownership.release('neomacs_scratch')")
+    assert themes_of(ui, "dark")["keyword"] == {"fg": "#c586c0"}
+    assert colours(ui)["keyword"] == {"fg": "#c586c0"}
+
+
 def themes_of(ui: HeadlessUI, name: str) -> dict[str, Any]:
     return value(
         ui.client, f"__import__('neomacs.display.themes').display.themes.resolve({name!r}).faces"

@@ -259,7 +259,18 @@ class Session:
                                 if x + extra < cols:
                                     grid[y][x + extra] = ("", face)
                             x += cell.width
-                    if under and 0 <= y < rows:
+                    if not 0 <= y < rows:
+                        continue
+                    # The end of a line that is selected is a cell of its own:
+                    # an empty line that is selected would otherwise show nothing.
+                    if (
+                        row.last
+                        and x < right
+                        and any(low <= (row.line, row.end) < high for low, high in selected)
+                    ):
+                        grid[y][x] = (" ", self.combine(under, selection_face))
+                        x += 1
+                    if under:
                         for fill in range(x, right):
                             grid[y][fill] = (" ", under)
 

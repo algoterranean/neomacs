@@ -358,6 +358,19 @@ def test_the_selection_a_rows_face_and_a_gutter_mark_are_drawn(engine_path: Path
         assert [bg for _, bg in drawn[3:6]] == ["#264f78"] * 3
         assert [bg for _, bg in drawn[6:10]] == ["#1e1e1e"] * 4  # the default face's
         assert ui.face_attrs(row[1][1]) == ui.model.faces[ui.model.ui_faces["gutter"]]
+        # An empty line that is selected shows it: the end of a line is a cell.
+        ui.eval("_b.insert(_b.line_end(1), '\\n'); ed.update_frames()")
+        ui.keys("C-a", "S-<down>", "S-<down>")
+        ui.idle()
+        first, blank, after = (
+            [(text, ui.face_attrs(face).get("bg")) for text, face in line]
+            for line in ui.compose()[:3]
+        )
+        assert first[10] == (" ", "#264f78") and first[11][1] == "#1e1e1e"  # after "one two"
+        assert blank[3] == (" ", "#264f78") and blank[4][1] == "#1e1e1e"
+        assert after[3] == ("t", "#1e1e1e")  # the cursor's line, not selected
+        ui.eval("_b.delete(_b.line_end(1), _b.line_end(1) + 1); ed.update_frames()")
+        ui.keys("C-a")
         # A row of a diff: its face is under the text and runs to the edge of
         # the window, and the mark in the gutter is in its own face.
         ui.eval(

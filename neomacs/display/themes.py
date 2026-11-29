@@ -36,6 +36,18 @@ PRIMARIES = ("red", "orange", "yellow", "green", "cyan", "blue", "magenta")
 FUNCTIONS = ("blend", "darken", "lighten", "contrast")
 BUILTIN = Path(__file__).resolve().parent.parent / "themes"
 
+# What the value of each attribute of a face may be (ENGINE 4.3).  One not
+# listed is text.
+_VALUES: dict[str, tuple[type, ...]] = {
+    "size": (int, float, str),
+    "line_height": (int, float),
+    "weight": (str, int),
+    "underline": (bool, str),
+    "strike": (bool,),
+    "box": (bool, str),
+}
+_KINDS: dict[type, str] = {str: "text", int: "a number", float: "a number", bool: "true or false"}
+
 _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 _CALL = re.compile(r"([a-z]+)\((.*)\)\Z", re.DOTALL)
 
@@ -302,6 +314,12 @@ def check_faces(given: dict[str, Any], where: str) -> dict[str, Attrs | str]:
         for which in ("fg", "bg"):
             if which in attrs and not isinstance(attrs[which], str):
                 raise ThemeError(f"{where}: {face}.{which} is not a colour")
+        for attribute, value in attrs.items():
+            # Only what a frontend can be sent: TOML has dates and tables too.
+            wanted = _VALUES.get(attribute, (str,))
+            if not isinstance(value, wanted) or (isinstance(value, bool) and bool not in wanted):
+                kinds = " or ".join(_KINDS[kind] for kind in wanted)
+                raise ThemeError(f"{where}: {face}.{attribute} must be {kinds}, not {value!r}")
         out[face] = dict(attrs)
     return out
 
