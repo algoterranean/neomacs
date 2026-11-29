@@ -176,6 +176,10 @@ export interface StatusItem {
   text: string;
   command?: string;
   title?: string;
+  /** A picture to draw in place of the text, by name; the text stands if the name is not known. */
+  icon?: string;
+  /** For an item with an icon: in colour if true, greyed if not. */
+  on?: boolean;
 }
 
 export class FrameModel {

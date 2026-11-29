@@ -970,6 +970,10 @@ Markdown, SQL in a string) is not handled.
   interpreter lock back on: on a free-threaded Python whose lock is off and
   was not forced off with `PYTHON_GIL=0`, it does not, and says so once in
   `*messages*`. See the risk row in section 15 for why this is the default.
+  `syntax.toggle_tree_sitter` turns the tree off and on for one buffer by
+  setting that buffer's value of the option, and asks before a load that
+  would turn the lock back on; the status bar has an icon that runs it
+  (WORKSPACE 5.7).
 - *Reparsing* happens before a view works out what to send, so lines whose
   structure changed go out in the same update as the edit. The lines the
   parser reports as changed are redisplayed though their text is the same.

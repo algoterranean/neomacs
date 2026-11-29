@@ -1392,6 +1392,79 @@ export async function runSmoke(
       await settle();
       check("workbench.the_search_field_and_status_items_run_commands", palette === "Search: " && goto === "Go to line: ", { palette, goto });
 
+      // A buffer of code has the tree-sitter icon by its mode (ALG-24): in colour
+      // while the buffer is read from a parse tree, greyed while it is not.  A
+      // click changes which, if there is a parser to change to.
+      interface Pictured { icon: string; on: boolean; button: boolean; title: string; colour: string; opacity: number; rect: Box }
+      const treeIcon = async () => {
+        const all = (await js<{ workbench: { statusIcons: Pictured[] } }>("window.neomacsDebug.snapshot()")).workbench.statusIcons;
+        return all.find((item) => item.icon === "tree-sitter") ?? null;
+      };
+      const clickIcon = async (item: Pictured) => {
+        await mouseAt((item.rect[0] as number) + (item.rect[2] as number) / 2, (item.rect[1] as number) + (item.rect[3] as number) / 2);
+        await settle();
+      };
+      const inText = await treeIcon();
+      await control.eval(
+        `_tsprev = _wf.window.buffer\n(_wd / 'parsed.py').write_text('import os\\n')\n` +
+          `_tsb = ed.buffers.visit(_wd / 'parsed.py')\n_wf.window.show(_tsb)\ned.update_frames()`,
+      );
+      await settle();
+      const hasTree = async () => (await pyText("_tsb.syntax.tree is not None")) === "True";
+      const first = await treeIcon();
+      const firstTree = await hasTree();
+      await shot("14-tree-sitter-icon");
+      const barText = await js<string>("getComputedStyle(document.querySelector('.nm-status-bar')).color");
+      const modeBox = await js<Box>(
+        `(() => { const r = [...document.querySelectorAll('.nm-status-right .nm-status-item')].find((i) => i.textContent === 'Python').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`,
+      );
+      let second: Pictured | null = null;
+      let third: Pictured | null = null;
+      let secondTree = true;
+      let thirdTree = false;
+      let asked: string | null = null;
+      if (first?.on) {
+        await clickIcon(first);
+        second = await treeIcon();
+        secondTree = await hasTree();
+        await shot("14-tree-sitter-icon-off");
+        if (second) await clickIcon(second);
+        third = await treeIcon();
+        thirdTree = await hasTree();
+      } else if (first) {
+        // No tree here: the parser is missing, or loading it would turn the
+        // interpreter's lock back on, which a click asks about first.  The
+        // answer here is no, so that the rest of this run is as it was.
+        await clickIcon(first);
+        asked = (await ui()).chrome.prompt;
+        if (asked) {
+          type("n");
+          press("Return");
+          await settle();
+        }
+        second = await treeIcon();
+        secondTree = await hasTree();
+      }
+      await control.eval(`_wf.window.show(_tsprev)\ned.buffers.kill(_tsb)\ned.update_frames()`);
+      await settle();
+      check(
+        "workbench.the_tree_sitter_icon_says_which_parser_and_changes_it",
+        // Not in a buffer of plain text; in one of code, just right of its mode.
+        inText === null && first !== null && first.on === firstTree &&
+          (first.rect[0] as number) >= (modeBox[0] as number) + (modeBox[2] as number) && (first.rect[0] as number) - ((modeBox[0] as number) + (modeBox[2] as number)) < 40 &&
+          (first.rect[2] as number) >= 12 && (first.rect[3] as number) >= 12 &&
+          (first.on
+            ? // In colour and whole; a click greys it and the table takes over; another brings the tree back.
+              first.button && first.colour !== barText && first.opacity === 1 &&
+              second !== null && !second.on && !secondTree && second.button && second.opacity < 0.6 && second.colour === barText &&
+              third !== null && third.on && thirdTree && third.colour === first.colour
+            : // Greyed, and still a button: a click tries, and asks before it would bring the lock back.
+              first.button && first.opacity < 0.6 && first.colour === barText &&
+              (asked === null || asked.startsWith("Loading tree-sitter turns")) &&
+              second !== null && !second.on && !secondTree && second.button),
+        { inText, first, firstTree, asked, second, secondTree, third, thirdTree, barText, modeBox },
+      );
+
       // The field searches everything (doc/SEARCH.md).  A setting found there opens the
       // settings view with that setting searched for.
       await mouseAt((field[0] as number) + (field[2] as number) / 2, (field[1] as number) + (field[3] as number) / 2);

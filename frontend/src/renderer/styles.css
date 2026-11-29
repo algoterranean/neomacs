@@ -775,6 +775,40 @@ body {
   background: var(--nm-hover);
 }
 
+/* An item drawn as a picture (the tree-sitter icon): in colour while what it
+   stands for is on, and greyed while it is off or there is nothing to turn on.
+   The colour is a hue of the theme, drawn towards the bar's own text so that
+   it can be seen on a bar of any colour. */
+.nm-status-pictured {
+  display: flex;
+  align-items: center;
+}
+
+.nm-status-pictured.nm-on {
+  color: color-mix(in srgb, var(--nm-hue-green) 75%, var(--nm-status-fg));
+}
+
+.nm-status-pictured.nm-off {
+  opacity: 0.45;
+}
+
+.nm-status-icon {
+  display: block;
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.nm-status-icon-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.nm-status-icon-node {
+  fill: currentColor;
+}
+
 /* With the status bar hidden, the strip is as it was before there was one:
    the latest message and the keys typed so far, on the frame's own colours. */
 .nm-status-bar.nm-status-plain {

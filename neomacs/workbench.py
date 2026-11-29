@@ -122,6 +122,7 @@ def describe_workspaces(frame: Frame) -> list[dict[str, Any]]:
 # Tasks that are the editor's own business.
 _QUIET = ("timer ", "clipboard", "exit of ", "git status")
 _NEWLINES = {"\n": "LF", "\r\n": "CRLF", "\r": "CR"}
+TREE_TOGGLE = "syntax.toggle_tree_sitter"
 
 
 def _item(text: str, command: str | None = None, title: str = "") -> dict[str, Any]:
@@ -130,6 +131,29 @@ def _item(text: str, command: str | None = None, title: str = "") -> dict[str, A
         item["command"] = command
     if title:
         item["title"] = title
+    return item
+
+
+def _tree_item(buffer: Any) -> dict[str, Any] | None:
+    """The tree-sitter item, for a buffer of source code: whether it is read
+    from a parse tree, and a click to change that.  A frontend that draws
+    pictures draws `icon` in place of the text, in colour if `on`."""
+    from neomacs.modes import ProgMode
+
+    mode = buffer.mode
+    # A mode for source code; or one for a document that names a grammar,
+    # where there is as much to turn on and off.
+    if not isinstance(mode, ProgMode) and not getattr(mode, "grammar", None):
+        return None
+    state, detail = buffer.syntax.tree_state()
+    if state == "on":
+        item = _item("TS", TREE_TOGGLE, "Tree-sitter: on. Click to use the mode's syntax table")
+    elif state == "off":
+        item = _item("TS", TREE_TOGGLE, f"Tree-sitter: off ({detail}). Click to turn it on")
+    else:  # nothing to turn on: it is not a button
+        item = _item("TS", title=f"Tree-sitter: not available ({detail})")
+    item["icon"] = "tree-sitter"
+    item["on"] = state == "on"
     return item
 
 
@@ -209,6 +233,9 @@ def describe_status(frame: Frame) -> tuple[list[dict[str, Any]], list[dict[str, 
     mode = buffer.mode
     if mode is not None:
         right.append(_item(mode.display(), title="Mode"))
+        tree = _tree_item(buffer)
+        if tree is not None:
+            right.append(tree)
     right.append(_item(buffer.encoding.upper(), title="Encoding"))
     right.append(_item(_NEWLINES.get(buffer.newline, "LF"), title="Line ending"))
     return left, right

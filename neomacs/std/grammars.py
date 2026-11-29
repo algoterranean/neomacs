@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 from neomacs.commands import command
 from neomacs.editor import current, ed
 from neomacs.errors import NeomacsError
@@ -72,3 +74,52 @@ def list_grammars() -> None:
     have = grammars.installed()
     names = [f"{name}{' (built)' if name in have else ''}" for name in sorted(grammars.pins())]
     ed.message("Grammars: " + ", ".join(names))
+
+
+@command(name="syntax.toggle_tree_sitter")
+async def toggle_tree_sitter() -> None:
+    """Highlight this buffer from a tree-sitter parse tree, or from its
+    mode's syntax table: whichever it is not highlighted from now.  The
+    choice is this buffer's (its value of the option `tree_sitter`); other
+    buffers go on following the option's value elsewhere.  Where loading
+    the parser would turn the global interpreter lock back on, it asks first."""
+    buffer = ed.buffer
+    syntax = buffer.syntax
+    grammar = getattr(buffer.mode, "grammar", None)
+    if not grammar:
+        mode = buffer.mode.display() if buffer.mode is not None else "This"
+        raise NeomacsError(f"{mode} mode has no tree-sitter grammar")
+    if syntax.tree is not None:
+        buffer.options.tree_sitter = "never"
+        ed.message("Tree-sitter is off in this buffer: its mode's syntax table is used")
+        return
+    if buffer.options.tree_sitter == "never":
+        # Take away what was said for this buffer, by this command or by
+        # hand.  If it is "never" more widely too, say otherwise here.
+        buffer.options.unset("tree_sitter")
+        if buffer.options.tree_sitter == "never":
+            buffer.options.tree_sitter = "auto"
+    loaded = "tree_sitter" in sys.modules
+    if tree_module.why_not(buffer.options.tree_sitter) is not None:
+        # Only the lock stands in the way (ENGINE 5.9).  Its return is for
+        # the whole editor and lasts until it is restarted, so it is asked.
+        answer = await ed.minibuffer.read(
+            "Loading tree-sitter turns the global interpreter lock back on "
+            "until the editor is restarted. Load it? (y or n) "
+        )
+        if answer.strip().lower() not in ("y", "yes"):
+            ed.message("Tree-sitter was not loaded")
+            return
+        buffer.options.tree_sitter = "always"
+    syntax.reconsider_tree()
+    if syntax.tree is None:
+        raise NeomacsError(f"No parse tree for {grammar}: {tree_module.failure(grammar)}")
+    if not loaded:
+        # The parser is in now, and nothing is saved by doing without it:
+        # buffers that were waiting on the lock look again.
+        for other in ed.buffers:
+            if other is not buffer and getattr(other.mode, "grammar", None):
+                if other.syntax.tree is None:
+                    other.syntax.reconsider_tree()
+        ed.update_frames()
+    ed.message("Tree-sitter is on in this buffer")
