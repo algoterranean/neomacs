@@ -760,6 +760,32 @@ def test_showing_a_commit_puts_what_git_shows_in_a_buffer(ui: HeadlessUI, repo: 
     assert "+put away" in ui.client.eval("ed.buffer.text")
 
 
+def test_the_same_stash_of_two_repositories_is_two_buffers(
+    ui: HeadlessUI, repo: Path, tmp_path: Path
+) -> None:
+    other = tmp_path / "elsewhere" / "repo"  # the same name, in another place
+    other.parent.mkdir()
+    run_git(tmp_path, "clone", "-q", str(repo), str(other))
+    for root, text in ((repo, "here"), (other, "there")):
+        (root / "a.txt").write_text(text + "\n")
+        run_git(root, "stash", "push", "-q")
+    add(ui, repo)
+    settled(ui, staged=[])
+    ui.call("git.show_commit", "stash@{0}")
+    first = value(ui, "ed.buffer.name")
+    add(ui, other)
+    settled(ui, staged=[])
+    ui.call("git.show_commit", "stash@{0}")
+    second = value(ui, "ed.buffer.name")
+    assert first == "*commit stash@{0}*" and second == "*commit stash@{0} (repo)*"
+    assert "+here" in ui.client.eval(f"ed.buffers.get({first!r}).text")
+    assert "+there" in ui.client.eval(f"ed.buffers.get({second!r}).text")
+    # Shown again, each is found again and no third is made.
+    ui.call("git.show_commit", "stash@{0}")
+    assert value(ui, "ed.buffer.name") == second
+    assert value(ui, "len([b for b in ed.buffers if b.name.startswith('*commit')])") == 2
+
+
 @pytest.mark.parametrize(
     "given", ["--output=/tmp/x", "HEAD", "main", "-p", "abc", "stash@{0}; ls", "0000000 --all"]
 )

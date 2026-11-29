@@ -259,11 +259,24 @@ async def show_commit(commit: str = "") -> None:
         raise NeomacsError(f"Not a commit's hash, nor a stash: {commit}")
     if len(text) > MAX_SHOWN:
         text = text[:MAX_SHOWN] + "\n[The rest is not shown: the commit is too long.]\n"
-    name = f"*commit {commit}*"
-    buffer = ed.buffers.get(name)
+    # A buffer for each commit of each repository: `stash@{0}`, and an
+    # abbreviated hash, can be a different thing in another one.
+    top = str(repository.top)
+    names = (
+        f"*commit {commit}*",
+        f"*commit {commit} ({repository.top.name})*",
+        f"*commit {commit} ({top})*",
+    )
+    buffer = None
+    name = names[-1]
+    for name in names:
+        buffer = ed.buffers.get(name)
+        if buffer is None or buffer.locals.get("git_top") == top:
+            break
     if buffer is None:
         buffer = ed.buffers.new(name, "")
         buffer.set_mode(modes.mode_for("commit.diff"))
+        buffer.locals["git_top"] = top
     buffer.read_only = False
     try:
         if buffer.text != text:

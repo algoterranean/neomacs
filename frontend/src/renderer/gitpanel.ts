@@ -186,7 +186,8 @@ export class GitPanel {
     row.append(twist);
     switch (line.kind) {
       case "heading":
-        row.append(el("span", "nm-git-heading", line.title), el("span", "nm-git-count", ` (${line.count})`));
+        // A list that was cut short says so: the count is of them all.
+        row.append(el("span", "nm-git-heading", line.title), el("span", "nm-git-count", line.count > line.listed ? ` (${line.count}, first ${line.listed} listed)` : ` (${line.count})`));
         if (line.section === "staged") row.append(this.actions(["−", "Unstage all", "unstage_all", unstageAction(line)]));
         if (line.section === "changes") row.append(this.actions(["+", "Stage all changes", "stage_all", stageAction(line)]));
         if (line.section === "untracked") row.append(this.actions(["+", "Stage all new files", "stage_all", stageAction(line)]));
@@ -367,8 +368,9 @@ export class GitPanel {
         if (line) this.run(openAction(line, this.info?.top ?? ""));
         return true;
       default:
-        // Any other character is not typed into the text behind the panel.
-        return [...event.key].length === 1;
+        // Any other bare key is the panel's too, and does nothing: a character
+        // is not typed into the text behind it, nor does Backspace delete there.
+        return true;
     }
   }
 

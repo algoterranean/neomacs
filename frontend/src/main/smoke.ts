@@ -1781,6 +1781,10 @@ export async function runSmoke(
         for (let i = 0; i < stagedAt; i++) await panelKey("n");
         await panelKey("u");
         const keyUnstaged = await until('["modified story.txt"]', async () => (await shape())["changes"] ?? null);
+        // A key that means nothing to the panel is still the panel's: it deletes nothing behind it.
+        await panelKey("Backspace");
+        await panelKey("Delete");
+        await panelKey("x");
         const quiet = (await sentKeys()) === keysBefore && (await pyText("_wf.window.buffer.text")) === textBefore;
         // TAB on a line of the untracked files folds them away; the engine keeps that; TAB again unfolds.
         const untrackedAt = (await panel()).sections.flatMap((g) => g.lines).findIndex((r) => r.id === "heading:untracked");

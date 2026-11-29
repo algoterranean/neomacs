@@ -45,7 +45,7 @@ export type FileSection = "conflicted" | "untracked" | "changes" | "staged";
 
 /** One line of the panel.  `id` is its own among the lines of one repository. */
 export type Line =
-  | { id: string; section: SectionName; kind: "heading"; title: string; count: number }
+  | { id: string; section: SectionName; kind: "heading"; title: string; count: number; listed: number }
   | { id: string; section: "header"; kind: "head"; branch: string | null; hash: string | null; subject: string }
   | { id: string; section: "header"; kind: "merge"; upstream: string; subject: string }
   | { id: string; section: FileSection; kind: "file"; path: string; state: string }
@@ -69,9 +69,11 @@ export function sectionsOf(info: GitInfo): Section[] {
     first: { id: "head", section: "header", kind: "head", branch: info.branch, hash: info.head ? info.head.slice(0, 7) : null, subject: info.head_subject ?? "" },
     rest: header,
   });
-  const list = (name: SectionName, title: string, lines: Line[]) => {
+  // TOTAL is how many there are when the engine listed only the first of them.
+  const list = (name: SectionName, title: string, lines: Line[], total = 0) => {
     if (lines.length === 0) return;
-    out.push({ name, first: { id: `heading:${name}`, section: name, kind: "heading", title, count: lines.length }, rest: lines });
+    const first: Line = { id: `heading:${name}`, section: name, kind: "heading", title, count: Math.max(lines.length, total), listed: lines.length };
+    out.push({ name, first, rest: lines });
   };
   const files = (name: FileSection, title: string) =>
     list(
@@ -79,11 +81,12 @@ export function sectionsOf(info: GitInfo): Section[] {
       title,
       info[name].map((row): Line => ({ id: `${name}:${row.path}`, section: name, kind: "file", path: row.path, state: row.state })),
     );
-  const commits = (name: "unpulled" | "unpushed" | "recent", title: string) =>
+  const commits = (name: "unpulled" | "unpushed" | "recent", title: string, total = 0) =>
     list(
       name,
       title,
       (info[name] ?? []).map((commit, index): Line => ({ id: `${name}:${index}:${commit.hash}`, section: name, kind: "commit", commit })),
+      total,
     );
   files("conflicted", "Merge conflicts");
   files("untracked", "Untracked files");
@@ -94,8 +97,8 @@ export function sectionsOf(info: GitInfo): Section[] {
     "Stashes",
     (info.stashes ?? []).map((stash): Line => ({ id: `stash:${stash.ref}`, section: "stashes", kind: "stash", ref: stash.ref, subject: stash.subject })),
   );
-  commits("unpulled", `Unpulled from ${info.upstream ?? "upstream"}`);
-  commits("unpushed", `Unpushed to ${info.upstream ?? "upstream"}`);
+  commits("unpulled", `Unpulled from ${info.upstream ?? "upstream"}`, info.behind);
+  commits("unpushed", `Unpushed to ${info.upstream ?? "upstream"}`, info.ahead);
   commits("recent", "Recent commits");
   return out;
 }

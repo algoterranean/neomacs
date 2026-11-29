@@ -122,3 +122,11 @@ test("a conflicted file is opened as itself, by its full path in the repository'
   assert.deepEqual(openAction(line, "C:\\work\\repo"), { command: "files.find", args: ["C:\\work\\repo\\src\\both.ts"] });
   assert.deepEqual(stageAction(line), { command: "git.stage", args: ["src/both.ts"] });
 });
+
+test("a list of commits that was cut short is counted in full", () => {
+  const many: GitInfo = { ...INFO, ahead: 250, unpushed: Array.from({ length: 100 }, (_, n) => commit(`${1000000 + n}`, `commit ${n}`)) };
+  const heading = sectionsOf(many).find((s) => s.name === "unpushed")?.first;
+  assert.deepEqual(heading, { id: "heading:unpushed", section: "unpushed", kind: "heading", title: "Unpushed to origin/main", count: 250, listed: 100 });
+  const whole = sectionsOf(INFO).find((s) => s.name === "unpushed")?.first;
+  assert.equal(whole?.kind === "heading" && whole.count === 1 && whole.listed === 1, true);
+});
