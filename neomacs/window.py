@@ -638,6 +638,10 @@ class Frame:
         self.sent_workbench: dict[str, Any] = {}
         # Whether the settings view is on show in this frame (doc/SETTINGS.md).
         self.settings_open = False
+        # A setting for that view to search for, and how many times one has
+        # been asked for: the count tells the same name asked for again apart.
+        self.settings_find: str | None = None
+        self.settings_finds = 0
         # A side-by-side diff on show in this frame, if there is one (WORKSPACE 8).
         self.diff: Any = None
         # Whether the layout a session kept for a frame has been given to this one.

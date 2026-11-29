@@ -27,11 +27,11 @@ were used recently or often come first.
 | S1 | One command, `apropos.search`, opens a prompt labelled `Search: `. The field in the meta bar runs it, and so does `s-p`. `M-x` stays as it is. | The ticket asks for the field to change. `M-x` is in people's fingers, and is a narrower thing: commands only. |
 | S2 | The engine finds, ranks and acts. A frontend shows the prompt and its candidates as it shows any. | Every frontend gets it, the terminal's included, with no new protocol. |
 | S3 | A result is an **item**: a kind, an identity, a text to match and show, a note, and what choosing it does. Each kind has a **source** that lists its items. | New kinds are a source more, and an extension can add one. |
-| S4 | With nothing typed, the list is what was used, most used and most recent first, then the buffers and the projects. | An empty field is a way back to what one was doing. |
+| S4 | With nothing typed, the list is what was used, most used and most recent first, then the projects and the buffers. | An empty field is a way back to what one was doing. |
 | S5 | A first character narrows the search to one kind (section 4). Help and key bindings are found only so, or by a query that can only mean them. | Every command has help and most have a key: listed three times each, nothing else would be seen. |
 | S6 | Order: an exact match; then what has been used, by how much and how lately; then how well the text matches; then the kind; then the shorter text. | The ticket: used results are higher. An exact match is what was typed, and outranks habit. |
 | S7 | Use is counted for each item, and decays: a use is worth half after 14 days. Kept in `apropos.json` in the data directory, at most 2,000 items. | "Recently or most often" is one number so, and an old habit fades. |
-| S8 | A thing is listed once. A file that a buffer is visiting is listed as the buffer. A command of the buffer's mode is listed as that mode's, not as a command also. | Fewer lines to read for the same things. |
+| S8 | A thing is listed once. A file that a buffer is visiting is listed as the buffer. A command of the buffer's mode is listed as that mode's, not as a command also. An option with a value of the buffer's own is listed as local, not as a setting also. | Fewer lines to read for the same things. |
 
 ## 3. The kinds
 
@@ -43,7 +43,7 @@ were used recently or often come first.
 | command | Every command, with its key and its summary. | Runs it. |
 | mode | The commands and the options that the buffer's modes define: its major mode's, its minor modes', the global ones'. | A command is run. An option is shown as a setting is. |
 | setting | Every option, with its value here. | Opens the settings view with that setting found, in a frontend that has the view; shows the option's help in one that has not. |
-| local | What is this buffer's own: each option whose value here comes from the buffer, its mode or its project, and each of the buffer's local variables that is not private (a name with no `_` before it). | Shows it in the help buffer: the value, and where it comes from. |
+| local | What is this buffer's own: each option whose value here comes from the buffer, its mode or its project, and each of the buffer's local variables that is not private (a name with no `_` before it). The line says the value, and where it comes from. | An option is shown as a setting is. A variable is shown in the help buffer, with its value. |
 | help | The documentation of every command and option. | Shows it in the help buffer. |
 | key | Every key sequence bound where the cursor is, with the command it runs. | Runs the command. |
 
@@ -80,7 +80,7 @@ the case. How well, best first:
    option's documentation).
 
 The order of the list is S6: exact; used; quality; kind (project, buffer,
-file, mode, command, setting, local, help, key); length; alphabet. Fifty
+file, mode, command, local, setting, help, key); length; alphabet. Fifty
 are shown.
 
 ## 6. Use

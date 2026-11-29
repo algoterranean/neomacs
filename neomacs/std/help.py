@@ -34,7 +34,8 @@ def _location(fn: Any) -> tuple[str, int] | None:
     return code.co_filename, code.co_firstlineno
 
 
-def _help(write: Callable[[Buffer], None]) -> None:
+def show_help(write: Callable[[Buffer], None]) -> None:
+    """Put what WRITE writes in the help buffer, and show it."""
     buffer = live.special_buffer("*help*", HelpMode)
     write(buffer)
     live.finish_special(buffer)
@@ -52,7 +53,7 @@ def _link(buffer: Buffer, text: str, **props: Any) -> None:
     buffer.layer("links").add(start, len(buffer), face="underline", **props)
 
 
-def _heading(buffer: Buffer, text: str) -> None:
+def heading(buffer: Buffer, text: str) -> None:
     start = len(buffer)
     buffer.insert(start, text + "\n")
     buffer.layer("faces").add(start, len(buffer) - 1, face="bold")
@@ -67,7 +68,7 @@ def _keys_for(name: str) -> list[str]:
 
 
 def _describe_command(buffer: Buffer, found: Command) -> None:
-    _heading(buffer, found.name)
+    heading(buffer, found.name)
     fn = inspect.unwrap(found.fn)
     try:
         signature = str(inspect.signature(fn, annotation_format=annotationlib.Format.STRING))
@@ -92,11 +93,16 @@ def _need_command(name: str) -> Command:
     return found
 
 
+def describe_command_named(name: str) -> None:
+    """Show the help of the command NAME."""
+    found = _need_command(name)
+    show_help(lambda buffer: _describe_command(buffer, found))
+
+
 @command
 def describe_command(name: Annotated[str, Ask.command("Describe command: ")]) -> None:
     """Show what a command does, its keys, and where it is defined."""
-    found = _need_command(name)
-    _help(lambda buffer: _describe_command(buffer, found))
+    describe_command_named(name)
 
 
 @command
@@ -133,7 +139,7 @@ async def describe_key() -> None:
             buffer.insert(len(buffer), f"{keys} runs the command ")
             _describe_command(buffer, found)
 
-        _help(write)
+        show_help(write)
         return
 
 
@@ -149,6 +155,12 @@ async def describe_option() -> None:
     name = await ed.minibuffer.read(
         "Describe option: ", completer=FunctionCompleter(_option_names), history="options"
     )
+    describe_option_named(name)
+
+
+def describe_option_named(name: str) -> None:
+    """Show the help of the option NAME: its meaning, its value here, and
+    where that value comes from."""
     option = options_module.options.get(options_module.resolve(name))
     if option is None:
         raise NeomacsError(f"No option called {name}")
@@ -157,7 +169,7 @@ async def describe_option() -> None:
         origin = f"the project file {ed.buffer.project_file}"
 
     def write(buffer: Buffer) -> None:
-        _heading(buffer, option.name)
+        heading(buffer, option.name)
         kinds = option.type if isinstance(option.type, tuple) else (option.type,)
         buffer.insert(
             len(buffer),
@@ -167,7 +179,7 @@ async def describe_option() -> None:
             f"Default: {option.default!r}\n",
         )
 
-    _help(write)
+    show_help(write)
 
 
 @command
@@ -199,7 +211,7 @@ def apropos(pattern: Annotated[str, Ask.string("Apropos (regexp): ", history="ap
 
     def write(buffer: Buffer) -> None:
         if found:
-            _heading(buffer, "Commands")
+            heading(buffer, "Commands")
         for item in found:
             where = _location(item.fn)
             if where is not None:
@@ -210,8 +222,8 @@ def apropos(pattern: Annotated[str, Ask.string("Apropos (regexp): ", history="ap
             keys = f"  ({', '.join(bound[:2])})" if bound else ""
             buffer.insert(len(buffer), f"{keys}  {item.summary}\n")
         if chosen:
-            _heading(buffer, ("\n" if found else "") + "Options")
+            heading(buffer, ("\n" if found else "") + "Options")
         for option in chosen:
             buffer.insert(len(buffer), f"{option.name}  {option.doc.split(chr(10), 1)[0]}\n")
 
-    _help(write)
+    show_help(write)
