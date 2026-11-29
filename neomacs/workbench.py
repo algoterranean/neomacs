@@ -112,6 +112,7 @@ def describe_workspaces(frame: Frame) -> list[dict[str, Any]]:
                 "current": workspace is frame.workspace,
                 "unsaved": unsaved.get(workspace.id, 0),
                 "folders": sorted(workspace.folders),
+                "git_folded": sorted(workspace.git_folded),
                 "buffers": rows,
             }
         )

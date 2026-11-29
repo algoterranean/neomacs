@@ -632,3 +632,164 @@ def test_a_buffers_tab_and_its_row_in_the_sidebar_say_what_git_says_of_its_file(
     wait_for(lambda: states() == ({**want, "b.txt": "modified"},) * 2, "the save being seen")
     answer(ui, "git.discard", ["b.txt"], "y")
     wait_for(lambda: states() == (want, want), "the discard being seen")
+
+
+# -- the log, the stashes and the folds (ALG-13) --------------------------------------
+
+
+def detailed(ui: HeadlessUI, ready: Callable[[dict[str, Any]], bool]) -> dict[str, Any]:
+    """Wait until the frontend has been told a repository that READY accepts."""
+
+    def there() -> bool:
+        ui.idle()
+        return ui.model.git is not None and ready(ui.model.git)
+
+    try:
+        wait_for(there)
+    except AssertionError:
+        raise AssertionError(f"was told {ui.model.git}") from None
+    assert ui.model.git is not None
+    return ui.model.git
+
+
+def test_parsing_a_log_sorts_the_refs_and_names_their_kinds() -> None:
+    from neomacs import git
+
+    log = (
+        "abc1234\x1fHEAD -> refs/heads/main, tag: refs/tags/v1, refs/remotes/origin/main, "
+        "refs/remotes/origin/HEAD, refs/heads/other\x1fThe subject, with a comma\x1e\n"
+        "def5678\x1f\x1fAn older one\x1e\n"
+        "0123abc\x1fHEAD, refs/remotes/fork/topic\x1fDetached there\x1e\n"
+    )
+    commits = git.parse_log(log, "main", frozenset({"origin/main"}))
+    assert [(c.hash, c.subject) for c in commits] == [
+        ("abc1234", "The subject, with a comma"),
+        ("def5678", "An older one"),
+        ("0123abc", "Detached there"),
+    ]
+    assert commits[0].refs == [
+        ("main", "current"), ("other", "local"), ("origin/main", "remote-head"), ("v1", "tag"),
+    ]  # fmt: skip
+    assert commits[1].refs == [] and commits[2].refs == [("fork/topic", "remote")]
+
+
+def test_the_frontend_is_told_the_recent_commits_with_their_refs(
+    ui: HeadlessUI, repo: Path
+) -> None:
+    for number in range(2, 5):
+        (repo / "a.txt").write_text(f"alpha {number}\n")
+        run_git(repo, "commit", "-q", "-am", f"commit {number}")
+    run_git(repo, "branch", "side", "HEAD~1")
+    run_git(repo, "tag", "v1", "HEAD~2")
+    add(ui, repo)
+    git = detailed(ui, lambda g: len(g["recent"]) == 4)
+    assert [c["subject"] for c in git["recent"]] == ["commit 4", "commit 3", "commit 2", "first"]
+    assert git["head_subject"] == "commit 4" and git["upstream_subject"] is None
+    assert [c["refs"] for c in git["recent"]] == [
+        [{"name": "main", "kind": "current"}],
+        [{"name": "side", "kind": "local"}],
+        [{"name": "v1", "kind": "tag"}],
+        [],
+    ]
+    assert all(
+        len(c["hash"]) >= 7 and git["head"].startswith(c["hash"][:7]) for c in git["recent"][:1]
+    )
+    assert git["stashes"] == [] and git["unpulled"] == [] and git["unpushed"] == []
+    # The option says how many are listed, and takes effect without a restart.
+    ui.eval("ed.options.git_recent_commits = 2")
+    git = detailed(ui, lambda g: len(g["recent"]) == 2)
+    assert [c["subject"] for c in git["recent"]] == ["commit 4", "commit 3"]
+    ui.eval("ed.options.git_recent_commits = 0")
+    assert detailed(ui, lambda g: g["recent"] == [])["head_subject"] == "commit 4"
+
+
+def test_the_frontend_is_told_what_is_unpulled_unpushed_and_stashed(
+    ui: HeadlessUI, repo: Path, tmp_path: Path
+) -> None:
+    other = tmp_path / "other"
+    run_git(tmp_path, "clone", "-q", str(repo), str(other))
+    (repo / "a.txt").write_text("alpha, upstream\n")
+    run_git(repo, "commit", "-q", "-am", "theirs")
+    (other / "c.txt").write_text("gamma, here\n")
+    run_git(other, "commit", "-q", "-am", "mine")
+    run_git(other, "fetch", "-q")
+    (other / "b.txt").write_text("put away\n")
+    run_git(other, "stash", "push", "-q", "-m", "for later")
+    add(ui, other)
+    git = detailed(ui, lambda g: len(g["stashes"]) == 1 and len(g["unpulled"]) == 1)
+    assert [c["subject"] for c in git["unpulled"]] == ["theirs"]
+    assert [c["subject"] for c in git["unpushed"]] == ["mine"]
+    assert git["unpulled"][0]["refs"] == [{"name": "origin/main", "kind": "remote-head"}]
+    assert git["head_subject"] == "mine" and git["upstream_subject"] == "theirs"
+    assert git["stashes"] == [{"ref": "stash@{0}", "subject": "On main: for later"}]
+
+
+def test_a_repository_with_no_commit_yet_has_no_log(ui: HeadlessUI, tmp_path: Path) -> None:
+    root = (tmp_path / "fresh").resolve()
+    root.mkdir()
+    run_git(root, "init", "-q", "-b", "main")
+    (root / "new.txt").write_text("new\n")
+    add(ui, root)
+    settled(ui, untracked=[("new.txt", "untracked")])
+    git = ui.model.git
+    assert git is not None
+    assert git["recent"] == [] and git["head_subject"] is None and git["head"] is None
+
+
+def test_showing_a_commit_puts_what_git_shows_in_a_buffer(ui: HeadlessUI, repo: Path) -> None:
+    (repo / "a.txt").write_text("alpha, changed\n")
+    run_git(repo, "commit", "-q", "-am", "second, the one to show")
+    add(ui, repo)
+    git = detailed(ui, lambda g: len(g["recent"]) == 2)
+    shown = git["recent"][0]["hash"]
+    ui.call("git.show_commit", shown)
+    assert value(ui, "ed.buffer.name") == f"*commit {shown}*"
+    text = ui.client.eval("ed.buffer.text")
+    assert "second, the one to show" in text and "+alpha, changed" in text and "-alpha" in text
+    assert value(ui, "(ed.buffer.read_only, ed.buffer.modified, _f.focus.cursor.pos)") == (
+        True,
+        False,
+        0,
+    )
+    # Shown again, it is the same buffer; and a stash is shown as a commit is.
+    ui.call("git.show_commit", shown)
+    assert value(ui, "len([b for b in ed.buffers if b.name.startswith('*commit')])") == 1
+    (repo / "b.txt").write_text("put away\n")
+    run_git(repo, "stash", "push", "-q")
+    ui.call("git.show_commit", "stash@{0}")
+    assert "+put away" in ui.client.eval("ed.buffer.text")
+
+
+@pytest.mark.parametrize(
+    "given", ["--output=/tmp/x", "HEAD", "main", "-p", "abc", "stash@{0}; ls", "0000000 --all"]
+)
+def test_only_a_hash_or_a_stash_is_shown(ui: HeadlessUI, repo: Path, given: str) -> None:
+    add(ui, repo)
+    settled(ui, staged=[])
+    ui.call("git.show_commit", given)
+    assert ui.message == f"Not a commit's hash, nor a stash: {given}"
+    assert value(ui, "[b.name for b in ed.buffers if b.name.startswith('*commit')]") == []
+
+
+def test_the_folded_sections_are_kept_and_told_to_frontends(ui: HeadlessUI, repo: Path) -> None:
+    add(ui, repo)
+    settled(ui, staged=[])
+    current = next(w for w in ui.model.workspaces if w["current"])
+    assert current["git_folded"] == []
+    ui.client.notify("ui.git_folded", current["id"], ["recent", "stashes", "not a section", 7])
+    wait_for(
+        lambda: (
+            (ui.idle(), next(w for w in ui.model.workspaces if w["current"])["git_folded"])[1] != []
+        )
+    )
+    assert next(w for w in ui.model.workspaces if w["current"])["git_folded"] == [
+        "recent",
+        "stashes",
+    ]
+
+
+def test_the_keyboard_is_given_to_the_git_panel(ui: HeadlessUI, repo: Path) -> None:
+    add(ui, repo)
+    ui.eval("from neomacs import workbench\nworkbench.set_region(_f, 'details', False)")
+    ui.keys("C-c", "g", "g")
+    assert value(ui, "_f.regions['details']['shown']") is True
