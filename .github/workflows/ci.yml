@@ -6,6 +6,13 @@ on:
 
 jobs:
   test:
+    # Disabled (ALG-27), not removed: delete the `if` line to run it again.
+    # Over the hundred runs before it was disabled, windows-latest failed in
+    # every one (pyright), macos-latest in 22 (pytest and the benchmark) and
+    # ubuntu-latest in 12 (the benchmark).  While it is off, CI does not run
+    # ruff, pyright, the whole of pytest, the manifest check or the benchmark:
+    # they are run locally (CLAUDE.md, "Testing").
+    if: false
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.experimental }}

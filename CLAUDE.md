@@ -61,8 +61,14 @@ What each region holds is in `doc/WORKSPACE.md` (section 5). In short:
 
 Run only the tests that are related to the code that you changed. The full
 suite takes minutes, and most of it has nothing to do with any one change.
-CI runs every test on every push, so a test that you did not run locally is
-still run before a merge.
+
+CI does not run the engine's tests at present. The `test` job of
+`.github/workflows/ci.yml`, which ran ruff, pyright, the whole of pytest, the
+manifest check and the latency benchmark on Linux, macOS and Windows, is
+disabled (ALG-27). CI still runs the frontend's tests and build, the smoke
+test, the grammar tests and the wheel check. So a Python test that you did
+not run locally is not run before a merge, and neither are ruff and pyright:
+take care that the related tests and the checks below are the right ones.
 
 ### Which tests are related
 
@@ -139,8 +145,9 @@ Run a wider set of tests in these cases, and say in your report that you did.
 - You cannot tell which tests are related. Run the directory, not a guess.
 - The user asks for the full suite.
 
-Report which tests you ran and which you left to CI. Do not say that "the
-tests pass" when you ran only some of them: say which ones passed.
+Report which tests you ran, which you left to CI, and which neither ran. Do
+not say that "the tests pass" when you ran only some of them: say which ones
+passed.
 
 ## Compact instructions
 
