@@ -572,6 +572,8 @@ window.neomacsDebug = {
   /** Timings of the renderer's work since `perfReset`, and which are over budget. */
   perf: (scale = 1) => ({ summary: perf.summary(), over: overBudget(perf.summary(), scale as number) }),
   perfReset: () => perf.reset(),
+  /** A number that grows whenever a line is sent or received or the page is drawn. */
+  activity: () => rpc.traffic + renders,
   snapshot: () => ({
     frame: attachedFrame,
     batches,

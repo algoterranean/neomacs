@@ -17,6 +17,22 @@ test("requests, replies and errors", async () => {
   await assert.rejects(second, (error: unknown) => error instanceof RemoteError && error.code === -32601);
 });
 
+test("every line sent and received is counted", async () => {
+  const rpc = new Rpc(() => {});
+  assert.equal(rpc.traffic, 0);
+  const asked = rpc.call("engine.eval", "1");
+  rpc.notify("input.key", "x");
+  assert.equal(rpc.traffic, 2);
+  rpc.handleLine('{"jsonrpc":"2.0","id":1,"result":"1"}');
+  rpc.handleLine('{"jsonrpc":"2.0","method":"redraw","params":[[]]}');
+  assert.equal(rpc.traffic, 4);
+  await asked;
+  rpc.onRequest("layout.viewport", () => null);
+  rpc.handleLine('{"jsonrpc":"2.0","id":7,"method":"layout.viewport","params":[1]}');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(rpc.traffic, 6); // the request, and the reply to it
+});
+
 test("notifications and requests from the engine", async () => {
   const sent: string[] = [];
   const rpc = new Rpc((line) => sent.push(line));
