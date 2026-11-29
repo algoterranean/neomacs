@@ -743,7 +743,8 @@ body {
   display: flex;
   align-items: center;
   gap: 2ch;
-  padding: 0 1ch;
+  /* A little room above and below, so that the text is not against the edges. */
+  padding: 0.3em 1ch;
   min-height: 1.6em;
   background: var(--nm-status);
   color: var(--nm-status-fg);
