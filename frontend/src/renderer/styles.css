@@ -532,121 +532,155 @@ body {
   opacity: 0.5;
 }
 
-/* The git panel (WORKSPACE 5.5). */
-/* `display: flex` on these would otherwise outdo the `hidden` attribute:
-   with no repository there is no message box and no list. */
-.nm-git-commit[hidden],
+/* The git panel (WORKSPACE 5.5): lines of text in sections that fold, as
+   Magit's status buffer has them.  Colour says what each piece of a line is. */
+/* `display` on these would otherwise outdo the `hidden` attribute. */
 .nm-git-list[hidden],
-.nm-pane-hint[hidden] {
+.nm-pane-hint[hidden],
+.nm-pane-tool[hidden] {
   display: none;
 }
 
-.nm-git-branch {
-  font-size: 0.8em;
-  text-transform: none;
-  letter-spacing: 0;
-  align-self: center;
-  padding-right: 0.4em;
-  white-space: nowrap;
+.nm-pane-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .nm-git-panel {
   user-select: none;
   -webkit-user-select: none;
-  padding-bottom: 0.6em;
+  padding: 0.15em 0 0.6em;
 }
 
-.nm-git-commit {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35em;
-  padding: 0.2em 0.7em 0.5em;
+/* A blank line between sections. */
+.nm-git-section + .nm-git-section,
+.nm-git-clean + .nm-git-section {
+  margin-top: 0.75em;
 }
 
-.nm-git-message {
-  font: inherit;
-  color: var(--nm-fg, #d4d4d4);
-  background: var(--nm-bg, #1e1e1e);
-  border: 1px solid var(--nm-border, #454545);
-  border-radius: 3px;
-  padding: 0.3em 0.45em;
-  resize: vertical;
-  min-height: 2.6em;
-  box-sizing: border-box;
-  width: 100%;
-  user-select: text;
-  -webkit-user-select: text;
+.nm-git-clean {
+  margin-top: 0.75em;
+  padding: 0 0.7em 0 1.5em;
+  opacity: 0.6;
 }
 
-.nm-git-message:focus {
+/* One line, never wrapped: what does not fit is cut at the panel's edge. */
+.nm-git-line {
+  position: relative;
+  display: block;
+  padding: 0.05em 0.5em 0.05em 0.4em;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.nm-git-line:hover {
+  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 10%, transparent);
+}
+
+/* The panel has the keyboard: the line the keys are about stands out. */
+.nm-git-panel.nm-keyboard .nm-git-line.nm-point {
+  background: var(--nm-selected, #094771);
   outline: 1px solid var(--nm-accent, #0e639c);
   outline-offset: -1px;
 }
 
-.nm-git-commit-button {
-  font: inherit;
-  color: #ffffff;
-  background: var(--nm-accent, #0e639c);
-  border: 0;
-  border-radius: 3px;
-  padding: 0.25em 0;
-  cursor: pointer;
+.nm-git-twist {
+  display: inline-block;
+  width: 1.1em;
+  text-align: center;
+  opacity: 0.7;
 }
 
-.nm-git-commit-button:disabled {
-  opacity: 0.45;
-  cursor: default;
+.nm-git-heading {
+  color: var(--nm-git-heading, inherit);
+  font-weight: bold;
 }
 
-.nm-git-group-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.3em 0.7em 0.15em 0.9em;
-  font-size: 0.8em;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  opacity: 0.8;
+.nm-git-count {
+  opacity: 0.6;
 }
 
-.nm-git-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.12em 0.7em 0.12em 1.4em;
-  white-space: nowrap;
-  cursor: pointer;
+/* `Head:` and `Merge:`, in a column so that what follows them lines up. */
+.nm-git-label {
+  display: inline-block;
+  min-width: 4.4em;
 }
 
-.nm-git-row:hover {
-  background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 10%, transparent);
+.nm-git-hash {
+  color: var(--nm-git-hash, #d7ba7d);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.95em;
 }
 
-.nm-git-name {
-  flex: none;
-  max-width: 70%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.nm-git-ref-local {
+  color: var(--nm-git-local, #6cb6d9);
 }
 
-.nm-git-where {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.85em;
-  opacity: 0.55;
+/* The branch that is checked out has a box around it. */
+.nm-git-ref-current {
+  color: var(--nm-git-current, #6cb6d9);
+  border: 1px solid currentColor;
+  padding: 0 0.15em;
 }
 
-/* A row's buttons are there when the pointer is on it. */
+.nm-git-ref-remote,
+.nm-git-ref-remote-head {
+  color: var(--nm-git-remote, #c49ac4);
+}
+
+/* The branch a remote's HEAD points at. */
+.nm-git-ref-remote-head {
+  font-style: italic;
+}
+
+.nm-git-ref-tag {
+  color: var(--nm-git-tag, #e2c08d);
+}
+
+/* What has happened to a file, in a column before its path. */
+.nm-git-state {
+  display: inline-block;
+  min-width: 5.6em;
+  opacity: 0.85;
+}
+
+.nm-git-is-modified .nm-git-state,
+.nm-git-is-renamed .nm-git-state {
+  color: var(--nm-warning, #cca700);
+}
+
+.nm-git-is-added .nm-git-state,
+.nm-git-is-copied .nm-git-state,
+.nm-git-is-untracked .nm-git-path {
+  color: var(--nm-added, #73c991);
+}
+
+.nm-git-is-deleted .nm-git-state,
+.nm-git-is-conflicted .nm-git-state {
+  color: var(--nm-error, #f14c4c);
+}
+
+.nm-git-is-deleted .nm-git-path {
+  text-decoration: line-through;
+}
+
+/* A line's buttons are there when the pointer is on it, over the end of its text. */
 .nm-git-actions {
-  flex: none;
+  position: absolute;
+  right: 0.3em;
+  top: 0;
+  bottom: 0;
   display: flex;
-  gap: 0.1em;
   visibility: hidden;
+  align-items: center;
+  gap: 0.1em;
+  padding-left: 0.4em;
+  background: var(--nm-sidebar, #252526);
 }
 
-.nm-git-row:hover .nm-git-actions {
+.nm-git-line:hover .nm-git-actions {
   visibility: visible;
 }
 
@@ -662,33 +696,6 @@ body {
 
 .nm-git-action:hover {
   background: color-mix(in srgb, var(--nm-sidebar-fg, #cccccc) 20%, transparent);
-}
-
-.nm-git-letter {
-  flex: none;
-  width: 1em;
-  text-align: center;
-  font-size: 0.85em;
-}
-
-.nm-git-is-modified .nm-git-letter,
-.nm-git-is-renamed .nm-git-letter {
-  color: var(--nm-warning, #cca700);
-}
-
-.nm-git-is-added .nm-git-letter,
-.nm-git-is-untracked .nm-git-letter,
-.nm-git-is-copied .nm-git-letter {
-  color: var(--nm-added, #73c991);
-}
-
-.nm-git-is-deleted .nm-git-letter,
-.nm-git-is-conflicted .nm-git-letter {
-  color: var(--nm-error, #f14c4c);
-}
-
-.nm-git-is-deleted .nm-git-name {
-  text-decoration: line-through;
 }
 
 .nm-pane-divider {

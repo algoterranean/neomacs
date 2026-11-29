@@ -190,7 +190,7 @@ def describe_status(frame: Frame) -> tuple[list[dict[str, Any]], list[dict[str, 
             # How far it is from the branch it follows, when it follows one.
             text += f" ↑{git['ahead']}" if git["ahead"] else ""
             text += f" ↓{git['behind']}" if git["behind"] else ""
-        left.append(_item(text, title="Branch"))
+        left.append(_item(text, "view.focus_git", "Branch: go to the git panel"))
     if editor.debugger.status:
         # With no modeline to say so, this is where a paused program is told of.
         left.append(_item(f"[{editor.debugger.status}]", title="Debugger"))

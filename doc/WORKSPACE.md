@@ -747,10 +747,9 @@ Built as sections 5.5 and 8 describe, with these details.
   let ask a question: one it would ask (a passphrase, an editor) is a
   failure, and what it said is the message shown. Nothing is pushed or
   pulled; there are no commands for that.
-- **The message box is the one place in the workbench that is typed
-  into.** While it has the keyboard the engine is not told of keys;
-  Escape, or a press of the mouse elsewhere, gives the keyboard back.
-  `git.commit` by name asks for the message in a prompt instead.
+- **The message** is asked for in a prompt of several lines, by
+  `git.commit` however it is run. (The panel had a message box of its own
+  until it was laid out as Magit's is; see W-5b.)
 - **The diff.** The file stays in the window it was shown in, which keeps
   its tabs, and the old version gets a window of its own at its left,
   holding a read-only buffer (`*name (staged)*`, `*name (last commit)*`)
@@ -769,8 +768,8 @@ Built as sections 5.5 and 8 describe, with these details.
 - **The diff ends** when either window is closed or shows another buffer.
   That is noticed after the next command, so a tab closed with the mouse
   ends it only once a key is pressed.
-- **Ahead and behind** are in the panel's heading and beside the branch in
-  the status bar.
+- **Ahead and behind** are beside the branch in the status bar. In the
+  panel they are the counts of the unpushed and unpulled commits.
 - **A file that was deleted** has no diff: there is no file to put at the
   right.
 - **Verified:** 13 engine tests, every repository made with real git: what
@@ -787,6 +786,61 @@ Built as sections 5.5 and 8 describe, with these details.
   Electron window (their commands are tested in the engine); a commit
   that needs signing, or hooks; very large repositories; the look in a
   visible window; anything on Linux or Windows.
+
+### W-5b: the git panel in Magit's style (ALG-13)
+
+Built as section 5.5 describes, with these details.
+
+- **Where things are.** Engine: `git.details` in `neomacs/git.py` asks for
+  the log and the stashes, and `neomacs/filetree.py` calls it after each
+  `git status`. Electron: `frontend/src/renderer/gitlines.ts` works out the
+  lines and what a key does on each, with no page under it, and
+  `gitpanel.ts` draws them.
+- **Git is asked more.** Besides `git status`: the recent commits, the
+  remotes' `HEAD`s, the stashes, the head commit, and, when the branch has
+  an upstream, the upstream's commit and the commits on one side and not
+  the other. They run together, in the background. At most 100 unpulled
+  commits, 100 unpushed and 100 stashes are listed.
+- **The header's twist folds the `Merge:` line away**, which is all the
+  header has beside `Head:`. With HEAD detached, `Head:` shows the
+  abbreviated hash in place of a branch.
+- **"Nothing has changed."** stands under the header when no file has.
+- **An untracked file's line is its path alone**, in the colour of new
+  files: the section says what it is.
+- **A click gives the panel the keyboard and acts**, so after a click on a
+  file its diff is open and `n` moves to the next line of the panel. A
+  press of the mouse outside the panel, a key with Control, Meta or Alt,
+  or `Escape` gives the keyboard back.
+- **While the engine is asking** (whether to discard, for a commit's
+  message) the keys are the answer's, and the panel has the keyboard again
+  when the prompt has gone.
+- **The point keeps its place.** When the line it was on goes, because
+  its file was staged, it is on the line now at that place.
+- **A shown commit** is in a buffer named `*commit <hash>*`, read-only, in
+  the mode a `.diff` file has. Showing it again reuses the buffer. Text
+  beyond 2,000,000 characters is left out, and said to be.
+- **`git.show_commit` takes a hash or `stash@{n}` and nothing else.** A
+  branch name is refused: what is given is passed to git, and must not be
+  able to be an option.
+- **The branch in the status bar** runs `view.focus_git` when clicked.
+- **The terminal frontend** has no git panel, as before. The new commands
+  work in it, and `git.show_commit` asks for the hash.
+- **Verified:** 9 engine tests more, every repository made with real git:
+  reading a log's refs, the recent commits with a branch and a tag at
+  them, the option, unpulled and unpushed commits and a stash against a
+  clone, a repository with no commit, showing a commit and a stash, what
+  `git.show_commit` refuses, the folds kept, the key that gives the panel
+  the keyboard. 11 tests of the lines and the keys' actions. In `npm run
+  smoke`, with real keys and clicks: the sections and the header, a row's
+  buttons, moving, staging, unstaging and folding by key with the engine
+  hearing none of the moving, `c` and the Commit button asking and
+  committing, the recent commits' hash, refs, box, colours and cutting, a
+  click and `RET` showing a commit and a stash. A picture was saved and
+  looked at.
+- **Not verified:** a `Merge:` line, remote branches and the unpulled and
+  unpushed sections in the Electron window (the engine's side of them is
+  tested); `k` and `S`, `U` in the Electron window; the light theme's
+  colours by eye; very large repositories; anything on Linux or Windows.
 
 ### W-6: session restore
 

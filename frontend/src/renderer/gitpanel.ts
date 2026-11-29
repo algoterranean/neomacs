@@ -1,271 +1,416 @@
 // The git panel (WORKSPACE.md section 5.5): the lower half of the details
-// sidebar.  What it shows is what the engine last said of the project's
-// repository; everything it does is a command sent to the engine, which
-// answers with the repository as it then is.
+// sidebar, laid out as Magit's status buffer is.  What it shows is what the
+// engine last said of the project's repository; everything it does is a
+// command sent to the engine, which answers with the repository as it then
+// is.  Which lines there are, and what a key does on each, is `gitlines.ts`.
 
-export interface GitRow {
-  path: string; // relative to the top of the repository, "/" between its parts
-  state: string;
-}
+import {
+  type Action,
+  type GitCommit,
+  type GitInfo,
+  type Line,
+  SECTIONS,
+  type Section,
+  type SectionName,
+  discardAction,
+  openAction,
+  pointAfter,
+  sectionsOf,
+  stageAction,
+  unstageAction,
+  visibleLines,
+} from "./gitlines.ts";
 
-export interface GitInfo {
-  top: string;
-  branch: string | null;
-  /** The commit HEAD is at; null before the first. */
-  head: string | null;
-  upstream: string | null;
-  ahead: number;
-  behind: number;
-  staged: GitRow[];
-  changes: GitRow[];
-  untracked: GitRow[];
-  conflicted: GitRow[];
-}
+export type { GitInfo, GitRow } from "./gitlines.ts";
 
 export interface GitPanelHost {
   command(name: string, args?: (string | number | boolean | null)[]): void;
   /** Give the keyboard back to the text. */
   refocus(): void;
+  /** Whether the engine is asking something: the keys are then the answer's. */
+  prompting(): boolean;
+  /** Which sections of a project's panel are folded, for the engine to keep. */
+  folded(workspace: number, sections: string[]): void;
 }
 
-type GroupName = "conflicted" | "staged" | "changes" | "untracked";
+/** The project the panel is about: the engine's id for it, and the folds it kept. */
+export interface GitProject {
+  id: number;
+  root: string | null;
+  git_folded?: string[];
+}
 
-const GROUPS: [name: GroupName, title: string][] = [
-  ["conflicted", "Merge Conflicts"],
-  ["staged", "Staged"],
-  ["changes", "Changes"],
-  ["untracked", "Untracked"],
-];
-const LETTERS: Record<string, string> = { modified: "M", added: "A", deleted: "D", renamed: "R", copied: "C", untracked: "U", conflicted: "!" };
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
   const made = document.createElement(tag);
   made.className = className;
+  if (text !== undefined) made.textContent = text; // text, never markup
   return made;
 }
 
 export class GitPanel {
-  /** What goes beside the pane's heading: the branch, and a button to ask git again. */
+  /** What goes beside the pane's heading: buttons to commit and to ask git again. */
   readonly tools: HTMLDivElement;
   /** The panel itself, which fills the pane's body. */
   readonly element: HTMLDivElement;
+  /** Whether the panel has the keyboard: bare keys are then its own. */
+  active = false;
   private host: GitPanelHost;
-  private branch: HTMLSpanElement;
-  private box: HTMLDivElement;
-  private message: HTMLTextAreaElement;
   private commitButton: HTMLButtonElement;
   private list: HTMLDivElement;
   private hint: HTMLDivElement;
   private info: GitInfo | null = null;
+  private project: GitProject | null = null;
+  private sections: Section[] = [];
+  private lines: Line[] = [];
+  private lineEls = new Map<string, HTMLElement>();
+  // The line the keys are about, and where it was among the lines: when it
+  // goes (its file was staged), the point stays at that place.
+  private point: string | null = null;
+  private pointIndex = 0;
+  // The folded sections of each project seen, by its root.
+  private foldedBy = new Map<string, Set<string>>();
   private drawn = "";
-  // A commit was asked for, of this repository when HEAD was here: the
-  // message goes when HEAD has moved, which is when it has been made.
-  private committing: { top: string; head: string | null } | null = null;
 
   constructor(host: GitPanelHost) {
     this.host = host;
     this.tools = el("div", "nm-pane-tools");
-    this.branch = el("span", "nm-git-branch");
-    const refresh = el("button", "nm-pane-tool");
-    refresh.type = "button";
-    refresh.textContent = "⟳";
-    refresh.title = "Ask git again";
-    refresh.setAttribute("aria-label", "Ask git again");
-    refresh.addEventListener("click", () => host.command("git.refresh"));
-    this.tools.append(this.branch, refresh);
+    this.commitButton = this.tool("✓", "Commit what is staged", () => this.run({ command: "git.commit", args: [] }));
+    this.commitButton.classList.add("nm-git-commit-button");
+    this.tools.append(
+      this.commitButton,
+      this.tool("⟳", "Ask git again", () => host.command("git.refresh")),
+    );
 
     this.element = el("div", "nm-git-panel");
     this.hint = el("div", "nm-pane-hint");
-    this.box = el("div", "nm-git-commit");
-    this.message = el("textarea", "nm-git-message");
-    this.message.rows = 2;
-    this.message.placeholder = "Message (⌘Enter or Ctrl+Enter)";
-    this.message.setAttribute("aria-label", "Commit message");
-    this.message.spellcheck = false;
-    this.message.addEventListener("input", () => {
-      this.committing = null; // written since: it is a new message, to be kept
-      this.enable();
-    });
-    this.commitButton = el("button", "nm-git-commit-button");
-    this.commitButton.type = "button";
-    this.commitButton.textContent = "Commit";
-    this.commitButton.addEventListener("click", () => this.commit());
-    this.box.append(this.message, this.commitButton);
     this.list = el("div", "nm-git-list");
-    this.list.setAttribute("role", "list");
-    this.list.setAttribute("aria-label", "Changes");
-    this.element.append(this.hint, this.box, this.list);
-    this.update(null, false);
+    this.list.setAttribute("role", "tree");
+    this.list.setAttribute("aria-label", "Git status");
+    this.element.append(this.hint, this.list);
+    this.element.addEventListener("click", (event) => {
+      const row = (event.target as Element).closest<HTMLElement>(".nm-git-line");
+      const line = row ? this.lines.find((candidate) => candidate.id === row.dataset["id"]) : undefined;
+      if (!line) return;
+      this.setPoint(line.id);
+      this.setActive(true); // a click in the panel gives it the keyboard
+      this.run(openAction(line, this.info?.top ?? ""));
+    });
+    this.update(null, null);
   }
 
-  /** Whether the message box has the keyboard: keys are then its own, not the engine's. */
-  get typing(): boolean {
-    return document.activeElement === this.message;
-  }
-
-  /**
-   * A key pressed while the message box has the keyboard.  True if it was
-   * taken here; false leaves it to the box, as any text field takes keys.
-   */
-  key(event: KeyboardEvent): boolean {
-    if (event.key === "Escape") {
-      this.host.refocus();
-      return true;
-    }
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-      this.commit();
-      return true;
-    }
-    return false;
-  }
-
-  private enable(): void {
-    const ready = (this.info?.staged.length ?? 0) > 0 && this.message.value.trim() !== "";
-    this.commitButton.disabled = !ready;
-    this.commitButton.title = ready ? "Commit what is staged" : (this.info?.staged.length ?? 0) > 0 ? "Write a message first" : "Nothing is staged";
-  }
-
-  private commit(): void {
-    if (this.commitButton.disabled || !this.info) return;
-    this.committing = { top: this.info.top, head: this.info.head };
-    this.host.command("git.commit", [this.message.value]);
-    this.host.refocus();
-  }
-
-  /** Show the repository as the engine last described it; `project` says whether there is a project at all. */
-  update(info: GitInfo | null, project: boolean): void {
-    const key = JSON.stringify([info, project]);
-    if (key === this.drawn) return;
-    this.drawn = key;
-    this.info = info;
-    this.box.hidden = info === null;
-    this.list.hidden = info === null;
-    this.hint.hidden = info !== null;
-    this.hint.textContent = project ? "This project is not in a git repository." : "Add a project to see its changes.";
-    this.branch.textContent = info === null ? "" : `${info.branch ?? "detached"}${info.ahead ? ` ↑${info.ahead}` : ""}${info.behind ? ` ↓${info.behind}` : ""}`;
-    this.branch.title = info?.upstream ? `Follows ${info.upstream}` : "";
-    if (this.committing && info !== null && info.top === this.committing.top && info.head !== this.committing.head) {
-      // The commit was made: the message has done its work.  (One that
-      // failed leaves HEAD where it was, and the message with it.)
-      this.committing = null;
-      this.message.value = "";
-    }
-    this.enable();
-    if (info === null) {
-      this.list.replaceChildren();
-      return;
-    }
-    const groups: HTMLElement[] = [];
-    for (const [name, title] of GROUPS) {
-      const rows = info[name];
-      if (rows.length === 0) continue; // a group with nothing in it is not shown
-      const group = el("div", "nm-git-group");
-      group.dataset["group"] = name;
-      const heading = el("div", "nm-git-group-heading");
-      const label = el("span", "nm-git-group-title");
-      label.textContent = `${title} (${rows.length})`;
-      heading.append(label);
-      if (name === "staged") heading.append(this.button("−", "Unstage all", "unstage_all", () => this.host.command("git.unstage_all")));
-      if (name === "changes") heading.append(this.button("+", "Stage all changes", "stage_all", () => this.host.command("git.stage_all", ["changes"])));
-      if (name === "untracked") heading.append(this.button("+", "Stage all new files", "stage_all", () => this.host.command("git.stage_all", ["untracked"])));
-      group.append(heading, ...rows.map((row) => this.row(name, row, info)));
-      groups.push(group);
-    }
-    if (groups.length === 0) {
-      const clean = el("div", "nm-pane-hint");
-      clean.textContent = "Nothing has changed.";
-      groups.push(clean);
-    }
-    this.list.replaceChildren(...groups);
-  }
-
-  private button(text: string, title: string, action: string, run: () => void): HTMLButtonElement {
-    const button = el("button", "nm-git-action");
+  private tool(text: string, title: string, run: () => void): HTMLButtonElement {
+    const button = el("button", "nm-pane-tool", text);
     button.type = "button";
-    button.textContent = text;
     button.title = title;
-    button.dataset["action"] = action;
     button.setAttribute("aria-label", title);
-    button.addEventListener("click", (event) => {
-      event.stopPropagation();
+    button.addEventListener("click", () => {
       run();
+      this.host.refocus();
     });
     return button;
   }
 
-  private row(group: GroupName, row: GitRow, info: GitInfo): HTMLElement {
-    const item = el("div", `nm-git-row nm-git-is-${row.state}`);
-    item.setAttribute("role", "listitem");
-    item.dataset["path"] = row.path;
-    item.title = `${row.path} (${row.state})`;
-    const slash = row.path.lastIndexOf("/");
-    const name = el("span", "nm-git-name");
-    name.textContent = row.path.slice(slash + 1); // text, never markup
-    const where = el("span", "nm-git-where");
-    where.textContent = slash >= 0 ? row.path.slice(0, slash) : "";
-    const actions = el("span", "nm-git-actions");
-    if (group === "staged") {
-      actions.append(this.button("−", "Unstage", "unstage", () => this.host.command("git.unstage", [row.path])));
-    } else {
-      if (group !== "conflicted") actions.append(this.button("↶", group === "untracked" ? "Delete" : "Discard changes", "discard", () => this.host.command("git.discard", [row.path])));
-      actions.append(this.button("+", group === "conflicted" ? "Mark as resolved" : "Stage", "stage", () => this.host.command("git.stage", [row.path])));
+  private get folded(): Set<string> {
+    const key = this.project?.root ?? "";
+    let set = this.foldedBy.get(key);
+    if (!set) {
+      // First sight of this project: the folds the engine kept for it, if any.
+      set = new Set(this.project?.git_folded ?? []);
+      this.foldedBy.set(key, set);
     }
-    const letter = el("span", "nm-git-letter");
-    letter.textContent = LETTERS[row.state] ?? "";
-    item.append(name, where, actions, letter);
-    item.addEventListener("click", () => {
-      if (group === "conflicted") {
-        // Both sides are in the file itself, between git's markers.
-        const separator = info.top.includes("\\") && !info.top.includes("/") ? "\\" : "/";
-        this.host.command("files.find", [info.top.replace(/[\\/]+$/, "") + separator + row.path.split("/").join(separator)]);
-      } else {
-        this.host.command("git.diff", [row.path, group === "staged"]);
-      }
+    return set;
+  }
+
+  /** Show the repository as the engine last described it, for this project (null when there is none). */
+  update(info: GitInfo | null, project: GitProject | null): void {
+    const sameProject = (project?.root ?? null) === (this.project?.root ?? null) && project?.id === this.project?.id;
+    this.project = project;
+    if (!sameProject) this.point = null;
+    const key = JSON.stringify([info, project?.id ?? null, project?.root ?? null, [...this.folded].sort()]);
+    if (key === this.drawn) return;
+    this.drawn = key;
+    this.info = info;
+    this.render();
+  }
+
+  private render(): void {
+    const info = this.info;
+    this.list.hidden = info === null;
+    this.hint.hidden = info !== null;
+    this.hint.textContent = this.project !== null && this.project.root !== null ? "This project is not in a git repository." : "Add a project to see its changes.";
+    const staged = info?.staged.length ?? 0;
+    this.commitButton.disabled = staged === 0;
+    this.commitButton.hidden = info === null;
+    this.commitButton.title = staged > 0 ? "Commit what is staged" : "Nothing is staged";
+    this.lineEls.clear();
+    if (info === null) {
+      this.sections = [];
+      this.lines = [];
+      this.list.replaceChildren();
+      this.setActive(false);
+      return;
+    }
+    const folded = this.folded;
+    this.sections = sectionsOf(info);
+    this.lines = visibleLines(this.sections, folded);
+    this.point = pointAfter(this.lines, this.point, this.pointIndex);
+    this.pointIndex = Math.max(
+      0,
+      this.lines.findIndex((line) => line.id === this.point),
+    );
+    const made = this.sections.map((section) => {
+      const group = el("div", "nm-git-section");
+      group.dataset["section"] = section.name;
+      group.setAttribute("role", "group");
+      const closed = folded.has(section.name);
+      const shown = closed ? [section.first] : [section.first, ...section.rest];
+      group.append(...shown.map((line) => this.line(line, line === section.first, closed)));
+      return group;
     });
-    return item;
+    const files = info.staged.length + info.changes.length + info.untracked.length + info.conflicted.length;
+    if (files === 0) {
+      // Said under the header, where the lists of files would be.
+      made.splice(1, 0, el("div", "nm-git-clean", "Nothing has changed."));
+    }
+    this.list.replaceChildren(...made);
+    this.markPoint();
+  }
+
+  private line(line: Line, first: boolean, closed: boolean): HTMLElement {
+    const row = el("div", `nm-git-line nm-git-${line.kind}`);
+    row.dataset["id"] = line.id;
+    row.dataset["section"] = line.section;
+    row.setAttribute("role", "treeitem");
+    if (first) row.setAttribute("aria-expanded", String(!closed));
+    const twist = el("span", "nm-git-twist", first ? (closed ? "▸" : "▾") : "");
+    row.append(twist);
+    switch (line.kind) {
+      case "heading":
+        row.append(el("span", "nm-git-heading", line.title), el("span", "nm-git-count", ` (${line.count})`));
+        if (line.section === "staged") row.append(this.actions(["−", "Unstage all", "unstage_all", unstageAction(line)]));
+        if (line.section === "changes") row.append(this.actions(["+", "Stage all changes", "stage_all", stageAction(line)]));
+        if (line.section === "untracked") row.append(this.actions(["+", "Stage all new files", "stage_all", stageAction(line)]));
+        break;
+      case "head":
+        row.append(el("span", "nm-git-label", "Head:"));
+        if (line.branch !== null) row.append(el("span", "nm-git-ref nm-git-ref-local", line.branch));
+        else if (line.hash !== null) row.append(el("span", "nm-git-hash", line.hash));
+        row.append(el("span", "nm-git-subject", line.hash === null ? " (no commits yet)" : ` ${line.subject}`));
+        break;
+      case "merge":
+        row.append(el("span", "nm-git-label", "Merge:"), el("span", "nm-git-ref nm-git-ref-remote", line.upstream), el("span", "nm-git-subject", ` ${line.subject}`));
+        break;
+      case "file": {
+        row.classList.add(`nm-git-is-${line.state}`);
+        row.dataset["path"] = line.path;
+        row.title = `${line.path} (${line.state})`;
+        // An untracked file has no state to say beyond the section it is in.
+        if (line.section !== "untracked") row.append(el("span", "nm-git-state", line.state));
+        row.append(el("span", "nm-git-path", line.path));
+        if (line.section === "staged") {
+          row.append(this.actions(["−", "Unstage", "unstage", unstageAction(line)]));
+        } else {
+          const discard: [string, string, string, Action] = ["↶", line.section === "untracked" ? "Delete" : "Discard changes", "discard", discardAction(line)];
+          const stage: [string, string, string, Action] = ["+", line.section === "conflicted" ? "Mark as resolved" : "Stage", "stage", stageAction(line)];
+          row.append(this.actions(...(line.section === "conflicted" ? [stage] : [discard, stage])));
+        }
+        break;
+      }
+      case "stash":
+        row.title = line.subject;
+        row.append(el("span", "nm-git-hash", line.ref), el("span", "nm-git-subject", ` ${line.subject}`));
+        break;
+      case "commit":
+        row.title = line.commit.subject;
+        row.append(...this.commit(line.commit));
+        break;
+    }
+    this.lineEls.set(line.id, row);
+    return row;
+  }
+
+  /** A commit's line: its hash, the refs at it, its subject. */
+  private commit(commit: GitCommit): HTMLElement[] {
+    const out: HTMLElement[] = [el("span", "nm-git-hash", commit.hash)];
+    for (const ref of commit.refs) {
+      out.push(el("span", "nm-git-gap", " "), el("span", `nm-git-ref nm-git-ref-${ref.kind}`, ref.name));
+    }
+    out.push(el("span", "nm-git-subject", ` ${commit.subject}`));
+    return out;
+  }
+
+  /** The buttons at the right of a line, there when the pointer is on it. */
+  private actions(...buttons: [text: string, title: string, name: string, action: Action][]): HTMLElement {
+    const box = el("span", "nm-git-actions");
+    for (const [text, title, name, action] of buttons) {
+      const button = el("button", "nm-git-action", text);
+      button.type = "button";
+      button.title = title;
+      button.dataset["action"] = name;
+      button.setAttribute("aria-label", title);
+      button.addEventListener("click", (event) => {
+        event.stopPropagation(); // not a click on the line: the diff is not opened
+        this.run(action);
+        this.host.refocus();
+      });
+      box.append(button);
+    }
+    return box;
+  }
+
+  private run(action: Action): void {
+    if (action === null) return;
+    if ("fold" in action) this.toggle(action.fold);
+    else this.host.command(action.command, action.args);
+  }
+
+  /** Fold or unfold a section, and tell the engine, which keeps the folds. */
+  private toggle(name: SectionName): void {
+    const folded = this.folded;
+    if (folded.has(name)) folded.delete(name);
+    else folded.add(name);
+    // A line that is folded away cannot hold the point: its section's first line takes it.
+    const section = this.sections.find((candidate) => candidate.name === name);
+    if (section && section.rest.some((line) => line.id === this.point)) this.point = section.first.id;
+    if (this.project !== null) this.host.folded(this.project.id, SECTIONS.filter((candidate) => folded.has(candidate)));
+    this.update(this.info, this.project);
+  }
+
+  // -- the keyboard -----------------------------------------------------------------
+
+  /** Give the panel the keyboard, or take it away. */
+  setActive(active: boolean): void {
+    this.active = active && this.info !== null && this.lines.length > 0;
+    if (this.active && this.point === null) this.setPoint((this.lines[0] as Line).id);
+    this.markPoint();
+    if (this.active && this.point !== null) this.lineEls.get(this.point)?.scrollIntoView({ block: "nearest" });
+  }
+
+  private setPoint(id: string): void {
+    this.point = id;
+    this.pointIndex = Math.max(
+      0,
+      this.lines.findIndex((line) => line.id === id),
+    );
+    this.markPoint();
+    this.lineEls.get(id)?.scrollIntoView({ block: "nearest" });
+  }
+
+  private markPoint(): void {
+    this.element.classList.toggle("nm-keyboard", this.active);
+    for (const [id, row] of this.lineEls) row.classList.toggle("nm-point", id === this.point);
   }
 
   /**
-   * An editing command chosen from the application menu while the message
-   * box has the keyboard: it is about the message, not the text behind.
-   * True if it was done here.
+   * A key pressed while the panel has the keyboard.  True if it was the
+   * panel's; false hands it on to the engine, as any key is when the text
+   * has the keyboard.
    */
-  edit(command: string, clipboard: () => Promise<string>): boolean {
-    const own: Record<string, string> = { undo: "undo", redo: "redo", kill_selection: "cut", copy_selection: "copy", select_all: "selectAll" };
-    if (command === "yank") {
-      void clipboard().then((text) => {
-        if (this.typing) document.execCommand("insertText", false, text);
-      });
-      return true;
+  key(event: KeyboardEvent): boolean {
+    if (!this.active) return false;
+    // The engine is asking (whether to discard; for a commit's message): the keys are the answer.
+    if (this.host.prompting()) return false;
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      // A command for the editor: it gets the key, and the keyboard with it.
+      this.setActive(false);
+      return false;
     }
-    const action = own[command];
-    if (action === undefined) return false;
-    document.execCommand(action);
-    return true;
+    const index = this.lines.findIndex((line) => line.id === this.point);
+    const line = index >= 0 ? (this.lines[index] as Line) : null;
+    const go = (to: number) => {
+      const target = this.lines[Math.max(0, Math.min(this.lines.length - 1, to))];
+      if (target) this.setPoint(target.id);
+    };
+    switch (event.key) {
+      case "Escape":
+        this.setActive(false);
+        return true;
+      case "n":
+      case "ArrowDown":
+        go(index + 1);
+        return true;
+      case "p":
+      case "ArrowUp":
+        go(index < 0 ? 0 : index - 1);
+        return true;
+      case "Home":
+        go(0);
+        return true;
+      case "End":
+        go(this.lines.length - 1);
+        return true;
+      case "Tab":
+        if (line) this.toggle(line.section);
+        return true;
+      case "s":
+        if (line) this.run(stageAction(line));
+        return true;
+      case "u":
+        if (line) this.run(unstageAction(line));
+        return true;
+      case "S":
+        this.host.command("git.stage_all", []);
+        return true;
+      case "U":
+        this.host.command("git.unstage_all", []);
+        return true;
+      case "k":
+        if (line) this.run(discardAction(line));
+        return true;
+      case "c":
+        this.host.command("git.commit", []);
+        return true;
+      case "g":
+        this.host.command("git.refresh", []);
+        return true;
+      case "Enter":
+        if (line) this.run(openAction(line, this.info?.top ?? ""));
+        return true;
+      default:
+        // Any other character is not typed into the text behind the panel.
+        return [...event.key].length === 1;
+    }
   }
 
   /** What is drawn, for tests. */
   snapshot(): Record<string, unknown> {
-    const rect = (element: Element | null) => {
+    const rect = (element: Element | null | undefined) => {
       const r = element?.getBoundingClientRect();
       return r ? [r.left, r.top, r.width, r.height] : null;
     };
+    const look = (element: Element | null | undefined) => {
+      if (!element) return null;
+      const style = getComputedStyle(element);
+      return { color: style.color, weight: Number(style.fontWeight), italic: style.fontStyle === "italic", boxed: parseFloat(style.borderTopWidth) > 0, family: style.fontFamily };
+    };
     return {
       hint: this.hint.hidden ? null : this.hint.textContent,
-      branch: this.branch.textContent,
-      message: this.message.value,
-      messageRect: rect(this.message),
-      commitEnabled: !this.commitButton.disabled,
+      active: this.active,
+      point: this.point,
+      folded: [...this.folded].sort(),
+      commitEnabled: !this.commitButton.disabled && !this.commitButton.hidden,
       commitRect: rect(this.commitButton),
-      typing: this.typing,
-      groups: [...this.list.querySelectorAll<HTMLElement>(".nm-git-group")].map((group) => ({
-        name: group.dataset["group"],
-        title: group.querySelector(".nm-git-group-title")?.textContent ?? "",
-        tool: rect(group.querySelector(".nm-git-group-heading .nm-git-action")),
-        rows: [...group.querySelectorAll<HTMLElement>(".nm-git-row")].map((row) => ({
-          path: row.dataset["path"],
-          letter: row.querySelector(".nm-git-letter")?.textContent ?? "",
+      clean: this.list.querySelector(".nm-git-clean") !== null,
+      sections: [...this.list.querySelectorAll<HTMLElement>(".nm-git-section")].map((group) => ({
+        name: group.dataset["section"],
+        rect: rect(group),
+        lines: [...group.querySelectorAll<HTMLElement>(".nm-git-line")].map((row) => ({
+          id: row.dataset["id"],
+          kind: [...row.classList].find((name) => name !== "nm-git-line" && name.startsWith("nm-git-") && !name.startsWith("nm-git-is-"))?.slice(7),
+          path: row.dataset["path"] ?? null,
+          state: row.querySelector(".nm-git-state")?.textContent ?? "",
+          text: [...row.children]
+            .filter((child) => !child.classList.contains("nm-git-actions") && !child.classList.contains("nm-git-twist"))
+            .map((child) => child.textContent)
+            .join(""),
+          twist: row.querySelector(".nm-git-twist")?.textContent ?? "",
           rect: rect(row),
+          // Wider than the panel means cut at its edge, not wrapped.
+          cut: row.scrollWidth > row.clientWidth + 1,
+          point: row.classList.contains("nm-point"),
+          refs: [...row.querySelectorAll<HTMLElement>(".nm-git-ref")].map((ref) => ({ name: ref.textContent, kind: [...ref.classList].find((name) => name.startsWith("nm-git-ref-"))?.slice(11), look: look(ref) })),
+          hash: look(row.querySelector(".nm-git-hash")),
+          heading: look(row.querySelector(".nm-git-heading")),
           actions: Object.fromEntries([...row.querySelectorAll<HTMLElement>(".nm-git-action")].map((b) => [b.dataset["action"], rect(b)])),
         })),
       })),

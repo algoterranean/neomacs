@@ -790,6 +790,9 @@ def test_the_folded_sections_are_kept_and_told_to_frontends(ui: HeadlessUI, repo
 
 def test_the_keyboard_is_given_to_the_git_panel(ui: HeadlessUI, repo: Path) -> None:
     add(ui, repo)
+    # The branch in the status bar is a way there too.
+    wait_for(lambda: (ui.idle(), len(ui.model.status[0]) > 1)[1], "the branch in the status bar")
+    assert ui.model.status[0][1]["command"] == "view.focus_git"
     ui.eval("from neomacs import workbench\nworkbench.set_region(_f, 'details', False)")
     ui.keys("C-c", "g", "g")
     assert value(ui, "_f.regions['details']['shown']") is True

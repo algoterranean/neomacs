@@ -32,6 +32,10 @@ export interface WorkbenchHost {
   listFiles(workspace: number, directory: string): Promise<FileEntry[]>;
   /** Which directories of a project are open in the file tree, for the engine to keep. */
   folders(workspace: number, open: string[]): void;
+  /** Which sections of a project's git panel are folded, for the engine to keep. */
+  gitFolded(workspace: number, sections: string[]): void;
+  /** Whether the engine is asking something in a prompt. */
+  prompting(): boolean;
   /** The window's title bar is the meta bar, with the window's buttons at its left. */
   ownTitleBar: boolean;
 }
@@ -195,7 +199,12 @@ export class Workbench {
     const filesBody = el("div", "nm-pane-body");
     filesBody.append(this.files.element);
     files.append(filesHeading, filesBody);
-    this.git = new GitPanel({ command: (name, args) => host.command(name, args), refocus: () => host.refocus() });
+    this.git = new GitPanel({
+      command: (name, args) => host.command(name, args),
+      refocus: () => host.refocus(),
+      prompting: () => host.prompting(),
+      folded: (workspace, sections) => host.gitFolded(workspace, sections),
+    });
     const git = el("div", "nm-details-pane nm-git-pane", "Git");
     const gitHeading = this.heading("Git");
     gitHeading.classList.add("nm-pane-heading");
@@ -303,7 +312,7 @@ export class Workbench {
     this.updateWorkspaces(frame.workspaces);
     this.updateStatus(frame.statusLeft, frame.statusRight);
     this.updateFiles(frame);
-    this.git.update(frame.git, frame.workspaces.some((w) => w.current && w.root !== null));
+    this.git.update(frame.git, frame.workspaces.find((w) => w.current) ?? null);
   }
 
   /** The file tree shows the current project, and reads it again when told it is stale. */
@@ -319,7 +328,14 @@ export class Workbench {
 
   /** Give the keyboard to the file tree (`view.focus_files`). */
   focusFiles(): void {
+    this.git.setActive(false);
     this.files.setActive(true);
+  }
+
+  /** Give the keyboard to the git panel (`view.focus_git`). */
+  focusGit(): void {
+    this.files.setActive(false);
+    this.git.setActive(true);
   }
 
   private updateRegions(regions: Record<string, RegionState>): void {
