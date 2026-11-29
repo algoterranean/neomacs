@@ -259,7 +259,8 @@ Decided by the user, 2026-11-28.
   Delete moves to the system trash where there is one and asks first.
 - The tree is read again after a save, a file action, a git action, when
   the window regains focus, and by a refresh button. Nothing watches the
-  disk.
+  disk for the tree. The files that buffers visit are polled every two
+  seconds and at those same moments (ENGINE 11.2).
 
 ### 5.5 Details sidebar: git
 
@@ -519,7 +520,7 @@ commit, and the diff view.
 |---|---|---|
 | A second kind of interface beside buffers (W1) | Sidebars are not scriptable as buffers are, and the terminal frontend has none | Every action is a command (W2); the terminal gets them through prompts. |
 | Git on a large repository | `git status` takes seconds; the panel lags | It runs as a background task, never on the lane; a refresh under way is not started twice. |
-| Nothing watches the disk | The tree and the git panel are stale after work in a terminal | Refreshed on focus, which is when the user comes back from one. |
+| Nothing watches the disk | The tree and the git panel are stale after work in a terminal | Refreshed on focus, which is when the user comes back from one. Open files are polled and read again (ENGINE 11.2). |
 | A full sync on every switch | A visible flash on a large layout | Measured in W-2; if it shows, only what differs is sent. |
 | The session file and the journal disagree | A restored buffer and a recovered one for the same file | Recovering replaces the text of the buffer that is already visiting the file, which is what `recover` does today. |
 

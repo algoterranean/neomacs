@@ -162,6 +162,7 @@ MENU = [
     ("File/Open…", "files.find"),
     ("File/Save", "files.save"),
     ("File/Save As…", "files.save_as"),
+    ("File/Revert File", "files.revert"),
     ("File/New File…", "files.new_file"),
     ("File/New Folder…", "files.new_folder"),
     ("File/Rename…", "files.rename"),
